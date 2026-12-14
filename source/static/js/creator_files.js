@@ -11,7 +11,8 @@ const replaceOK=()=>!b.isDirty||confirm('Заменить текущий поч�
 function install(font){
  ++b.loadSequence;b.fontData=font;b.baseFontData=null;b.pendingGlyphEdit=null;b.undoStack=[];b.currentStroke=[];b.isDrawing=false;b.isDirty=true;
  document.getElementById('custom-font-name').value=font.name;
- b.selectChar(Object.keys(font.glyphs).find(k=>Array.from(k).length===1)||'а',1);b.renderGlyphGrid();b.renderGlyphBoard();b.renderTestPreview();
+ const available = b.alphabet && [...(b.alphabet.lower+b.alphabet.upper)].find(ch=>window.peroAlphabets.hasInk(font,ch));
+ b.selectChar(available||b.firstAlphabetChar?.()||Object.keys(font.glyphs).find(k=>Array.from(k).length===1)||'а',1);b.renderGlyphGrid();b.renderGlyphBoard();b.renderTestPreview();
  b.setStatus('Почерк открыт для редактирования. «Сохранить в приложении» добавит его для печати.');
 }
 document.getElementById('creator-new').onclick=()=>{if(replaceOK())install({id:freshId(),name:'Мой Почерк',is_user:true,cap_height:20,descender:-8,default_width:12,cursive_enabled:false,glyphs:{}});};

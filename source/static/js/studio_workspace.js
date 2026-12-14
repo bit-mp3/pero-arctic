@@ -4,7 +4,7 @@
  document.body.classList.add('workspace-redesign');
  const shell=document.createElement('div');shell.id='studio-shell';workspace.before(shell);shell.append(nav,workspace);
  const labels={editor:'Документ','font-creator':'Почерк',controller:'Плоттер',visualizer:'Печать'};
- const descriptions={editor:'Редактирование и подготовка листа','font-creator':'Конструктор почерка',controller:'Ручное управление плоттером',visualizer:'Предпросмотр и выполнение задания'};
+ const descriptions={editor:'Редактирование и подготовка листа','font-creator':'Алфавиты, варианты букв и соединения',controller:'Ручное управление плоттером',visualizer:'Предпросмотр и выполнение задания'};
  for(const b of nav.querySelectorAll('[data-tab]')){const old=b.textContent.trim();b.title=old;b.setAttribute('aria-label',old);for(const t of [...b.childNodes])if(t.nodeType===Node.TEXT_NODE)t.remove();const label=document.createElement('span');label.textContent=labels[b.dataset.tab];b.append(label);}
  const heading=document.createElement('div');heading.className='workspace-heading';heading.innerHTML='<strong id="workspace-mode">Рабочий лист</strong><span id="workspace-description">Редактирование и подготовка листа</span>';header.querySelector('.logo-group').after(heading);
  const update=()=>{const id=nav.querySelector('.active')?.dataset.tab||'editor';document.getElementById('workspace-mode').textContent=id==='editor'?'Рабочий лист':id==='font-creator'?'Конструктор почерка':labels[id];document.getElementById('workspace-description').textContent=descriptions[id];for(const b of nav.querySelectorAll('[data-tab]'))b.setAttribute('aria-current',b.dataset.tab===id?'page':'false');};nav.addEventListener('click',()=>queueMicrotask(update));update();

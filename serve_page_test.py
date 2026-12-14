@@ -17,7 +17,9 @@ backend.SerialEngine.list_ports = staticmethod(lambda: [])
 async def disable_cache_for_comparison(request, handler):
     if request.path == '/api/compile-document' and request.headers.get('X-Pero-Page-Bench') == 'cold':
         backend.text_layout_cache.entry = None
-    return await handler(request)
+    response = await handler(request)
+    response.headers['X-Pero-Isolated-Test'] = '1'
+    return response
 
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     data = Path(tmp)

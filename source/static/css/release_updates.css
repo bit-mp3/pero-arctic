@@ -1,0 +1,115 @@
+/* Desktop-only release control. Keep the existing top bar grid and palette. */
+#updates-open, #updates-dialog, #updates-notice {
+  --update-text: #162d49;
+  --update-muted: #4c627c;
+  --update-accent: var(--md-sys-color-primary, var(--ui-primary, #0d62aa));
+  --update-on-accent: var(--md-sys-color-on-primary, #fff);
+  --update-line: color-mix(in srgb, var(--update-accent) 15%, #e6ecf1);
+  --update-tint: color-mix(in srgb, var(--update-accent) 7%, #fff);
+  box-sizing: border-box;
+  color: var(--update-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#updates-notice[hidden], #updates-dialog [hidden], #updates-dialog:not([open]) {display:none!important}
+#updates-dialog button, #updates-notice button, #top-bar #updates-open {
+  appearance: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; font-weight: 600;
+  color: var(--update-text);
+  background: var(--update-tint);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  min-height: 36px;
+  padding: 6px 12px;
+  transition: background-color .15s, border-color .15s;
+}
+#top-bar #updates-open {
+  position:relative; gap:6px; margin:0 0 0 5px;
+  flex: none; font-size: 12px; min-height: 32px;
+  padding: 5px 10px; white-space: nowrap;
+}
+#top-bar #updates-open.has-update {
+  color:var(--update-accent); border-color:currentColor;
+}
+#top-bar #updates-open.has-update::after {
+  content: ""; height: 8px; width: 8px; background: #d14321; border-radius: 50%;
+  position:absolute; right:-3px; top:-3px; border:2px solid white;
+}
+#updates-dialog button:disabled, #updates-notice button:disabled {opacity:.55; cursor: default}
+#updates-dialog button:hover:enabled, #updates-notice button:hover:enabled,
+#top-bar #updates-open:hover {border-color:var(--update-accent)}
+#updates-dialog button.updates-primary, #updates-notice button.updates-primary {
+  background:var(--update-accent); color:var(--update-on-accent);
+}
+:is(#updates-dialog,#updates-notice) button.updates-primary:enabled:hover {
+  background:color-mix(in srgb, var(--update-accent) 90%, black);
+}
+#top-bar #updates-open:focus-visible, :is(#updates-dialog,#updates-notice) :is(button,input):focus-visible {
+  outline: 3px solid var(--update-accent); outline-offset: 3px;
+}
+#updates-notice, #updates-dialog {
+  color-scheme: light; background:#fff; border:1px solid var(--update-line);
+  box-shadow:0 18px 48px -16px #112c5350, 0 3px 12px #112c5310;
+  border-radius:16px; overflow-wrap:anywhere; text-align:left;
+}
+#updates-notice {
+  position:fixed; right:22px; bottom:54px; z-index:4500;
+  width:min(362px,calc(100vw - 24px)); padding:16px 18px;
+}
+#updates-notice .update-message {display:grid; gap:2px; margin:0 26px 13px 0}
+#updates-notice strong {font-weight:650; font-size:15px; color:var(--update-text)}
+#updates-notice span {color:var(--update-muted); font-size:12px}
+#updates-notice button {min-height:33px; font-size:12px}
+#updates-notice #updates-dismiss {
+  position:absolute;right:9px;top:9px;min-width:28px;min-height:28px;
+  font-size:18px;line-height:1;padding:2px;background:transparent;color:var(--update-muted);
+}
+#updates-dialog {padding:0; width:min(486px,calc(100vw - 28px)); max-height:calc(100dvh - 40px); margin:auto}
+#updates-dialog[open] {display:flex; flex-direction:column}
+#updates-dialog::backdrop {background:#0d203460}
+#updates-dialog header {
+  display:flex; align-items:center; gap:12px; padding:16px 21px;
+  border-bottom:1px solid var(--update-line); flex:none;
+}
+#updates-dialog .updates-logo {
+  display:grid; place-items:center; flex:none; height:42px; width:42px; border-radius:12px;
+  background:var(--update-tint); color:var(--update-accent);
+}
+#updates-dialog .updates-logo svg {height:24px; width:24px}
+#updates-dialog #updates-close {margin-left:auto; min-width:36px; font-size:22px; font-weight:400; line-height:1; padding:4px;}
+#updates-dialog h2, #updates-dialog h3 {font-weight:650; letter-spacing:-.02em; line-height:1.3; color:var(--update-text); margin:0}
+#updates-dialog h2 {font-size:17px}
+#updates-dialog h3 {font-size:21px}
+#updates-dialog p, #updates-dialog small {font-size:12px; color:var(--update-muted); margin:0; line-height:1.5}
+#updates-dialog .updates-scroll {padding:20px 22px; overflow-y:auto; overscroll-behavior:contain}
+#updates-dialog #updates-status {margin-top:5px; font-size:13px}
+#updates-dialog #updates-status.update-error {color:#9e281d}
+#updates-dialog #updates-notes {padding-left:19px; margin:10px 0 16px}
+#updates-notes li {margin-bottom:5px}
+#updates-notes li::marker {color:var(--update-accent)}
+#updates-release {margin-top:12px}
+#updates-dialog #updates-edition {padding:8px 10px; border-left:3px solid #aa5709; color:#673607; background:#fff6e5; margin-bottom:12px}
+#updates-dialog .updates-actions, #updates-notice .updates-actions {display:flex; align-items:center; flex-wrap:wrap; gap:8px}
+#updates-dialog .updates-hint {margin:9px 0 12px}
+#updates-dialog #updates-defer {gap:3px 8px}
+#updates-dialog #updates-defer button {background:transparent; color:var(--update-muted); font-size:12px; padding:5px 7px; min-height:31px}
+#updates-dialog footer {margin-top:15px; border-top:1px solid var(--update-line); padding-top:16px}
+#updates-dialog footer label {display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; cursor:pointer; color:var(--update-text)}
+#updates-dialog input {margin:0; appearance:auto; width:17px; height:17px; accent-color:var(--update-accent)}
+#updates-dialog #updates-time {margin-left:auto}
+html[data-interface="material"] #updates-open, html[data-interface="material"] :is(#updates-dialog,#updates-notice) button {border-radius:22px}
+@media (max-width:1180px) {
+  #top-bar #updates-open span {display:none}
+  #top-bar #updates-open {padding:5px; min-width:33px; margin-left:2px}
+}
+@media (max-width:480px) {
+  #updates-notice {right:12px; bottom:16px}
+  #updates-dialog .updates-scroll, #updates-dialog header {padding:14px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #updates-open, #updates-notice button, #updates-dialog button {transition:none!important}
+}

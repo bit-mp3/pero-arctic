@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Package,
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
-    [string]$Version = '1.8.76.111'
+    [string]$Version = '1.8.76.112'
 )
 
 $ErrorActionPreference = 'Stop'

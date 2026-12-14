@@ -1,0 +1,209 @@
+/* Shared between the installed editor and self-contained HTML. */
+.alphabet-picker, .join-direction, .alphabet-link, #workshop-guide {
+  --ink: var(--text-main, #182f4b);
+  --muted: var(--text-muted, #4a6078);
+  --accent: var(--ui-primary, #145da7);
+  --line: var(--border-color, #cad8e6);
+  --wash: color-mix(in srgb, var(--accent) 8%, white);
+  --paper: var(--bg-input, white);
+  font-family: inherit;
+  color: var(--ink);
+  box-sizing: border-box;
+}
+.alphabet-picker {
+  flex: none;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+#alphabet-more[hidden], .specimen-cat-btn[hidden], #font-fill-categories [hidden], #workshop-guide [hidden] {display: none !important}
+#tab-font-creator .glyph-picker-sidebar {overflow-y: auto; overscroll-behavior: contain}
+#tab-font-creator #glyph-grid {
+  flex: 0 0 auto; min-height: 144px; max-height: none; overflow: visible;
+  padding: 2px 3px 8px; grid-auto-rows: max-content;
+}
+#tab-font-creator .alphabet-picker {
+  position: sticky; top: -10px; padding-block: 7px 4px; background: var(--paper); z-index: 3;
+}
+#tab-font-creator .glyph-picker-sidebar:has(#alphabet-more:not([hidden])) .alphabet-picker {position: static}
+#tab-font-creator .creator-save-hint:has(+ #builder-autosave-status) {display: none}
+#tab-font-creator .glyph-picker-sidebar:has(#alphabet-more[hidden]) .glyph-tile {scroll-margin-top: 125px}
+@media (max-height: 850px) {
+  #tab-font-creator .glyph-picker-sidebar {gap: 4px}
+  #tab-font-creator .creator-action-panel {gap: 5px}
+}
+@media (max-height: 740px) and (min-width: 901px) {
+  #tab-font-creator .creator-action-panel > .creator-title-row {display: none}
+  #tab-font-creator .creator-action-panel {gap: 4px; margin-bottom: 5px !important}
+  #tab-font-creator .creator-action-panel .creator-files {padding-top: 5px; margin-top: 0}
+  #tab-font-creator .creator-files h4 {margin: 0 0 3px}
+  #tab-font-creator .creator-save-row button.btn {font-size: 11px !important; padding-inline: 5px !important}
+}
+.alphabet-heading, .alphabet-register, .alphabet-meter, .join-direction, .demo-toggles {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.alphabet-heading label {font-size: 12px; font-weight: 650; margin-right: 3px}
+#builder-language {
+  flex: 1 1 112px;
+  min-width: 0;
+  height: 33px;
+  padding: 4px 5px;
+  border-radius: 7px;
+  appearance: auto;
+  border: 1px solid var(--line);
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  background: var(--paper);
+}
+.alphabet-picker .alphabet-shortcut, .alphabet-register button, button.alphabet-link,
+#workshop-guide button, #workshop-guide summary {
+  font: inherit;
+  font-weight: 600;
+  min-height: 31px;
+  margin: 0;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  line-height: 1.35;
+  padding: 4px 6px;
+  transition: background-color .12s, border-color .12s;
+}
+.alphabet-picker .alphabet-shortcut {font-size: 11px; min-width: 31px; border-color: var(--line)}
+.alphabet-picker .alphabet-shortcut[aria-pressed=true] {
+  color: var(--accent); background-color: var(--wash); border-color: var(--accent)
+}
+.alphabet-register { padding: 3px; border-radius: 10px; background: var(--wash); gap: 2px}
+.alphabet-register button {flex: 1 1 auto; font-size: 12px}
+.alphabet-picker .alphabet-register button[aria-pressed=true] {color: white; background: var(--accent)}
+.alphabet-picker #alphabet-symbols[aria-expanded=true]:not([aria-pressed=true]) {border-color: var(--accent); color: var(--accent)}
+#alphabet-symbols[aria-expanded=true] span {display: inline-block; transform: rotate(180deg)}
+#alphabet-more {min-width: 0; padding: 0 1px}
+#alphabet-more .glyph-category-tabs {margin: 0 0 5px; max-height: none; flex-wrap: wrap}
+#alphabet-more .glyph-cat-btn {min-height: 30px}
+#alphabet-more #add-unicode-symbol {margin: 0; width: 100%; min-height: 31px}
+.alphabet-meter {justify-content: space-between; color: var(--muted); line-height: 1.3}
+#alphabet-progress {font-variant-numeric: tabular-nums}
+button.alphabet-link {color: var(--accent); white-space: normal; font-size: 12px; padding: 3px 5px; min-height: 26px}
+button.alphabet-link:disabled {color: var(--muted); font-weight: 500; cursor: default}
+.alphabet-picker button:enabled:hover, button.alphabet-link:enabled:hover, #workshop-guide button:hover {
+  background-color: var(--wash); color: var(--accent); border-color: var(--line)
+}
+:is(.alphabet-picker, .join-direction, #workshop-guide) :is(input, select, button, summary, [tabindex]):focus-visible,
+button.alphabet-link:focus-visible, #glyph-grid button.glyph-tile:focus-visible {
+  outline: 2px solid #2369ad; outline-offset: 2px; position: relative; z-index: 1
+}
+#glyph-grid .glyph-tile .glyph-char {font-family: 'Golos Text', 'Segoe UI', sans-serif}
+#glyph-grid .glyph-tile.active {box-shadow: inset 0 0 0 1px #1468b3}
+#alphabet-sample {align-self: flex-start; font-size: 11px}
+.font-test-box > div:first-child:has(#alphabet-sample) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px !important;
+}
+.font-test-box > div:first-child:has(#alphabet-sample) #builder-test-sentence {
+  grid-column: 1 / -1; grid-row: 2; width: 100% !important; min-width: 0 !important
+}
+.glyph-anchors-bar .anchor-btn-group > span {display: none}
+.glyph-anchors-bar .anchor-btn-group {flex-wrap: wrap; justify-content: center; gap: 4px}
+.glyph-anchors-bar .anchor-btn-group .btn-anchor {min-height: 29px; min-width: 26px}
+#tab-font-creator .creator-anchors, .glyph-anchors-bar {row-gap: 4px}
+.glyph-anchors-bar > #anchor-coords-display {margin: 1px 0; text-align: center}
+.join-tool {display: inline-flex; gap: 5px; align-items: center; justify-content: center}
+.join-tool::before {content: ""; height: 9px; width: 9px; border-radius: 50%; flex: none; background: #087c53}
+.join-tool.join-exit::before {background: #c53735}
+:is(.creator-anchors, .glyph-anchors-bar) .join-tool[aria-pressed=true] {
+  outline: 2px solid currentColor; outline-offset: -2px;
+  color: #155d46 !important; background: #ddf6e8 !important;
+}
+:is(.creator-anchors, .glyph-anchors-bar) .join-exit[aria-pressed=true] {
+  color: #9c2c32 !important; background: #ffeaeb !important
+}
+.join-direction {
+  flex: 1 0 100%; justify-content: space-between;
+  min-width: 0; width: 100%; min-height: 31px; line-height: 1.4;
+  color: var(--muted); font-size: 11px; border-top: 1px solid var(--line); padding-top: 2px;
+}
+.join-direction #join-help {flex: none; font-size: 11px}
+#workshop-guide {
+  width: min(810px, calc(100vw - 32px));
+  height: min(670px, calc(100dvh - 54px));
+  max-width: none; max-height: none; padding: 0;
+  margin: auto;
+  background: var(--paper); color: var(--ink);
+  border-radius: 18px; border: 1px solid var(--line); overflow: hidden;
+  font-size: 14px; line-height: 1.58;
+  box-shadow: 0 22px 70px #11294030; overscroll-behavior: contain;
+}
+#workshop-guide[open] {display: flex; flex-direction: column}
+#workshop-guide::backdrop {background: rgba(18,36,57,.43)}
+#workshop-guide *, #workshop-guide *::before {box-sizing: border-box}
+#workshop-guide header {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; padding: 12px 18px 12px 24px;
+  border-bottom: 1px solid var(--line);
+}
+#workshop-guide h2 {font-size: 19px; line-height: 1.35; letter-spacing: -.025em; margin: 0; font-weight: 700}
+#workshop-guide #workshop-guide-close {font-size: 23px; width: 36px; height: 36px; padding: 0; font-weight: 400}
+.guide-layout {display: grid; grid-template-columns: 196px minmax(0,1fr); min-height: 0; flex: 1}
+#workshop-guide nav {
+  background: color-mix(in srgb, var(--accent) 4%, white);
+  padding: 14px 10px; overflow-y: auto;
+  border-right: 1px solid var(--line);
+}
+#workshop-guide nav button {display: block; width: 100%; text-align: left; padding: 11px 12px; margin: 2px 0; font-size: 13px; font-weight: 500}
+#workshop-guide nav button[aria-current] {background-color: var(--accent); color: white; font-weight: 650}
+.guide-copy {min-height: 0; padding: 22px 26px 26px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable}
+#workshop-guide .guide-copy:focus-visible {outline-offset: -3px}
+#workshop-guide h3 {margin: 19px 0 8px; line-height: 1.35; font-size: 16px; font-weight: 650}
+#workshop-guide .guide-topic {margin-top: 0; font-size: 22px; letter-spacing: -.025em; text-wrap: balance}
+#workshop-guide dl, #workshop-guide dd, #workshop-guide ol, #workshop-guide p {margin: 0 0 12px}
+#workshop-guide dt {font-size: 15px; font-weight: 650; margin: 14px 0 2px}
+#workshop-guide .guide-lead {font-size: 15px}
+#workshop-guide .guide-steps {padding-left: 1.5em}
+#workshop-guide li {margin: 12px 0; padding-left: 5px}
+#workshop-guide li::marker {font-weight: 700; color: var(--accent)}
+#workshop-guide .guide-next {color: var(--accent); border-color: var(--line); padding: 9px 13px}
+#workshop-guide .out-text {color: #a82f31}
+#workshop-guide .in-text {color: #096347}
+#workshop-guide pre {font: 13px/1.5 monospace; white-space: pre-wrap; overflow-wrap: anywhere}
+#workshop-guide summary {color: var(--accent); padding-left: 0}
+.join-demo {margin: 16px 0 19px; background: #f7faff; border: 1px solid #cfdeed; border-radius: 12px; padding: 6px 12px 12px; color: #203956; text-align: center}
+.join-demo svg {display: block; margin-inline: auto; width: 100%; max-height: 144px; overflow: visible}
+.demo-toggles {justify-content: center; gap: 12px; flex-wrap: wrap}
+.demo-toggles label {display: inline-flex; align-items: center; gap: 7px; cursor: pointer; min-height: 36px; font-size: 14px; font-weight: 600}
+.demo-toggles input {width: 17px; height: 17px; margin: 0; accent-color: #1667a8}
+.join-demo figcaption {min-height: 22px; font-weight: 600; margin-top: 4px}
+.join-demo small {display: block; font-size: 12px; color: #4a627b}
+@media (max-width: 680px) {
+  #workshop-guide {width: calc(100vw - 16px); height: calc(100dvh - 20px); border-radius: 12px}
+  #workshop-guide header {padding: 6px 10px 6px 16px}
+  #workshop-guide h2 {font-size: 17px}
+  .guide-layout {display: flex; flex-direction: column}
+  #workshop-guide nav {display: flex; flex-wrap: wrap; padding: 6px 8px; gap: 2px; overflow: auto; max-height: 27dvh; flex-shrink: 0; border: none; border-bottom: 1px solid var(--line)}
+  #workshop-guide nav button {width: auto; padding: 6px 7px; margin: 0; font-size: 12px; min-height: 34px}
+  .guide-copy {padding: 14px 15px 20px; scrollbar-gutter: auto}
+  .demo-toggles {column-gap: 10px}
+  .demo-toggles label {font-size: 13px}
+  .join-direction {flex-wrap: wrap; justify-content: center; text-align: center}
+  .font-test-box > div:first-child:has(#alphabet-sample) {grid-template-columns: 1fr}
+  #alphabet-sample {grid-row: 3; justify-self: start}
+}
+@media(pointer:coarse) {
+  .alphabet-picker button, #builder-language, .alphabet-picker .alphabet-shortcut,
+  .glyph-anchors-bar .anchor-btn-group .btn-anchor, button.alphabet-link {min-height: 38px; min-width: 35px}
+  #alphabet-more .glyph-cat-btn {min-height: 36px}
+}
+@media(prefers-reduced-motion: reduce) {
+  .alphabet-picker button, #workshop-guide button, button.alphabet-link {transition: none}
+}

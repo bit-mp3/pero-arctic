@@ -75,4 +75,5 @@
  let beforeNew=null;fresh?.addEventListener('click',()=>{beforeNew=b.fontData;},true);
  fresh?.addEventListener('click',()=>{if(b.fontData===beforeNew)return;try{draft(clone(b.fontData),true);message('Новый почерк. Автосохранение включено');}catch(e){message('Не удалось сохранить новый почерк: '+e.message,true);}});
  window.builderAutosaveReady=true;
+ window.dispatchEvent(new Event('pero:builder-ready'));
 }if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',init);else init();})();

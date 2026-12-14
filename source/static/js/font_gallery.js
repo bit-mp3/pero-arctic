@@ -323,7 +323,7 @@ class FontManager {
     const capH = font.cap_height || 20.0;
     const desc = font.descender ?? -10.0;
 
-    const sections = [
+    let sections = [
       {
         id: 'ru',
         title: 'Русский алфавит (Кириллица)',
@@ -348,9 +348,7 @@ class FontManager {
 
     const mathSection=sections.find(s=>s.id==='math');
     if(mathSection)mathSection.chars=[...new Set(Array.from(mathSection.chars+'ϑϕϵϖϱϰ⁺⁻⁼⁽⁾₊₋₌₍₎'+Object.values(window.mathSymbolCatalog?.groups||{}).map(g=>g.chars).join('')))].join('');
-    const known=new Set(sections.flatMap(s=>Array.from(s.chars)));
-    const custom=[...new Set([...(font.custom_symbols||[]),...Object.keys(glyphs).filter(k=>Array.from(k).length===1&&!known.has(k))])];
-    if(custom.length)sections.push({id:'custom',title:'Свои символы',chars:custom.join('')});
+    sections = window.peroAlphabets.gallerySections(sections, font, this.activeCategory);
     let totalRendered = 0;
 
     for (const sec of sections) {
@@ -363,7 +361,7 @@ class FontManager {
         const v1 = glyphs[ch];
         const v2 = glyphs[`${ch}_v2`];
         const v3 = glyphs[`${ch}_v3`];
-        const hasAny = (v1 && v1.strokes && v1.strokes.length > 0) || (v2 && v2.strokes && v2.strokes.length > 0);
+        const hasAny = window.peroAlphabets.hasInk(font, ch);
 
         if (!hasAny && !v1) continue;
 
@@ -488,7 +486,9 @@ class FontManager {
       const tabBtn = document.querySelector('[data-tab="font-creator"]');
       if (tabBtn) tabBtn.click();
       if (window.fontBuilder) {
-        window.fontBuilder.selectChar(char, variantNum);
+        const builder = window.fontBuilder;
+        if (builder.openGalleryChar) builder.openGalleryChar(char, variantNum);
+        else builder.selectChar(char, variantNum);
       }
       this.close();
       if (typeof showToast === 'function') {

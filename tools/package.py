@@ -81,6 +81,8 @@ def entries(appdir):
             raise ValueError(f'{tree} folder changed since freezing')
     if digest(ROOT/'source/pero_trajectory.dll') != digest(appdir/'_internal/pero_trajectory.dll'):
         raise ValueError('Stale trajectory library')
+    if digest(ROOT/'version_info.txt') != digest(appdir/'_internal/version_info.txt'):
+        raise ValueError('Stale release version')
     for path in sorted(appdir.rglob('*')):
         if path.is_symlink() or not path.resolve().is_relative_to(appdir):
             raise ValueError('Unexpected dependency link')
@@ -93,14 +95,20 @@ def entries(appdir):
             continue
         if not (rel.startswith('_internal/') or rel == 'Pero-Rust.exe'):
             raise ValueError(f'Unexpected file in build: {rel}')
-        if re.search(r'(?i)user_fonts/|\.env$|(?:ai-settings|autosave_project|appearance|runtime|font-library)\.json|'
+        if re.search(r'(?i)user_fonts/|\.env$|(?:ai-settings|autosave_project|appearance|runtime|font-library|updates|alphabet)\.json|'
                      r'\.(?:db|sqlite|pem|key|log|gcode|pdf|docx|kxplot|plotfont)$', rel):
             raise ValueError(f'Profile or document in build: {rel}')
         yield path, rel
     yield ROOT/'START.txt', 'START.txt'
     yield ROOT/'THIRD_PARTY.md', 'THIRD_PARTY.md'
+    yield from workshop_help()
     for path, dest in notices():
         yield path, 'licenses/'+dest
+
+
+def workshop_help():
+    for name in ('WORKSHOP.md', 'docs/images/handwriting.png', 'docs/images/connections.png'):
+        yield ROOT/name, name
 
 
 def package(file, items):
@@ -128,6 +136,7 @@ def release(appdir, output):
     package(output / FONTS, [*verified_fonts(), (ROOT/'FONTS.txt','START.txt')])
     package(output / WORKSHOP, [
         (STATIC/'handwriting_studio.html', 'Pero-Workshop.html'),
+        *workshop_help(),
         (ROOT/'WORKSHOP.txt', 'START.txt'), (ROOT/'FONTS.txt','FONTS.txt'),
         (STATIC/'fonts/GolosText-OFL.txt', 'GolosText-OFL.txt'),
         (STATIC/'vendor/material-color-utilities/LICENSE', 'Material-Colors-LICENSE.txt'),

@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Package,
     [Parameter(Mandatory = $true)][string]$Output,
     [ValidatePattern('^\d{1,5}\.\d{1,5}\.\d{1,5}\.\d{1,5}$')]
-    [string]$Version = '1.8.76.111',
+    [string]$Version = '1.8.76.112',
     [switch]$TestHarness
 )
 

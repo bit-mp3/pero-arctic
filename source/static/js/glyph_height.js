@@ -8,7 +8,7 @@ function resized(g,h){
  out.strokes=out.strokes.map(s=>s.map(scale));out.width=(g.width||12)*ratio;
  for(const key of ['in_point','out_point'])if(Array.isArray(out[key]))out[key]=scale(out[key]);
  for(const key of ['join_in','join_out'])if(out[key]){if(Array.isArray(out[key]))out[key]=scale(out[key]);else{if(out[key].point)out[key].point=scale(out[key].point);if(out[key].handle)out[key].handle=scale(out[key].handle);}}
- out._inheritsFirst=false;return out;
+ out.native_lowercase=true;out._inheritsFirst=false;return out;
 }
 window.glyphHeightTools={height,resized};
 function init(){

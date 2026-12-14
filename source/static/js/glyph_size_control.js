@@ -1,4 +1,4 @@
-(()=>{function init(){const b=window.fontBuilder,t=window.glyphHeightTools;if(!b||!t)return;
+(()=>{function init(){const b=window.fontBuilder||window.fontStudio,t=window.glyphHeightTools;if(!b||!t)return;
 const row=document.createElement('div');row.style='display:flex;gap:6px;flex-wrap:wrap;align-items:center';row.innerHTML='<label for="glyph-height-edit">Высота буквы, мм</label><input id="glyph-height-edit" type="number" min="0.1" max="60" step="0.1" style="width:72px"><button type="button" class="btn btn-sm" id="glyph-height-apply">Применить</button><small style="width:100%">Высота со всеми точками и хвостами. Пропорции и связки сохраняются.</small>';
 document.querySelector('.bounds-panel').append(row);const input=row.querySelector('input'),button=row.querySelector('button');
 function sync(){const h=t.height(b.getCurrentGlyph());if(document.activeElement!==input)input.value=h.toFixed(1);button.disabled=h<.001;}

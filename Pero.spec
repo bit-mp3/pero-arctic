@@ -5,6 +5,7 @@ release_dir = Path(SPECPATH).resolve()
 
 datas = [(str(release_dir / 'source/static'), 'static'), (str(release_dir / 'source/fonts'), 'fonts'), (str(release_dir / 'source/pero.ico'), '.')]
 binaries = [(str(release_dir / 'source/pero_trajectory.dll'), '.')]
+datas.append((str(release_dir / 'version_info.txt'), '.'))
 hiddenimports = ['pypdf', 'serial.tools.list_ports_windows']
 tmp_ret = collect_all('webview')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]

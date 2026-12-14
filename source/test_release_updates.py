@@ -1,0 +1,220 @@
+"""Network-free tests of the Windows release notification service."""
+import json
+from pathlib import Path
+import tempfile
+import threading
+import unittest
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
+import release_updates as u
+
+
+def metadata(number='1.8.76.112'):
+    return {'tag_name': 'v' + number, 'draft': False, 'prerelease': False,
+            'html_url': f'{u.RELEASES}/tag/v{number}',
+            'body': '## Что нового\n\n- Выбор языка\n- [Схема](https://example.invalid)\n## Установка\n- EXE',
+            'assets': [dict(name=name, state='uploaded', size=size, browser_download_url=u.download_url(number, name))
+                       for name, size in [(u.SETUP, 80896), (u.PACKAGE, 74448880)]]}
+
+
+class Checks(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.data = Path(temporary.name)
+        self.path = self.data / 'updates.json'
+        self.clock = 1740000000
+        self.printing = False
+        self.fetch = Mock(return_value=(u.parse_release(metadata()), '"hash"'))
+        self.open_url = Mock()
+        self.s = self.start()
+
+    def start(self, current='1.8.76.99', **kw):
+        return u.UpdateService(self.path, current, busy=lambda: self.printing, open_url=self.open_url,
+                               fetch=self.fetch, now=lambda: self.clock, **kw)
+
+    def test_numeric_version_order_and_resource(self):
+        root = Path(__file__).resolve().parents[1]
+        num = u.file_version(root/'version_info.txt')
+        self.assertIn("filevers=(" + num.replace('.', ',') + ')', (root/'version_info.txt').read_text('utf-8'))
+        self.assertIn("'" + num + "'", (root/'installer/build.ps1').read_text('utf-8'))
+        for value in (None, '', '2.0', '1.8.76.112rc', 'v1.8.76.112', '1.8.76.0112', '1.8.76.65535',
+                      '1.8.76.123/other', '1.8.76.123\n', '1.8.76.１２３'):
+            with self.assertRaises(ValueError):
+                u.version(value)
+        self.assertGreater(u.version('1.8.76.112'), u.version('1.8.76.99'))
+        self.assertGreater(u.version('1.9.0.0'), u.version('1.8.76.112'))
+        for current in ('1.8.76.112', '1.8.77.0', '2.0.0.0'):
+            self.assertIsNone(self.start(current).request('manual')['latest'])
+
+    def test_release_is_complete_stable_and_uses_fixed_repository(self):
+        self.assertEqual(u.parse_release(metadata())['notes'], ['Выбор языка', 'Схема'])
+        for changes in ({'draft': True}, {'prerelease': True}, {'draft': None}, {'assets': []},
+                        {'tag_name': 'v1.8.76.113'}, {'html_url':'https://example.invalid/'},
+                        {'assets': metadata()['assets'][:1]}, {'assets':metadata()['assets']*2}):
+            with self.assertRaises(ValueError):
+                u.parse_release({**metadata(), **changes})
+        for item in ({'name': 'alternative'}, {'state': 'processing'}, {'size': True}, {'size':0},
+                     {'browser_download_url':'https://example.invalid/Pero-Arctic-Setup.exe'}):
+            m = metadata()
+            m['assets'][0].update(item)
+            with self.assertRaises(ValueError):
+                u.parse_release(m)
+
+    def test_wire_limits_no_redirects_no_cookies_no_tokens(self):
+        with patch.object(u.http.client, 'HTTPSConnection') as conn:
+            response = conn.return_value.getresponse.return_value
+            response.status = 200
+            response.getheader.return_value = 'W/"v1"'
+            response.read.return_value = json.dumps(metadata()).encode()
+            latest, tag = u.fetch_release('unsafe\r\nheader')
+            self.assertEqual(latest['version'], '1.8.76.112')
+            self.assertEqual(tag, 'W/"v1"')
+            conn.assert_called_once_with('api.github.com', timeout=7)
+            request = conn.return_value.request.call_args
+            self.assertEqual(request.args, ('GET', '/repos/bit-mp3/pero-arctic/releases/latest'))
+            self.assertEqual(set(request.kwargs['headers']), {'Accept', 'User-Agent', 'X-GitHub-Api-Version'})
+            response.status = 304
+            self.assertEqual(u.fetch_release(tag), (None, tag))
+            self.assertEqual(conn.return_value.request.call_args.kwargs['headers']['If-None-Match'], tag)
+            for status in (301, 302, 307, 308, 404, 500):
+                response.status = status
+                with self.assertRaises(OSError):
+                    u.fetch_release('')
+            for status in (403, 429):
+                response.status = status
+                with self.assertRaises(u.RateLimit):
+                    u.fetch_release('')
+            response.status = 200
+            for raw in (b'{', b' ' * (u.MAX_RESPONSE+1)):
+                response.read.return_value = raw
+                with self.assertRaises(ValueError):
+                    u.fetch_release('')
+            conn.return_value.close.assert_called()
+
+    def test_auto_manual_and_304_across_launches(self):
+        self.assertTrue(self.s.request('auto')['notify'])
+        self.fetch.assert_called_once_with('')
+        self.assertTrue(self.start().request('auto')['notify'])
+        self.assertEqual(self.fetch.call_count, 1)
+        self.fetch.return_value = (None, '"hash"')
+        self.clock += 30
+        self.assertTrue(self.s.request('manual')['notify'])
+        self.fetch.assert_called_with('"hash"')
+        self.assertEqual(self.s.request('manual')['error'], 'wait')
+        self.assertEqual(self.fetch.call_count, 2)
+        self.clock += u.CHECK_INTERVAL
+        self.assertTrue(self.s.request('auto')['notify'])
+        self.assertEqual(self.fetch.call_count, 3)
+        self.open_url.assert_not_called()
+
+    def test_remind_tomorrow_skip_and_subsequent_release(self):
+        number = self.s.request('auto')['latest']['version']
+        self.assertTrue(self.s.request('later', number)['suppressed'])
+        self.clock += u.DAY - 1
+        self.assertFalse(self.start().request('auto')['notify'])
+        self.clock += 2
+        self.assertTrue(self.start().request('auto')['notify'])
+        self.assertFalse(self.s.request('skip', number)['notify'])
+        self.clock += u.DAY*2
+        self.assertFalse(self.start().request('auto')['notify'])
+        self.assertEqual(self.start().request('manual')['latest']['version'], number)
+        self.fetch.return_value = u.parse_release(metadata('1.8.76.113')), '"next"'
+        self.assertTrue(self.start().request('manual')['notify'])
+
+    def test_explicit_download_and_no_arbitrary_links(self):
+        self.assertTrue(self.s.request('auto')['notify'])
+        for value in (None, '../alternative', '1.8.76.99', 'https://example.invalid'):
+            self.assertEqual(self.s.request('download',value)['error'],'changed')
+        self.open_url.assert_not_called()
+        self.s.request('details', '1.8.76.112')
+        self.open_url.assert_called_once_with(u.RELEASES + '/tag/v1.8.76.112')
+        result = self.s.request('download','1.8.76.112')
+        self.open_url.assert_called_with(u.RELEASES + '/download/v1.8.76.112/Pero-Arctic-Setup.exe')
+        self.assertTrue(result['opened'])
+        self.assertFalse(result['notify'])
+        self.open_url.side_effect = OSError()
+        self.assertEqual(self.s.request('details', '1.8.76.112')['error'], 'browser')
+
+    def test_offline_and_disabled(self):
+        self.s.request('disable')
+        self.assertFalse(self.start().request('auto')['enabled'])
+        self.fetch.assert_not_called()
+        self.fetch.side_effect = TimeoutError()
+        self.assertEqual(self.s.request('manual')['error'], 'offline')
+        self.s.request('enable')
+        self.s.request('auto')
+        self.assertEqual(self.fetch.call_count, 1)
+        self.fetch.side_effect = u.RateLimit()
+        self.clock += 901
+        self.assertEqual(self.s.request('auto')['error'],'limit')
+        self.assertEqual(self.start().request('manual')['error'],'limit')
+        self.assertEqual(self.fetch.call_count, 2)
+        self.clock += u.CHECK_INTERVAL
+        self.fetch.side_effect = None
+        self.assertTrue(self.s.request('auto')['notify'])
+
+    def test_self_test_and_printing_never_check_or_open(self):
+        self.assertEqual(self.start(self_test=True).request('auto')['error'], 'busy')
+        self.printing = True
+        self.assertEqual(self.s.request('manual')['error'], 'busy')
+        self.fetch.assert_not_called()
+        self.printing = False
+        self.s.request('auto')
+        self.printing = True
+        self.assertFalse(self.s.request('state')['notify'])
+        self.assertEqual(self.s.request('download', '1.8.76.112')['error'], 'busy')
+        self.open_url.assert_not_called()
+
+    def test_race_no_duplicate_requests_or_popups(self):
+        waiting, done = threading.Event(), threading.Event()
+        def slow(_):
+            waiting.set()
+            done.wait(5)
+            return self.fetch.return_value
+        self.fetch.side_effect = slow
+        result = []
+        worker = threading.Thread(target=lambda:result.append(self.s.request('auto')))
+        worker.start()
+        self.assertTrue(waiting.wait(3))
+        self.assertTrue(self.s.request('manual')['checking'])
+        self.printing = True
+        self.s.request('disable')
+        done.set()
+        worker.join(5)
+        self.assertFalse(result[0]['notify'])
+        self.assertFalse(self.start().request('state')['enabled'])
+        self.fetch.assert_called_once()
+        self.open_url.assert_not_called()
+
+    def test_invalid_cached_release_ignored(self):
+        self.path.write_text('{"release":{"version":"../bad"},"etag":"bad"}')
+        self.assertIsNone(self.start().request('state')['latest'])
+        self.path.write_bytes(b'\xff')
+        self.assertTrue(self.start().request('state')['enabled'])
+        with patch.object(u,'write_settings', side_effect=OSError()):
+            self.assertEqual(self.s.request('disable')['error'], 'storage')
+
+    def test_native_origin_and_alphabet_between_ports(self):
+        window = Mock()
+        backend = SimpleNamespace(serial_engine=SimpleNamespace(is_streaming=False, is_paused=False),
+                                  job_session=SimpleNamespace(phase='idle'))
+        for port in (12044, 31580):
+            origin = f'http://127.0.0.1:{port}'
+            with patch.object(u.os,'startfile',create=True):
+                u.install(window,origin,backend,self.data,Path(__file__).parent,self_test=True)
+            updates, alphabet = window.expose.call_args.args
+            window.get_current_url.return_value = 'https://example.invalid/'
+            self.assertEqual(updates('state')['error'], 'invalid')
+            self.assertIsNone(alphabet('uk'))
+            window.get_current_url.return_value = origin + '/'
+            self.assertIn('current', updates('state'))
+            if port == 12044:
+                self.assertEqual(alphabet('tr'), 'tr')
+                self.assertIsNone(alphabet('../bad'))
+            else:
+                self.assertEqual(alphabet(), 'tr')
+
+
+if __name__ == '__main__':
+    unittest.main()

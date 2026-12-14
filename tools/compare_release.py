@@ -1,4 +1,4 @@
-"""Check a local Rust build against the unpacked Windows 1.8.76.111 release.
+"""Check a local Rust build against the unpacked Windows 1.8.76.112 release.
 
 Run in a separate Python process. The test only loads the native modules, never
 the desktop application or the serial driver.
@@ -17,7 +17,7 @@ SOURCE = Path(__file__).resolve().parents[1] / 'source'
 sys.path.insert(0, str(SOURCE))
 import rust_trajectory as rt
 
-RELEASE_DLL = '55be76af356cf4e4a3faa1aea983a95bdd54667c8da62404f8aa7ad2b743cd33'
+RELEASE_DLL = '400980c066a6d3d6d06a526156b041233877f7b58a7804e812349219b1afa01c'
 DLL = 'pero_trajectory.dll'
 
 
@@ -112,7 +112,7 @@ def main():
     package = args.folder.resolve(strict=True) / '_internal'
     local = args.built.resolve(strict=True)
     if sha256((package / DLL).read_bytes()).hexdigest() != RELEASE_DLL:
-        raise ValueError('The reference DLL does not match the Windows 1.8.76.111 release')
+        raise ValueError('The reference DLL does not match the Windows 1.8.76.112 release')
     reference, packaged = select(package)
     test, built = select(local)
     if reference._handle == test._handle:

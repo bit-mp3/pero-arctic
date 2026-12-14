@@ -554,7 +554,7 @@ class FontEngine:
         def letter_scale(ch: str, glyph: dict) -> float:
             # Some imported fonts store lowercase outlines at full capital height.
             # Match the handwriting preview without changing saved glyph geometry.
-            if font.get('native_lowercase') or not ch.islower():
+            if font.get('native_lowercase') or glyph.get('native_lowercase') or not ch.islower():
                 return 1.0
             strokes = glyph.get("strokes")
             if not strokes:

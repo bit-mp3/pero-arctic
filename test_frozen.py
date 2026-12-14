@@ -77,6 +77,10 @@ def launch(command, profile, repeated):
             assert window['paper'] == 'NOTEBOOK_SINGLE'
             assert 'Перо' in window['title'] and not any(window['ports'])
             assert window['pairedReady'] and window['strokes'] and window['autosave']
+            assert window['alphabetCount'] >= 52 and window['guideReady']
+            assert window['updates'] == window['fileVersion']
+            if repeated:
+                assert window['alphabetLanguage'] == 'tr', window['alphabetLanguage']
             if repeated:
                 assert window['indent'] == 9.5
             exercise(runtime['url'], repeated)

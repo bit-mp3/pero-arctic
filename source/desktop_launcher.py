@@ -92,7 +92,7 @@ def main():
     window = webview.create_window('Перо • Arctic', state['url'], width=1440, height=960,
                                   min_size=(1000, 700), hidden=self_test)
 
-    def save_workshop(font=None):
+    def save_workshop(font=None, language=None):
         """Explicit local save; no uploads, arbitrary paths or access to other data."""
         import zipfile
         try:
@@ -101,6 +101,8 @@ def main():
             target=Path(chosen[0] if isinstance(chosen,(list,tuple)) else chosen)
             if target.suffix.lower()!='.zip':target=target.with_suffix('.zip')
             html=(resources/'static'/'handwriting_studio.html').read_text(encoding='utf-8')
+            if isinstance(language, str) and len(language) == 2 and language.isascii() and language.islower() and language.isalpha():
+                html=html.replace('</head>', '<script>window.PERO_SHARED_LANGUAGE=' + json.dumps(language) + ';</script></head>', 1)
             if font is not None:
                 font=backend.FontEngine.normalize_font(font)
                 payload=json.dumps(font,ensure_ascii=False).replace('<','\\u003c')
@@ -120,6 +122,9 @@ def main():
             return {'path':str(target)}
         except Exception as exc:return {'error':str(exc)}
     window.expose(save_workshop)
+
+    import release_updates
+    release_updates.install(window, state['url'], backend, data, resources, self_test=self_test)
 
     import text_editor_service
     text_editor_service.configure_native(webview,state['url'],backend)
@@ -188,6 +193,10 @@ def main():
                     splitReady:!!window.splitWriterReady,
                     splitEnabled:!!window.splitWriter?.enabled, pairedReady:!!window.splitWriter?.child,
                     autosave:!!window.fontBuilder?.checkpointAutosave,
+                    alphabetCount:document.getElementById('builder-language')?.options.length,
+                    alphabetLanguage:window.peroAlphabetLinked && window.fontBuilder?.alphabet?.id,
+                    guideReady:!!window.workshopGuideReady,
+                    updates:document.getElementById('updates-open')?.dataset.current,
                     ports:Array.from(document.querySelectorAll('#port-select option')).map(x=>x.value)
                 })""")
                 parsed = json.loads(result)
@@ -195,7 +204,10 @@ def main():
                         and 'restored' in parsed and parsed.get('strokes') and parsed.get('autosave')
                         and parsed.get('toolsReady') and parsed.get('compactReady')
                         and parsed.get('materialReady') and parsed.get('splitReady')
+                        and parsed.get('alphabetCount') and parsed.get('alphabetLanguage')
+                        and parsed.get('guideReady') and parsed.get('updates')
                         and (not parsed.get('splitEnabled') or parsed.get('pairedReady'))):
+                    parsed['fileVersion'] = release_updates.file_version(resources/'version_info.txt')
                     (data / 'ui-test.json').write_text(json.dumps(parsed, ensure_ascii=False), encoding='utf-8')
                     break
             except Exception:
@@ -208,6 +220,7 @@ def main():
                 window.editor.realism.paragraph_indent = 9.5;
                 window.editor.marginTop = 2;
                 const builder = window.fontBuilder;
+                builder.setAlphabet('tr');
                 builder.fontData = {id:'user_font_fixture',is_user:true,name:'Test',cap_height:20,
                                     glyphs:{A:{width:10,strokes:[[[0,0],[4,12],[8,0]]]}}};
                 document.getElementById('custom-font-name').value = 'Test';

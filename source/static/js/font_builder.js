@@ -778,6 +778,8 @@ class FontBuilder {
           this.currentStroke.push([roundNum(pt[0] + 0.15, 2), pt[1]]);
         }
     this.beginGlyphEdit();
+        // A drawn accent or tall ascender must not trigger the legacy capital-size correction.
+        if (!glyph.strokes.length) glyph.native_lowercase = true;
         glyph.strokes.push(this.currentStroke);
         this.isDirty = true;
       }
