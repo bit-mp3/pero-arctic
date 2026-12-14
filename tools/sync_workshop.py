@@ -43,7 +43,9 @@ def sync(page):
     if set(count.values()) != {1}:
         raise ValueError(f'Expected one copy of each shared module, found {count}')
     style = (STATIC / 'css/workshop_languages.css').read_text(encoding='utf-8').strip()
+    style += '\n' + (STATIC / 'css/i18n.css').read_text(encoding='utf-8').strip()
     head = ('<!-- alphabet-head --><link rel="icon" href="data:,">' + module('alphabets')
+            + module('i18n_en') + module('i18n')
             + '<style>' + style + '</style><!-- /alphabet-head -->\n')
     end = '<!-- alphabet-body -->' + ''.join(module(name) for name in (
         'glyph_size_control', 'builder_language', 'workshop_help')) + '<!-- /alphabet-body -->\n'

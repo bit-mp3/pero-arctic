@@ -15,7 +15,7 @@ function install(font){
  b.selectChar(available||b.firstAlphabetChar?.()||Object.keys(font.glyphs).find(k=>Array.from(k).length===1)||'а',1);b.renderGlyphGrid();b.renderGlyphBoard();b.renderTestPreview();
  b.setStatus('Почерк открыт для редактирования. «Сохранить в приложении» добавит его для печати.');
 }
-document.getElementById('creator-new').onclick=()=>{if(replaceOK())install({id:freshId(),name:'Мой Почерк',is_user:true,cap_height:20,descender:-8,default_width:12,cursive_enabled:false,glyphs:{}});};
+document.getElementById('creator-new').onclick=()=>{if(replaceOK())install({id:freshId(),name:window.peroT?.('Мой Почерк')??'Мой Почерк',is_user:true,cap_height:20,descender:-8,default_width:12,cursive_enabled:false,glyphs:{}});};
 const input=document.getElementById('creator-file');document.getElementById('creator-open').onclick=()=>input.click();
 input.onchange=async()=>{const file=input.files[0];input.value='';if(!file)return;try{
  if(file.size>30*1024*1024)throw Error('Файл больше 30 МБ');

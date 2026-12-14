@@ -1,0 +1,16 @@
+Handwriting styles for Pero Arctic
+
+All ten styles are already included in the Windows app. Use these JSON
+files to transfer or edit them on another computer.
+
+Open Handwriting, choose Open JSON and select a file. Save the edited
+style under your own name. Each style has a different set of characters
+and variants. Use Add letters to fill gaps one letter or category at
+a time.
+
+Styles 1 to 5 were provided by the project owner. Styles 6 to 10 come
+from the KX-02 collection. Their source information is preserved.
+No separate license was specified for those styles. Publishing this
+collection does not transfer rights to third-party work.
+
+https://github.com/bit-mp3/pero-arctic

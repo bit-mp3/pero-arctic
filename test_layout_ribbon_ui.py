@@ -35,8 +35,8 @@ MEASURE = """() => {
 }"""
 
 
-async def test_viewport(browser, width, height, touch, theme):
-    page = await browser.new_page(viewport={"width": width, "height": height}, has_touch=touch)
+async def test_viewport(browser, width, height, touch, theme, locale):
+    page = await browser.new_page(viewport={"width": width, "height": height}, has_touch=touch, locale=locale)
     try:
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -46,7 +46,7 @@ async def test_viewport(browser, width, height, touch, theme):
         assert await page.locator("#material-you-theme").evaluate("el => el.disabled") == (theme == "classic")
         await page.locator("#ribbon-tab-layout").click()
         dimensions = await page.evaluate(MEASURE)
-        print(width, height, theme, dimensions, flush=True)
+        print(width, height, theme, locale, dimensions, flush=True)
         if "--probe" in sys.argv:
             print(await page.locator("#ribbon-panel-layout").evaluate("""panel => {
               const rect = panel.getBoundingClientRect();
@@ -109,8 +109,9 @@ async def main():
             async with async_playwright() as playwright:
                 browser = await playwright.chromium.launch(channel="msedge", headless=True)
                 try:
-                    for viewport in VIEWPORTS:
-                        await test_viewport(browser, *viewport)
+                    for locale in ("ru-RU", "en-US"):
+                        for viewport in VIEWPORTS:
+                            await test_viewport(browser, *viewport, locale)
                 finally:
                     await browser.close()
         finally:

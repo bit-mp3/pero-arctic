@@ -12,6 +12,8 @@
   <meta property="og:type" content="website">
   <title>Перо Arctic | Редактор для перьевого плоттера</title>
   <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="alternate" hreflang="en" href="./en.html">
+  <link rel="alternate" hreflang="ru" href="./">
   <link rel="preload" href="./GolosText-Variable.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="./site.css">
   <script src="./glyphs.js" defer></script>
@@ -36,7 +38,13 @@
       <a href="#get">Скачать</a>
       <a href="#faq">Вопросы</a>
     </nav>
-    <a class="repo" href="https://github.com/bit-mp3/pero-arctic">GitHub <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+    <div class="site-options">
+      <a class="site-language" href="./en.html" lang="en" hreflang="en" aria-label="Switch to English">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 9h18M3 15h18"/></svg>
+        English
+      </a>
+      <a class="repo" href="https://github.com/bit-mp3/pero-arctic">GitHub <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+    </div>
   </header>
   <main id="main">
     <section class="wrap hero" aria-labelledby="main-title">
@@ -115,6 +123,8 @@
     <section class="wrap questions" id="faq" aria-labelledby="question-title">
       <h2 id="question-title">Частые вопросы</h2>
       <div>
+        <details><summary>Как поменять язык интерфейса?</summary><p>Рядом с логотипом выберите «Русский» или English. Язык меняется сразу и запоминается. Настройка «Алфавит» в конструкторе по-прежнему отвечает за набор букв для рисования. Текст документа остаётся прежним.</p></details>
+        <details><summary>Где снять аварию?</summary><p>Откройте «Печать». Кнопка «Снять аварию» находится сразу под «Аварийным стопом». Сначала устраните причину аварии. Если моторы уже отпущены и в статусе Sleep, снимать аварию не нужно. Чтобы начать заново с выбранной точки, используйте «Новая печать отсюда».</p></details>
         <details><summary>Что нужно для запуска?</summary><p>Windows 10 или 11 x64, .NET Framework 4.7.2 или 4.8 и Microsoft Edge WebView2 Runtime. Если WebView2 отсутствует, установщик предложит <a href="https://developer.microsoft.com/microsoft-edge/webview2/#download">загрузить его у Microsoft</a>. Устанавливать Python и Rust отдельно не нужно. EXE без цифровой подписи, поэтому Windows может показать предупреждение. Проверьте адрес репозитория и контрольную сумму.</p></details>
         <details><summary>Можно попробовать без плоттера?</summary><p>Да. Наберите текст, импортируйте DOCX, PDF или TXT, создайте почерк и проверьте штрихи в «Печати». Для вывода на бумагу нужен совместимый с GRBL контроллер с подходящим управлением пером. Сверьте настройки с инструкцией своего устройства и сначала проверьте небольшой фрагмент на черновике.</p></details>
         <details><summary>Как добавить свой почерк?</summary><p>Откройте «Почерк» и нажмите «Новый почерк». В «Алфавите» выберите один из 52 языков. Строчные и прописные буквы появятся сразу. В одном почерке можно сочетать несколько языков и рисовать до трёх вариантов каждой буквы. Для переноса на другой компьютер скачайте JSON.</p></details>

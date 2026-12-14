@@ -51,10 +51,10 @@ function init(){
    const keys=(variant?[ch+(variant>1?'_v'+variant:'')]:[ch,ch+'_v2',ch+'_v3']).filter(k=>height(source.glyphs[k])>=.001);
    if(!keys.length)throw Error('У буквы нет штрихов для изменения высоты');
    const font=clone(source),before={};for(const key of keys){before[key]=clone(source.glyphs[key]);font.glyphs[key]=resized(source.glyphs[key],value);}
-   const builtin=!font.is_user;if(builtin){font.id='user_height_'+Date.now().toString(36);font.name+=' (размеры)';font.is_user=true;}
+   const builtin=!font.is_user;if(builtin){font.id='user_height_'+Date.now().toString(36);font.name+=' '+(window.peroT?.('(размеры)')??'(размеры)');font.is_user=true;}
    const saved=await persist(font,keys);if(builtin){if(offline)studio.selectManagerFont(saved.id);else await manager.selectFont(saved.id);}
    undo={id:saved.id,before,after:Object.fromEntries(keys.map(k=>[k,clone(saved.glyphs[k])]))};
-   status('«'+ch+'»: '+value.toLocaleString('ru-RU')+' мм · '+(variant?'вариант '+variant:'все варианты ('+keys.length+')')+'. Сохранено'+(builtin?' в отдельной копии':'')+'.');
+   status('«'+ch+'»: '+value.toLocaleString(window.PeroI18n?.locale||'ru-RU')+' мм · '+(variant?'вариант '+variant:'все варианты ('+keys.length+')')+'. Сохранено'+(builtin?' в отдельной копии':'')+'.');
   }catch(e){status('Размер не сохранён: '+e.message,true);}finally{lock(false);}
  }
  undoButton.onclick=async()=>{

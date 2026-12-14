@@ -76,6 +76,7 @@ namespace ArcticSetup
             if (args.Length != 0 && args[0] == "--verify-online")
                 return args.Length == 2 ? VerifyPackage(null, args[1], true) : 2;
             if (args.Length > 1 || (args.Length == 1 && args[0] != "--uninstall")) return 2;
+            Language.Initialize();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             try
@@ -104,7 +105,7 @@ namespace ArcticSetup
             }
             catch (Exception error)
             {
-                MessageBox.Show(Message(error), "Перо Arctic", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(Language.T(Message(error)), Language.T("Перо Arctic"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
         }

@@ -195,6 +195,16 @@ class Checks(unittest.TestCase):
         with patch.object(u,'write_settings', side_effect=OSError()):
             self.assertEqual(self.s.request('disable')['error'], 'storage')
 
+    def test_bilingual_notes_survive_cache_and_ignore_other_sections(self):
+        body = "## What's new\r\n- English\r\n## Что нового\r\n- Русский\r\n## Notes\r\n- Other"
+        release = u.parse_release({**metadata(), 'body':body})
+        self.assertEqual(release['notes'], ['Русский'])
+        self.assertEqual(release['notes_en'], ['English'])
+        self.fetch.return_value = (release, '"bilingual"')
+        self.start().request('manual')
+        self.assertEqual(self.start().request('state')['latest']['notes_en'], ['English'])
+        self.assertEqual(u.release_notes(metadata()['body'], 'en'), [])
+
     def test_native_origin_and_alphabet_between_ports(self):
         window = Mock()
         backend = SimpleNamespace(serial_engine=SimpleNamespace(is_streaming=False, is_paused=False),
@@ -203,17 +213,28 @@ class Checks(unittest.TestCase):
             origin = f'http://127.0.0.1:{port}'
             with patch.object(u.os,'startfile',create=True):
                 u.install(window,origin,backend,self.data,Path(__file__).parent,self_test=True)
-            updates, alphabet = window.expose.call_args.args
+            updates, alphabet, interface = window.expose.call_args.args
             window.get_current_url.return_value = 'https://example.invalid/'
             self.assertEqual(updates('state')['error'], 'invalid')
             self.assertIsNone(alphabet('uk'))
+            self.assertIsNone(interface('en'))
             window.get_current_url.return_value = origin + '/'
             self.assertIn('current', updates('state'))
             if port == 12044:
                 self.assertEqual(alphabet('tr'), 'tr')
+                self.assertEqual(interface(), 'ru')
+                self.assertEqual(interface('en'), 'en')
+                self.assertIsNone(interface('tr'))
+                self.assertIsNone(interface('../en'))
+                self.assertIsNone(interface([]))
                 self.assertIsNone(alphabet('../bad'))
             else:
                 self.assertEqual(alphabet(), 'tr')
+                self.assertEqual(interface(), 'en')
+                self.assertEqual(interface('ru'), 'ru')
+                self.assertEqual(alphabet(), 'tr')
+                (self.data / 'ui-language.json').write_text('invalid')
+                self.assertEqual(interface(), 'ru')
 
 
 if __name__ == '__main__':

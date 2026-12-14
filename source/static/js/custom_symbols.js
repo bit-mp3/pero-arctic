@@ -35,7 +35,13 @@ b.openMissingSymbols = (characters, selected) => {
   return true;
 };
 const dialog=document.createElement('dialog');dialog.className='builder-dialog';dialog.setAttribute('aria-labelledby','custom-symbol-title');dialog.innerHTML='<h2 id="custom-symbol-title">Свой раздел символов</h2><p>Вставьте все нужные знаки или коды U+XXXX. Повторы и пробелы пропускаются; можно добавить до 512 символов за раз.</p><label>Название раздела<input id="custom-symbol-name" maxlength="60" value="Мои символы"></label><label>Символы<textarea id="custom-symbol-input" placeholder="° ± ∑ ∆ ∅ ⌀ Ω U+2208"></textarea></label><p id="custom-symbol-preview" role="status"></p><div class="dialog-actions"><button type="button" class="btn" id="custom-symbol-cancel">Отмена</button><button type="button" class="btn btn-primary" id="custom-symbol-apply" disabled>Добавить символы</button></div>';document.body.append(dialog);
+const sectionName=dialog.querySelector('#custom-symbol-name');
+let nameEdited=false;
+sectionName.addEventListener('input',()=>{nameEdited=true;});
+const updateDefaultName=()=>{if(!nameEdited)sectionName.value=window.peroT?.('Мои символы')??'Мои символы';};
+window.addEventListener('pero-language-change', updateDefaultName);
+updateDefaultName();
 const input=dialog.querySelector('textarea'),apply=dialog.querySelector('#custom-symbol-apply'),preview=dialog.querySelector('[role=status]');input.oninput=()=>{const chars=parseMany(input.value);preview.textContent=chars.length?'Будет добавлено: '+chars.length+' · '+chars.join(' '):'Вставьте видимые символы.';apply.disabled=!chars.length;};dialog.querySelector('#custom-symbol-cancel').onclick=()=>dialog.close();add.onclick=()=>{input.value='';input.oninput();dialog.showModal();input.focus();};
-apply.onclick=()=>{const chars=parseMany(input.value),name=dialog.querySelector('#custom-symbol-name').value.trim()||'Мои символы';if(!chars.length)return;addSection(chars,name,chars[0]);dialog.close();b.setStatus?.('Добавлен раздел «'+name+'»: '+chars.length+' символов. Нарисуйте и сохраните почерк.');};
+apply.onclick=()=>{const chars=parseMany(input.value),name=sectionName.value.trim()||window.peroT?.('Мои символы')||'Мои символы';if(!chars.length)return;addSection(chars,name,chars[0]);dialog.close();b.setStatus?.('Добавлен раздел «'+name+'»: '+chars.length+' символов. Нарисуйте и сохраните почерк.');};
 b.renderGlyphGrid();
 }if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',init);else init();})();

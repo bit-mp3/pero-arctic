@@ -75,7 +75,9 @@ def launch(command, profile, repeated):
             print('Native UI', window)
             assert window['restored'] is repeated
             assert window['paper'] == 'NOTEBOOK_SINGLE'
-            assert 'Перо' in window['title'] and not any(window['ports'])
+            assert ('Pero' if repeated else 'Перо') in window['title'] and not any(window['ports'])
+            assert window['uiLanguage'] == ('en' if repeated else 'ru')
+            assert window['alarmLabel'] == ('Clear alarm' if repeated else 'Снять аварию')
             assert window['pairedReady'] and window['strokes'] and window['autosave']
             assert window['alphabetCount'] >= 52 and window['guideReady']
             assert window['updates'] == window['fileVersion']

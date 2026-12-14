@@ -83,9 +83,9 @@
       this.feedback = byId('ink-ride-feedback');
       this.preview = document.querySelector('.simulation-sheet') || byId('sim-canvas');
       this.pane = byId('tab-visualizer');
-      this.stopButton = byId('btn-stop-print');
-      this.stopAnchor = document.createComment('Print stop button');
-      this.stopButton.before(this.stopAnchor);
+      this.stopControls = byId('print-stop-controls');
+      this.stopAnchor = document.createComment('Print stop and unlock controls');
+      this.stopControls.before(this.stopAnchor);
       this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
       this.tick = this.tick.bind(this);
       this.reset();
@@ -146,11 +146,11 @@
       this.preview.hidden = open;
       this.openButton.setAttribute('aria-expanded', String(open));
       if (open) {
-        byId('ink-ride-stop-slot').append(this.stopButton);
+        byId('ink-ride-stop-slot').append(this.stopControls);
         this.selectGame();
         this.startButton.focus();
       } else {
-        this.stopAnchor.after(this.stopButton);
+        this.stopAnchor.after(this.stopControls);
         this.pause();
         window.visualizer?.render();
         this.openButton.focus();

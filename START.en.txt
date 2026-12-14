@@ -1,0 +1,67 @@
+Pero Arctic 1.8.76.113
+Handwritten documents for a pen plotter
+
+Open the editor
+
+If you chose the ZIP, extract the entire Pero-Arctic folder. Start
+Pero-Rust.exe and keep the _internal folder beside it. If you used the
+installer, open Pero Arctic from the Windows Start menu.
+
+The editor runs on Windows 10 and 11 x64 and needs Microsoft Edge
+WebView2 Runtime. Get the Evergreen Runtime from Microsoft if needed.
+https://developer.microsoft.com/microsoft-edge/webview2/#download
+
+Choose English or Русский next to the logo. The editor remembers your
+choice. Changing the interface language leaves your document, saved
+handwriting and selected alphabet intact.
+
+Your first page
+
+1. Open Document and replace the example on the left with your text.
+2. Select a handwriting style from 1 to 10 and a size. Check the right pane.
+3. In Layout, set paper size, margins and grid or line spacing. You can
+   use the guides without drawing them on paper.
+4. In Review, check for missing characters.
+5. In Print, check the paths and select the range of strokes. You can
+   preview everything without connecting a plotter.
+
+Your own letters
+
+Open Handwriting and select an alphabet. Use "How to join letters" for
+an example of entry and exit points. Help above the canvas lists the
+tools. The illustrated guide is in WORKSHOP.en.md.
+
+Before using your plotter
+
+Check GRBL compatibility, pen lift controls, units, axis direction,
+travel limits and pen heights against your device manual. Set the origin
+for your layout. Try a short test on scrap paper first. A software stop
+depends on the connection and controller. If the connection fails, use
+the manufacturer's stop procedure. Do not continue with a limit switch
+engaged.
+
+Emergency stop cancels the job. Resolve the cause of the alarm before
+you use Clear alarm, directly below Emergency stop. This button sends
+only the unlock command. It does not resume printing or move the pen.
+If the motors are already released in Sleep, use New print from here
+after positioning the raised pen. Pause and Resume keep the current job.
+
+Your data
+
+Save projects as .kxplot files. The installed and portable editions share
+the same %LOCALAPPDATA%\PeroArctic profile for autosave, handwriting
+and preferences. Keep separate backups of important work.
+
+The optional AI assistant uses a personal OpenAI API key. Submitting a
+request sends selected text to OpenAI and may incur API charges. Keep
+your key private.
+
+Updates
+
+Use Updates or the two arrows beside the logo. Pero checks GitHub when
+it starts and every hour while open. It reuses recent checks for up to
+an hour. It sends no project files or handwriting. You can turn checks
+off. Review the changes, download the EXE or defer the reminder. Save
+your work and close the editor before running the installer.
+
+https://github.com/bit-mp3/pero-arctic/blob/main/README.en.md

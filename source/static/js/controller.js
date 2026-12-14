@@ -56,7 +56,55 @@ class MachineController {
     return this.sendManual('return-zero', {feed});
   }
 
-  unlock() { return this.sendManual('unlock'); }
+  updateUnlockControls() {
+    const view = window.visualizer;
+    const connected = !!window.app?.isConnected && !window.PERO_EMBEDDED_WRITER;
+    const locked = view?.printRangeLocked || view?.isPaused || view?._alignmentActive || this._machineBusy;
+    const disabled = !connected || locked || this._sleeping || this._unlocking;
+    const reason = !connected ? 'Сначала подключите плоттер.' :
+      locked ? 'Дождитесь завершения печати или остановки.' :
+      this._sleeping ? 'Моторы уже отпущены (Sleep). Для начала выберите «Новая печать отсюда».' :
+      this._unlocking ? 'Ожидание ответа контроллера…' : 'Снять аварию без перемещения пера ($X)';
+    for (const id of ['btn-unlock', 'btn-unlock-print']) {
+      const button = document.getElementById(id);
+      if (!button) continue;
+      if (button.disabled !== !!disabled) button.disabled = !!disabled;
+      if (button.dataset.reason !== reason) {
+        button.dataset.reason = reason;
+        button.title = reason;
+      }
+      button.setAttribute('aria-busy', String(!!this._unlocking));
+    }
+    if (!connected || locked) this.showUnlockResult('');
+    return !disabled;
+  }
+
+  showUnlockResult(text) {
+    const status = document.getElementById('print-unlock-status');
+    if (status && status.textContent !== text) status.textContent = text;
+  }
+
+  async unlock() {
+    if (!this.updateUnlockControls()) return null;
+    const epoch = window.visualizer?._requestEpoch;
+    clearTimeout(this._unlockTimeout);
+    this._unlocking = true;
+    this.updateUnlockControls();
+    this.showUnlockResult('Ожидание ответа контроллера…');
+    try {
+      const result = await this.sendManual('unlock');
+      if (epoch === window.visualizer?._requestEpoch && window.app?.isConnected) {
+        this.showUnlockResult(result?.success ? 'Контроллер подтвердил снятие аварии.' : 'Снятие аварии не подтверждено.');
+        this._unlockTimeout = setTimeout(() => this.showUnlockResult(''), 5000);
+      } else {
+        this.showUnlockResult('');
+      }
+      return result;
+    } finally {
+      this._unlocking = false;
+      this.updateUnlockControls();
+    }
+  }
 
   softReset() { return this.sendManual('reset'); }
 
@@ -104,6 +152,8 @@ class MachineController {
     document.getElementById('btn-pen-down')?.addEventListener('click', () => this.penDown());
     document.getElementById('btn-set-zero-all')?.addEventListener('click', () => this.setZero());
     document.getElementById('btn-unlock')?.addEventListener('click', () => this.unlock());
+    document.getElementById('btn-unlock-print')?.addEventListener('click', () => this.unlock());
+    this.updateUnlockControls();
     document.getElementById('btn-soft-reset')?.addEventListener('click', () => this.softReset());
     document.getElementById('btn-clear-console')?.addEventListener('click', () => this.clearConsole());
 

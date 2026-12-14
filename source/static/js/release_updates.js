@@ -69,6 +69,7 @@
       invalid:'Не удалось получить сведения о версии.'
     };
     const closeToast = () => {toast.hidden = true;};
+    window.addEventListener('pero-language-change', () => { if (state) render(); });
     function render() {
       const current = state?.current;
       const latest = state?.latest;
@@ -87,7 +88,7 @@
       $('updates-check').disabled = !!busy || printing();
       $('updates-check').textContent = busy ? 'Проверяем…' : 'Проверить сейчас';
       $('updates-time').textContent = state?.checked ? 'Проверено ' + new Date(state.checked * 1000)
-        .toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
+        .toLocaleString(window.PeroI18n?.locale || 'ru-RU', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
       $('updates-summary').textContent = latest ? 'Доступна версия ' + latest.version :
         busy ? 'Проверяем выпуски на GitHub' : problem ? 'Проверка не завершена' :
         state?.checked ? 'Новых версий нет' : 'Проверить новую версию';
@@ -102,7 +103,8 @@
       if (!latest) return;
       const list = $('updates-notes');
       list.replaceChildren();
-      for (const note of latest.notes) {
+      const notes = window.PeroI18n?.code === 'en' && latest.notes_en?.length ? latest.notes_en : latest.notes;
+      for (const note of notes) {
         const li = document.createElement('li');
         li.textContent = note;
         list.append(li);

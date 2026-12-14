@@ -296,7 +296,10 @@ class FontManager {
     if (capEl) capEl.textContent = font.cap_height || 20;
 
     const authorEl = document.getElementById('specimen-author');
-    if (authorEl) authorEl.textContent = font.author || "KX-02";
+    if (authorEl) {
+      authorEl.translate = !font.is_user && font.author === 'Коллекция';
+      authorEl.textContent = font.author || "KX-02";
+    }
 
     const varBadge = document.getElementById('specimen-variant-badge');
     if (varBadge) {
@@ -519,7 +522,7 @@ class FontManager {
     ctx.moveTo(0, 50); ctx.lineTo(w, 50);
     ctx.stroke();
 
-    const sentence = (document.getElementById('specimen-test-text')?.value || "Привет мир");
+    const sentence = (document.getElementById('specimen-test-text')?.value || window.peroT?.("Привет мир") || "Привет мир");
     const scale = 1.9;
     const baseY = 50;
     let curX = 14;

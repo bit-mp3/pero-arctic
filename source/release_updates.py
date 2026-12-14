@@ -47,14 +47,20 @@ def download_url(number, filename):
     return f'{RELEASES}/download/v{number}/{filename}'
 
 
-def release_notes(body):
+def release_notes(body, language='ru'):
     """Keep short list items as plain text, never expose release-supplied navigation."""
     if not isinstance(body, str):
         return []
-    highlights = re.split(r'(?im)^##\s+(?:что нового|изменения|what.s new)\s*$', body, 1)[-1]
+    russian = r'(?im)^##[ \t]+(?:что нового|изменения)[ \t]*\r?$'
+    english = r"(?im)^##[ \t]+what['’]s new[ \t]*\r?$"
+    section = re.search(english if language == 'en' else russian, body)
+    if not section and language == 'en':
+        return []
+    section = section or re.search(english, body)
+    highlights = body[section.end():] if section else body
     result = []
     for line in highlights.splitlines():
-        if line.startswith('#') and result:
+        if line.startswith('#') and (section or result):
             break
         if not re.match(r'^[-*] ', line):
             continue
@@ -94,6 +100,7 @@ def parse_release(data):
             raise ValueError('Bad asset size')
         sizes[filename] = size
     return {'version': number, 'notes': release_notes(data.get('body')),
+            'notes_en': release_notes(data.get('body'), 'en'),
             'setup': sizes[SETUP], 'package': sizes[PACKAGE]}
 
 
@@ -151,6 +158,9 @@ def read_settings(path):
                 and all(isinstance(s, str) and len(s) <= 165 for s in latest['notes'])
                 and all(type(latest.get(k)) is int and 0 < latest[k] <= 2**31 for k in ('setup', 'package'))):
                 result['release'] = {key: latest[key] for key in ('version', 'setup', 'package', 'notes')}
+                en = latest.get('notes_en')
+                if isinstance(en, list) and len(en) <= 4 and all(isinstance(s, str) and len(s) <= 165 for s in en):
+                    result['release']['notes_en'] = en
                 result['etag'] = valid_etag(state.get('etag'))
         except ValueError:
             pass
@@ -279,6 +289,23 @@ class UpdateService:
             return result
 
 
+def read_interface_language(data, default=None):
+    """Only trusted, fixed language codes can be used to initialize the native UI."""
+    try:
+        code = json.loads((data / 'ui-language.json').read_text(encoding='utf-8-sig')).get('code')
+        if code in ('ru', 'en'):
+            return code
+    except (OSError, ValueError, AttributeError, RecursionError):
+        pass
+    if default in ('ru', 'en'):
+        return default
+    try:
+        import ctypes
+        return 'ru' if (ctypes.windll.kernel32.GetUserDefaultUILanguage() & 1023) == 25 else 'en'
+    except (AttributeError, OSError):
+        return 'ru'
+
+
 def install(window, origin, backend, data, resources, *, self_test=False, personal=False):
     """Only the main local editor has the native bridge. Standalone HTML stays offline."""
     version_path = resources / 'version_info.txt'
@@ -324,4 +351,19 @@ def install(window, origin, backend, data, resources, *, self_test=False, person
                 return None
         return code if isinstance(code, str) and re.fullmatch('[a-z]{2}', code) else None
 
-    window.expose(app_updates, workshop_language)
+    def interface_language(code=None):
+        if not permitted():
+            return None
+        with alphabet_lock:
+            if code is None:
+                return read_interface_language(data, 'ru' if self_test else None)
+            if code not in ('ru', 'en'):
+                return None
+            try:
+                write_settings(data / 'ui-language.json', {'code': code})
+            except OSError:
+                return None
+        window.set_title(('Pero • Arctic' if code == 'en' else 'Перо • Arctic') + (' (Rust)' if personal else ''))
+        return code
+
+    window.expose(app_updates, workshop_language, interface_language)

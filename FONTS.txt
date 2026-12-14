@@ -1,5 +1,7 @@
 Почерки для «Перо Arctic»
 
+English instructions accompany the JSON files in the download.
+
 В программе уже есть все десять почерков. Отдельные JSON пригодятся
 для переноса или редактирования на другом компьютере.
 

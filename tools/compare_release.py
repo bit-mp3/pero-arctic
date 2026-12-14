@@ -1,4 +1,4 @@
-"""Check a local Rust build against the unpacked Windows 1.8.76.112 release.
+"""Check a local Rust build against the unpacked Windows 1.8.76.113 release.
 
 Run in a separate Python process. The test only loads the native modules, never
 the desktop application or the serial driver.
@@ -112,7 +112,7 @@ def main():
     package = args.folder.resolve(strict=True) / '_internal'
     local = args.built.resolve(strict=True)
     if sha256((package / DLL).read_bytes()).hexdigest() != RELEASE_DLL:
-        raise ValueError('The reference DLL does not match the Windows 1.8.76.112 release')
+        raise ValueError('The reference DLL does not match the Windows 1.8.76.113 release')
     reference, packaged = select(package)
     test, built = select(local)
     if reference._handle == test._handle:

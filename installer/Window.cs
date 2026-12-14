@@ -122,6 +122,12 @@ namespace ArcticSetup
         private Mode state;
         private readonly bool removing;
         private readonly float scale;
+        private readonly Label brand;
+        private readonly RadioButton russian;
+        private readonly RadioButton english;
+        private readonly Label languageCaption;
+        private string lastTitle, lastDescription, lastNext;
+        private bool preferenceChanged;
         private readonly Label heading;
         private readonly Label body;
         private readonly Label folder;
@@ -141,8 +147,6 @@ namespace ArcticSetup
         private SetupWindow(bool remove, float previewScale)
         {
             removing = remove;
-            Text = remove ? "Удаление «Перо Arctic»" : "Установка «Перо Arctic»";
-            AccessibleName = Text;
             AutoScaleMode = AutoScaleMode.None;
             using (Graphics canvas = Graphics.FromHwnd(IntPtr.Zero)) scale = canvas.DpiX / 96f;
             if (previewScale > 0) scale = previewScale;
@@ -163,18 +167,21 @@ namespace ArcticSetup
                 Size = new Size(Math.Min(screen.Width, Width + SystemInformation.VerticalScrollBarWidth),
                                 Math.Min(screen.Height, Height));
 
-            var brand = Copy("Перо Arctic", 94, 19, 252, 37, 17.5f, true, Ink.Text);
+            brand = Copy("", 94, 19, 216, 37, 17.5f, true, Ink.Text);
             brand.BackColor = Ink.Paper;
-            var version = Copy("Windows x64     /     " + Release.Version, 95, 55, 246, 24, 9.4f, false, Ink.Muted);
+            var version = Copy("Windows x64     /     " + Release.Version, 95, 55, 216, 24, 9.4f, false, Ink.Muted);
             version.BackColor = Ink.Paper;
+            languageCaption = Copy("", 386, 18, 182, 25, 9.5f, false, Ink.Muted);
+            languageCaption.BackColor = Ink.Paper;
+            russian = LanguageOption("Русский", 390, !Language.IsEnglish);
+            english = LanguageOption("English", 484, Language.IsEnglish);
             heading = Copy("", 34, 120, 532, 38, 17, true, Ink.Text);
             body = Copy("", 35, 162, 532, 58, 11, false, Ink.Muted);
             body.TextAlign = ContentAlignment.TopLeft;
             folder = Copy(@"%LOCALAPPDATA%\Programs\PeroArctic", 35, 219, 530, 28, 10.5f, false, Ink.Text);
-            folder.AccessibleName = "Папка приложения " + folder.Text;
             desktop = new CheckBox {
-                Text = "Добавить ярлык на рабочий стол", Bounds = Box(36, 264, 527, 38),
-                BackColor = Ink.White, ForeColor = Ink.Text, Checked = true, TabIndex = 0,
+                Bounds = Box(36, 264, 527, 38),
+                BackColor = Ink.White, ForeColor = Ink.Text, Checked = true, TabIndex = 1,
                 UseVisualStyleBackColor = false
             };
             Controls.Add(desktop);
@@ -190,7 +197,7 @@ namespace ArcticSetup
             link.LinkClicked += delegate
             {
                 try { Process.Start(new ProcessStartInfo(state == Mode.Runtime ? Program.RuntimeLink : Package.AssetUrl) { UseShellExecute = true }); }
-                catch (Exception) { body.Text = "Не удалось открыть браузер. Проверьте параметры Windows."; }
+                catch (Exception) { body.Text = Language.T("Не удалось открыть браузер. Проверьте параметры Windows."); }
             };
             Controls.Add(link);
             primary = new ActionButton(true) {
@@ -213,7 +220,44 @@ namespace ArcticSetup
                 e.Cancel = true;
                 Stop(true);
             };
+            russian.CheckedChanged += ChangeLanguage;
+            english.CheckedChanged += ChangeLanguage;
+            Localize();
             Ready();
+        }
+
+        private RadioButton LanguageOption(string name, int left, bool selected)
+        {
+            var option = new RadioButton {
+                Text = name, Bounds = Box(left, 42, 87, 33), TabIndex = 0,
+                BackColor = Ink.Paper, ForeColor = Ink.Text, Checked = selected,
+                Font = TypeAt(10, false), UseVisualStyleBackColor = false
+            };
+            Controls.Add(option);
+            return option;
+        }
+
+        private void ChangeLanguage(object sender, EventArgs args)
+        {
+            var option = (RadioButton)sender;
+            if (!option.Checked || !option.Enabled) return;
+            Language.IsEnglish = option == english;
+            preferenceChanged = true;
+            Localize();
+            if (state == Mode.Ready) Ready();
+            else SetMode(state, lastTitle, lastDescription, lastNext);
+            ActiveControl = option;
+        }
+
+        private void Localize()
+        {
+            Text = AccessibleName = Language.T(removing ? "Удаление «Перо Arctic»" : "Установка «Перо Arctic»");
+            languageCaption.Text = Language.T("Язык интерфейса");
+            russian.AccessibleName = languageCaption.Text + ", Русский";
+            english.AccessibleName = languageCaption.Text + ", English";
+            brand.Text = Language.T("Перо Arctic");
+            folder.AccessibleName = Language.T("Папка приложения") + " " + folder.Text;
+            desktop.Text = Language.T("Добавить ярлык на рабочий стол");
         }
 
         private int Px(int units) { return (int)Math.Round(units * scale); }
@@ -251,7 +295,8 @@ namespace ArcticSetup
             if (Ink.Contrast) return;
             // A small single-stroke path above the fold refers to a plotter's
             // actual pen motion. Keep this purely decorative and stationary.
-            g.ScaleTransform(scale, scale);
+            g.TranslateTransform(Px(123), Px(26));
+            g.ScaleTransform(scale * .43f, scale * .43f);
             using (var dots = new SolidBrush(Color.FromArgb(196, 209, 235)))
                 for (int x = 349; x < 608; x += 16)
                     for (int y = 9; y <= 91; y += 16) g.FillEllipse(dots, x, y, 2, 2);
@@ -280,21 +325,25 @@ namespace ArcticSetup
         private void SetMode(Mode mode, string title, string description, string next)
         {
             state = mode;
-            heading.Text = title;
+            russian.Enabled = english.Enabled = mode != Mode.Running && mode != Mode.Done;
+            lastTitle = title;
+            lastDescription = description;
+            lastNext = next;
+            heading.Text = Language.T(title);
             heading.ForeColor = mode == Mode.Retry ? Ink.Warning : Ink.Text;
-            body.Text = description;
+            body.Text = Language.T(description);
             folder.Visible = mode == Mode.Ready || (mode == Mode.Done && !removing);
             desktop.Visible = mode == Mode.Ready && !removing;
             bar.Visible = summary.Visible = amount.Visible = mode == Mode.Running;
             link.Visible = !removing && (mode == Mode.Runtime || mode == Mode.Retry);
-            link.Text = mode == Mode.Runtime ? "Скачать WebView2 с сайта Microsoft" : "Скачать ZIP с GitHub";
+            link.Text = Language.T(mode == Mode.Runtime ? "Скачать WebView2 с сайта Microsoft" : "Скачать ZIP с GitHub");
             bool busy = mode == Mode.Running;
             primary.Visible = !busy;
-            primary.Text = next;
+            primary.Text = Language.T(next);
             secondary.Visible = mode != Mode.Done || !removing;
             secondary.Enabled = true;
             secondary.Bounds = Box(busy ? 424 : 192, 346, 140, 46);
-            secondary.Text = busy ? "Отменить" : (mode == Mode.Done || mode == Mode.Retry ? "Закрыть" : "Отмена");
+            secondary.Text = Language.T(busy ? "Отменить" : (mode == Mode.Done || mode == Mode.Retry ? "Закрыть" : "Отмена"));
             bool confirmRemoval = removing && mode != Mode.Done && !busy;
             AcceptButton = busy ? null : (confirmRemoval ? secondary : primary);
             CancelButton = removing && mode == Mode.Done ? primary : secondary;
@@ -309,8 +358,10 @@ namespace ArcticSetup
                     "Программа и её ярлыки будут удалены. Проекты, настройки и ваши почерки сохранятся.", "Удалить");
             else
                 SetMode(Mode.Ready, "Установка для текущего пользователя",
-                    "С GitHub загрузятся приложение и почерки (" + ProgressInfo.Size(Release.DownloadBytes) +
-                    ").\nПосле установки они займут " + ProgressInfo.Size(Release.InstalledBytes) + " на диске.", "Скачать и установить");
+                    String.Format(Language.IsEnglish
+                        ? "Download the app and handwriting styles from GitHub ({0}).\nThe installed files will use {1} of disk space."
+                        : "С GitHub загрузятся приложение и почерки ({0}).\nПосле установки они займут {1} на диске.",
+                        ProgressInfo.Size(Release.DownloadBytes), ProgressInfo.Size(Release.InstalledBytes)), "Скачать и установить");
         }
 
         private void RuntimeNeeded()
@@ -341,11 +392,11 @@ namespace ArcticSetup
             if (active == null || active.IsCancellationRequested) return;
             if (info.Percent >= 98) finalizing = true;
             secondary.Enabled = !finalizing;
-            heading.Text = info.Stage;
-            amount.Text = (removing ? "Удаление " : "Установка ") + info.Percent.ToString(CultureInfo.CurrentCulture) + " %";
-            summary.Text = info.Detail;
+            heading.Text = Language.T(info.Stage);
+            amount.Text = Language.T(removing ? "Удаление" : "Установка") + " " + info.Percent.ToString(CultureInfo.CurrentCulture) + " %";
+            summary.Text = Language.T(info.Detail);
             bar.Percent = info.Percent;
-            bar.AccessibleName = info.Stage + ", " + amount.Text;
+            bar.AccessibleName = heading.Text + ", " + amount.Text;
             bar.Invalidate();
         }
 
@@ -354,7 +405,7 @@ namespace ArcticSetup
             closing |= close;
             if (active == null || finalizing) return;
             secondary.Enabled = false;
-            heading.Text = "Отмена…";
+            heading.Text = Language.T("Отмена…");
             active.Cancel();
         }
 
@@ -372,7 +423,7 @@ namespace ArcticSetup
                             WorkingDirectory = Deployment.Root, UseShellExecute = false
                         });
                     }
-                    catch (Exception) { body.Text = "Запуск не удался. Проверьте папку приложения и повторите попытку."; return; }
+                    catch (Exception) { body.Text = Language.T("Запуск не удался. Проверьте папку приложения и повторите попытку."); return; }
                 }
                 Close();
                 return;
@@ -388,6 +439,8 @@ namespace ArcticSetup
                 {
                     CancellationToken token = active.Token;
                     string note = await Task.Run(() => Deployment.Execute(removing, addDesktop, progress, token));
+                    if (!removing && preferenceChanged && !Language.Save())
+                        note = (Language.T(note) + " " + Language.T("Язык не сохранён. Выберите его в приложении.")).Trim();
                     Complete(note);
                 }
                 catch (Exception error)
@@ -395,8 +448,8 @@ namespace ArcticSetup
                     if (cancellation.IsCancellationRequested && error is OperationCanceledException)
                     {
                         Ready();
-                        heading.Text = removing ? "Удаление отменено" : "Загрузка отменена";
-                        primary.Text = "Повторить";
+                        heading.Text = Language.T(removing ? "Удаление отменено" : "Загрузка отменена");
+                        primary.Text = Language.T("Повторить");
                     }
                     else
                         SetMode(Mode.Retry, removing ? "Удаление остановлено" : "Установка остановлена",

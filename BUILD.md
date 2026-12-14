@@ -61,13 +61,17 @@ rustc --edition=2021 --crate-name pero_trajectory --crate-type cdylib rust/src/l
 
 Для ручной проверки интерфейса без реального устройства запустите `& $python serve_page_test.py` и откройте `http://127.0.0.1:8894/`. Сервер разработки слушает только локальный адрес. Завершите его через Ctrl+C. Обычный запуск `& $python source/desktop_launcher.py` использует основной профиль этой редакции программы.
 
+## Перевод интерфейса
+
+Новые подписи и тексты добавляйте в `source/static/js/i18n_en.js`. У сообщений с переменными используйте одинаковые номера подстановок в исходной строке и переводе. Пример можно найти в `test_interface_language_ui.py`. Данные документов и пользовательские названия оставляйте в исходном виде. Встроенный перевод работает локально. Для автономной мастерской обновите встроенные модули командой `python tools/sync_workshop.py`. Выбор интерфейса хранится в `ui-language.json`, алфавита в `alphabet.json`. Для установщика используется `installer/Language.cs`.
+
 ## Упаковка
 
 Создайте новый каталог выпуска. Упаковщик не перезаписывает готовый ZIP. Не используйте приложение с личным профилем как источник сборки.
 
 ```powershell
 & $python tools/package.py --app-dir .\dist\Pero-Rust --output .\release
-.\installer\build.ps1 -Package .\release\Pero-Arctic-Windows-x64.zip -Output .\release\Pero-Arctic-Setup.exe -Version '1.8.76.112'
+.\installer\build.ps1 -Package .\release\Pero-Arctic-Windows-x64.zip -Output .\release\Pero-Arctic-Setup.exe -Version '1.8.76.113'
 & $python tools/package.py --checksums --output .\release
 .\installer\tests\check.ps1 -Package .\release\Pero-Arctic-Windows-x64.zip -OutputDirectory .\setup-tests
 ```
@@ -77,7 +81,7 @@ rustc --edition=2021 --crate-name pero_trajectory --crate-type cdylib rust/src/l
 ## Уведомления о выпусках
 
 1. Укажите версию из четырёх чисел в `version_info.txt`, `installer/build.ps1` и `installer/tests/check.ps1`. Метаданные Windows и окно «Обновления» используют один и тот же `FileVersion`. При замене библиотеки Rust обновите эталонный SHA-256 в `tools/compare_release.py`. Если менялись общие файлы конструктора, выполните `python tools/sync_workshop.py` до упаковки.
-2. Соберите приложение и онлайн-установщик для одного тега, например `v1.8.76.112`. Подготовьте черновик GitHub Release. Добавьте в описание раздел «## Что нового» с короткими пунктами, начинающимися с дефиса. Редактор покажет до четырёх пунктов как обычный текст.
+2. Соберите приложение и онлайн-установщик для одного тега, например `v1.8.76.113`. Подготовьте черновик GitHub Release. Добавьте в описание раздел «## Что нового» с короткими пунктами, начинающимися с дефиса. Для английского интерфейса добавьте раздел «## What's new» с английскими пунктами. Редактор покажет до четырёх пунктов для выбранного языка как обычный текст.
 3. Приложите все пять файлов выпуска и проверьте контрольные суммы. Для уведомления обязательны полностью загруженные `Pero-Arctic-Setup.exe` и `Pero-Arctic-Windows-x64.zip` на том же теге. Только после проверки публикуйте стабильный выпуск с отметкой Latest. Одна отправка кода в main или тега уведомление не вызывает.
 4. Открытая Windows-версия сверяет числовые компоненты тега с установленной версией через [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release). Повторные запросы используют [ETag](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api). Состояние хранится в `updates.json` внутри профиля. При ошибке связи программа повторит попытку позже. При запуске с `--self-test` сети и внешней навигации нет.
 5. Проверяйте обновление из предыдущей версии с поддержкой уведомлений через «Обновления» и «Проверить сейчас». Загрузка открывает системный браузер с адресом EXE конкретного тега. Установщик запускает сам пользователь.

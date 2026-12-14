@@ -66,6 +66,7 @@
         profiles = rows; select.replaceChildren();
         for (const [builtin, title] of [[true, 'Базовые'], [false, 'Мои профили']]) {
           const group = document.createElement('optgroup'); group.label = title;
+          if (!builtin) group.dataset.custom = 'true';
           for (const row of rows.filter(p => !!p.builtin === builtin)) { const option = document.createElement('option'); option.value = row.id; option.textContent = row.name; group.append(option); }
           if (group.children.length) select.append(group);
         }

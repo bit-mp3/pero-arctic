@@ -353,6 +353,11 @@ class SerialEngine:
         return True
 
     def unlock(self):
+        # A stopped, sleeping GRBL is already released. Do not lose the
+        # released port that the next explicit print needs for a fresh origin.
+        if self.state == 'Sleep':
+            self.manual_error = 'Контроллер в режиме Sleep. Команда снятия аварии не отправлена.'
+            return False
         if self._acknowledge("$X"):
             self.log("Аварийное состояние Grbl снято ($X)")
             return True
@@ -724,6 +729,7 @@ class SerialEngine:
             "pen_down_z": self.pen_down_z,
             "streaming": self.is_streaming,
             "paused": self.is_paused,
+            "releasing": self.releasing,
             "progress": {
                 "total": self.total_lines,
                 "completed": self.completed_lines,

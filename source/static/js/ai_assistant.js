@@ -42,7 +42,7 @@
   const upload=field(view.body,'ai-word-file','Загрузить Word (.docx)');upload.type='file';upload.accept='.docx';
   const importNote=paragraph(view.body,'Изображения документа сохранятся. Картинки из Word будут добавлены только при применении результата.',true);importNote.id='ai-import-status';upload.setAttribute('aria-describedby',importNote.id);
   const columns=document.createElement('div');columns.className='ai-columns';view.body.append(columns);
-  const instruction=field(columns,'ai-instruction','Как оформить','textarea');instruction.rows=3;instruction.maxLength=2000;instruction.value='Оформи как аккуратный конспект: заголовки, абзацы, понятная структура.';
+  const instruction=field(columns,'ai-instruction','Как оформить','textarea');instruction.rows=3;instruction.maxLength=2000;instruction.value=window.PeroI18n?.code==='en'?'Format as clear notes with headings and paragraphs.':'Оформи как аккуратный конспект: заголовки, абзацы, понятная структура.';
   const mode=field(columns,'ai-mode','Работа с содержанием','select');for(const [value,label] of [['preserve','Сохранить весь текст'],['summarize','Сократить в конспект']]){const option=document.createElement('option');option.value=value;option.textContent=label;mode.append(option);}
   const modeNote=paragraph(view.body,'Сохранить весь текст: содержание остаётся целиком, меняются только переносы и оформление.',true);modeNote.id='ai-mode-note';mode.setAttribute('aria-describedby',modeNote.id);
   if(ed.gridSettings?.writeOnLines)paragraph(view.body,'Включено письмо по линиям: шаг строк задаётся разлиновкой. Помощник сохранит эту привязку.',true);
@@ -93,7 +93,7 @@
    if(!source.value.trim()){source.focus();throw Error('Вставьте исходный текст или загрузите Word.');}
    if(source.value.length>30000){source.focus();throw Error('Текст длиннее 30 000 знаков. Разделите его на части.');}
    invalidate();const rev=revision,base=fingerprint(),images=imageDrafts(),payload=clone(ed.buildCompilePayload());payload.images=[...(payload.images||[]),...images.map(({element,...item})=>item)];setBusy(true);status.textContent='Помощник готовит текст и предпросмотр…';
-   try{const data=await request('/api/ai/prepare',{text:source.value,instruction:instruction.value,mode:mode.value,payload});if(!alive||rev!==revision)return;
+   try{const data=await request('/api/ai/prepare',{language:window.PeroI18n?.code,text:source.value,instruction:instruction.value,mode:mode.value,payload});if(!alive||rev!==revision)return;
     if(typeof data.text!=='string'||!data.text.trim())throw Error('Помощник вернул пустой текст. Повторите подготовку.');
     result={...data,images};resultBase=base;prepared.value=data.text;renderPreview(data.preview||{});notes.replaceChildren();for(const note of data.notes||[]){const li=document.createElement('li');li.textContent=String(note);notes.append(li);}
     const names={fontSize:'Размер букв',lineSpacing:'Шаг строк',marginTop:'Поле сверху',marginBottom:'Поле снизу',marginLeft:'Поле слева',marginRight:'Поле справа'};formatNote.textContent=fields.filter(name=>validFormat(name,data.format?.[name])).map(name=>`${names[name]}: ${data.format[name]} мм`).join(' · ');

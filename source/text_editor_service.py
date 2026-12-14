@@ -107,7 +107,8 @@ def configure_native(webview,url,backend):
     global native_open,native_close,native_maximize,native_close_children
     windows={}
     def open_window(token):
-        w=webview.create_window('Перо — редактор текста',url+'/?text-editor='+token,width=1180,height=900,min_size=(800,600))
+        title='Pero - Text editor' if getattr(backend,'desktop_language',lambda:'ru')()=='en' else 'Перо - редактор текста'
+        w=webview.create_window(title,url+'/?text-editor='+token,width=1180,height=900,min_size=(800,600))
         windows[token]=w;state={'saving':False,'allowed':False}
         def closing():
             if state['allowed']:return

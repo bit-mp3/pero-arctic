@@ -2282,7 +2282,7 @@ class PlotterStudioApp {
       '',
       'Проверьте размер листа и положение',
       'пера. Начните с пробы на черновике.'
-    ].join('\n');
+    ].map(line => window.peroT?.(line) ?? line).join('\n');
     const textInput = document.getElementById('document-text-input');
     if (textInput) {
       textInput.value = sample;
@@ -2453,6 +2453,11 @@ class PlotterStudioApp {
   handleStatusUpdate(status) {
     if (!status) return;
     this.isConnected = Boolean(status.connected);
+    if (this.controller) {
+      this.controller._machineBusy = !!(status.streaming || status.paused || status.releasing);
+      this.controller._sleeping = status.state === 'Sleep';
+      this.controller.updateUnlockControls();
+    }
     const indicator = document.querySelector('.status-indicator');
     const connectText = document.getElementById('connect-text');
     const badge = document.getElementById('machine-state-badge');

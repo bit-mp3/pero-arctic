@@ -95,11 +95,12 @@ def entries(appdir):
             continue
         if not (rel.startswith('_internal/') or rel == 'Pero-Rust.exe'):
             raise ValueError(f'Unexpected file in build: {rel}')
-        if re.search(r'(?i)user_fonts/|\.env$|(?:ai-settings|autosave_project|appearance|runtime|font-library|updates|alphabet)\.json|'
+        if re.search(r'(?i)user_fonts/|\.env$|(?:ai-settings|autosave_project|appearance|runtime|font-library|updates|alphabet|ui-language)\.json|'
                      r'\.(?:db|sqlite|pem|key|log|gcode|pdf|docx|kxplot|plotfont)$', rel):
             raise ValueError(f'Profile or document in build: {rel}')
         yield path, rel
     yield ROOT/'START.txt', 'START.txt'
+    yield ROOT/'START.en.txt', 'START.en.txt'
     yield ROOT/'THIRD_PARTY.md', 'THIRD_PARTY.md'
     yield from workshop_help()
     for path, dest in notices():
@@ -107,7 +108,8 @@ def entries(appdir):
 
 
 def workshop_help():
-    for name in ('WORKSHOP.md', 'docs/images/handwriting.png', 'docs/images/connections.png'):
+    for name in ('WORKSHOP.md', 'WORKSHOP.en.md', 'docs/images/handwriting.png', 'docs/images/connections.png',
+                 'docs/images/en/handwriting.png', 'docs/images/en/connections.png'):
         yield ROOT/name, name
 
 
@@ -133,11 +135,12 @@ def release(appdir, output):
         if not src.is_file():
             raise FileNotFoundError(src)
     package(output / APP, ((p, 'Pero-Arctic/'+n) for p,n in records))
-    package(output / FONTS, [*verified_fonts(), (ROOT/'FONTS.txt','START.txt')])
+    package(output / FONTS, [*verified_fonts(), (ROOT/'FONTS.txt','START.txt'), (ROOT/'FONTS.en.txt','START.en.txt')])
     package(output / WORKSHOP, [
         (STATIC/'handwriting_studio.html', 'Pero-Workshop.html'),
         *workshop_help(),
         (ROOT/'WORKSHOP.txt', 'START.txt'), (ROOT/'FONTS.txt','FONTS.txt'),
+        (ROOT/'WORKSHOP.en.txt', 'START.en.txt'), (ROOT/'FONTS.en.txt','FONTS.en.txt'),
         (STATIC/'fonts/GolosText-OFL.txt', 'GolosText-OFL.txt'),
         (STATIC/'vendor/material-color-utilities/LICENSE', 'Material-Colors-LICENSE.txt'),
     ])

@@ -9,6 +9,27 @@
     if (!b || b.alphabet) return;
     const tabs = document.querySelector('.glyph-category-tabs');
     const input = $('builder-test-sentence');
+    const specimen = $('specimen-test-text');
+    // The gallery phrase is a sample until the first edit. The live test
+    // below the drawing canvas follows the separately chosen alphabet.
+    if (specimen) {
+      let edited = specimen.value !== specimen.defaultValue, updating = false;
+      const localizePhrase = () => {
+        if (edited) return;
+        const en = window.PeroI18n?.code === 'en';
+        const phrase = en ? 'The quick brown fox jumps over the lazy dog' : specimen.defaultValue;
+        if (specimen.value === phrase) return;
+        specimen.value = phrase;
+        if ($('font-manager-modal')?.classList.contains('active')) {
+          updating = true;
+          specimen.dispatchEvent(new Event('input'));
+          updating = false;
+        }
+      };
+      specimen.addEventListener('input', () => { if (!updating) edited = true; });
+      window.addEventListener('pero-language-change', localizePhrase);
+      localizePhrase();
+    }
     const sampleButton = document.createElement('button');
     sampleButton.id = 'alphabet-sample';
     sampleButton.type = 'button';
@@ -250,7 +271,8 @@
     }
     select.onchange = () => setLanguage(select.value);
     for (const key of picker.querySelectorAll('[data-lang]')) key.onclick = () => setLanguage(key.dataset.lang);
-    const locale = [saved.id, window.PERO_SHARED_LANGUAGE, b.currentCategory.startsWith('en_') ? 'en' : 'ru']
+    const defaultAlphabet = b.currentCategory.startsWith('en_') || window.PeroI18n?.code === 'en' ? 'en' : 'ru';
+    const locale = [saved.id, window.PERO_SHARED_LANGUAGE, defaultAlphabet]
       .find(id => languages.has(id));
     options(select, locale);
     setLanguage(locale, true);

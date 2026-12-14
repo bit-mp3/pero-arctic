@@ -57,6 +57,10 @@
  const select=b.selectChar.bind(b);b.selectChar=function(ch,...args){if(ch!==b.currentChar)checkpoint();const result=select(ch,...args);remember();return result;};
  // A pristine shared file starts empty on a new computer. Existing work in this
  // browser may be recovered; an explicitly included font always takes precedence.
+ function nameNewStyle(){
+  const field=document.getElementById('custom-font-name');
+  if(field?.value==='Мой Почерк'&&!b.isDirty)field.value=b.fontData.name=window.peroT?.(field.value)??field.value;
+ }
  if(!window.PERO_SHARED_FONT){try{
   const saved=JSON.parse(localStorage.getItem(key)||'null'),f=saved?.font;
   if(saved?.version===1&&f?.is_user===true&&f.glyphs&&typeof f.glyphs==='object'&&!Array.isArray(f.glyphs)&&!builtins.has(f.id)){
@@ -67,13 +71,13 @@
    document.querySelectorAll('.glyph-cat-btn').forEach(t=>t.classList.toggle('active',t.dataset.cat===b.currentCategory));
    message('Восстановлен автоматически сохранённый почерк');
    if(saved.synced===false){failed.add(b.fontData);fingerprints.delete(b.fontData);checkpoint();}
-  }else message('Автосохранение при смене буквы');
+  }else {nameNewStyle();message('Автосохранение при смене буквы');}
  }catch(_){message('Автосохранение при смене буквы');}}
  else message('Автосохранение при смене буквы');
  remember();
  const fresh=document.getElementById(offline?'html-new':'creator-new');
  let beforeNew=null;fresh?.addEventListener('click',()=>{beforeNew=b.fontData;},true);
- fresh?.addEventListener('click',()=>{if(b.fontData===beforeNew)return;try{draft(clone(b.fontData),true);message('Новый почерк. Автосохранение включено');}catch(e){message('Не удалось сохранить новый почерк: '+e.message,true);}});
+ fresh?.addEventListener('click',()=>{if(b.fontData===beforeNew)return;nameNewStyle();try{draft(clone(b.fontData),true);message('Новый почерк. Автосохранение включено');}catch(e){message('Не удалось сохранить новый почерк: '+e.message,true);}});
  window.builderAutosaveReady=true;
  window.dispatchEvent(new Event('pero:builder-ready'));
 }if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',init);else init();})();

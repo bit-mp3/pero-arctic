@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 
 def exercise(browser, path, work, width, height, share=False):
-    context = browser.new_context(viewport={"width":width, "height":height}, offline=True)
+    context = browser.new_context(locale='ru-RU', viewport={"width":width, "height":height}, offline=True)
     try:
         page = context.new_page()
         page.set_default_timeout(7000)

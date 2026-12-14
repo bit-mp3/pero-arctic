@@ -1,6 +1,7 @@
 """Exercise the static release page with Playwright, generate the repository artwork."""
 from pathlib import Path
 import argparse
+from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
 
 
@@ -9,18 +10,18 @@ DOCS = ROOT/'docs'
 ASSETS = DOCS/'images'
 
 
-def cover(page):
+def cover(page, english):
     page.set_viewport_size({"width":1280, "height":640})
-    page.evaluate("""() => {
+    page.evaluate("""en => {
         document.querySelector('.intro').innerHTML = `
             <img class="brand" src="./mark.svg" width="82" height="82" alt="">
-            <h1>Перо <em>Arctic</em></h1>
-            <p>Рукописные документы<br>для перьевого плоттера</p>
-            <span class="systems"><svg class="icon"><use href="#windows"/></svg>Windows 10 и 11 <b>·</b> x64</span>`;
-        document.querySelector('input').value = 'первый снег';
+            <h1>${en?'Pero':'Перо'} <em>Arctic</em></h1>
+            <p>${en?'Handwritten documents<br>for your pen plotter':'Рукописные документы<br>для перьевого плоттера'}</p>
+            <span class="systems"><svg class="icon"><use href="#windows"/></svg>Windows ${en?'10 and 11':'10 и 11'} <b>·</b> x64</span>`;
+        document.querySelector('input').value = en ? 'first snow' : 'первый снег';
         document.querySelector('input').dispatchEvent(new Event('input'));
         window.scrollTo(0,0);
-    }""")
+    }""", english)
     page.add_style_tag(content="""
         .header, footer,.showcase, .downloads, .questions,.sample-controls, #missing {display:none}
         .hero {width:1125px; height:640px; padding:0; gap:0; grid-template-columns:47% 53%}
@@ -37,14 +38,17 @@ def cover(page):
     """)
     page.evaluate("document.fonts.ready")
     page.locator('.brand').evaluate("(img) => img.decode()")
-    page.screenshot(path=str(ASSETS/'cover.png'),animations='disabled')
+    destination = ASSETS/'en' if english else ASSETS
+    page.screenshot(path=str(destination/'cover.png'),animations='disabled')
 
 
-def verify(page, url):
+def verify(page, url, english):
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda e: errors.append(e.text) if e.type == 'error' else None)
     page.goto(url, wait_until='networkidle')
+    assert page.locator('html').get_attribute('lang') == ('en' if english else 'ru')
+    assert page.locator('.site-language').get_attribute('hreflang') == ('ru' if english else 'en')
     page.wait_for_selector('#script>path')
     page.evaluate('document.fonts.ready')
     for w in [1440,1280,1024,901,860,720,640,414,390,360,320]:
@@ -59,9 +63,15 @@ def verify(page, url):
         }""")
         assert status == [w,[],2,0],(w,status)
     print("Layout and control names pass at 11 sizes")
+    style = 'Style' if english else 'Почерк'
+    if english:
+        for _ in range(10):
+            assert page.locator('#script path').count() and not page.locator('#missing').inner_text()
+            page.locator('#next-font').click()
     page.locator('#phrase').fill('лето')
     for index in range(10):
-        assert page.locator('#current').inner_text() == f'Почерк {index+1} / 10'
+        assert page.locator('#current').inner_text() == f'{style} {index+1} / 10'
+        assert page.locator('#phrase').input_value() == 'лето'
         assert len(page.locator('#script path').get_attribute('d')) > 10
         assert not page.locator('#missing').inner_text()
         page.locator('#next-font').click()
@@ -70,7 +80,7 @@ def verify(page, url):
     page.locator('#phrase').fill('первый снег')
     page.locator('#prev').focus()
     page.keyboard.press('Enter')
-    assert page.locator('#current').inner_text() == 'Почерк 10 / 10'
+    assert page.locator('#current').inner_text() == f'{style} 10 / 10'
     page.locator('#next-font').click()
     for shot in ['handwriting','gallery','printing','editor']:
         page.locator(f'[data-shot="{shot}"]').click()
@@ -78,6 +88,7 @@ def verify(page, url):
         page.locator('#large-shot').evaluate('(img)=>img.decode()')
         assert page.locator('#zoom').is_visible()
         assert page.locator('#large-shot').get_attribute('src').endswith(shot+'.png')
+        assert ('/en/' in page.locator('#large-shot').get_attribute('src')) == english
         page.keyboard.press('Escape')
         assert not page.locator('#zoom').is_visible()
     for summary in page.locator('summary').all():
@@ -96,9 +107,11 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge',headless=True)
         try:
-            page=browser.new_page(locale='ru-RU',reduced_motion='reduce')
-            verify(page,args.url)
-            if args.cover:
-                cover(page)
+            for english in (False, True):
+                page=browser.new_page(locale='en-US' if english else 'ru-RU',reduced_motion='reduce')
+                verify(page, urljoin(args.url, 'en.html') if english else args.url, english)
+                if args.cover:
+                    cover(page, english)
+                page.close()
         finally:
             browser.close()

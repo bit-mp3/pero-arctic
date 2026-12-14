@@ -32,6 +32,13 @@ def configure_backend(backend, data, resources, *, self_test):
     backend.PREFERENCES_FILE = str(data / 'appearance.json')
 
 
+def language(data=None, *, self_test=False):
+    from release_updates import read_interface_language
+    if data is None:
+        data = Path(os.environ['LOCALAPPDATA']) / 'PeroArctic'
+    return read_interface_language(data, 'ru' if self_test else None)
+
+
 def main():
     self_test = '--self-test' in sys.argv
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('Pero.Arctic.Desktop')
@@ -46,7 +53,10 @@ def main():
     if not mutex:
         raise ctypes.WinError(ctypes.get_last_error())
     if ctypes.get_last_error() == 183:
-        ctypes.windll.user32.MessageBoxW(0, '«Перо» уже запущено. Откройте существующее окно на панели задач.', 'Перо', 64)
+        if language() == 'en':
+            ctypes.windll.user32.MessageBoxW(0, 'Pero is already running. Open its window from the taskbar.', 'Pero', 64)
+        else:
+            ctypes.windll.user32.MessageBoxW(0, '«Перо» уже запущено. Откройте существующее окно на панели задач.', 'Перо', 64)
         return
     local_data = Path(os.environ['LOCALAPPDATA'])
     if self_test:
@@ -59,6 +69,10 @@ def main():
     if '--no-browser' not in sys.argv:
         sys.argv.append('--no-browser')
     backend = load_backend()
+    backend.desktop_language = lambda: language(data, self_test=self_test)
+
+    def label(ru, en):
+        return en if backend.desktop_language() == 'en' else ru
     resources = Path(getattr(sys, '_MEIPASS', Path(__file__).parent))
     configure_backend(backend, data, resources, self_test=self_test)
     loop = asyncio.new_event_loop()
@@ -89,14 +103,14 @@ def main():
     (data / 'runtime.json').write_text(json.dumps({'url': state['url'], 'pid': os.getpid()}), encoding='utf-8')
     import webview
     webview.settings['ALLOW_DOWNLOADS'] = True
-    window = webview.create_window('Перо • Arctic', state['url'], width=1440, height=960,
+    window = webview.create_window(label('Перо • Arctic', 'Pero • Arctic'), state['url'], width=1440, height=960,
                                   min_size=(1000, 700), hidden=self_test)
 
     def save_workshop(font=None, language=None):
         """Explicit local save; no uploads, arbitrary paths or access to other data."""
         import zipfile
         try:
-            chosen=window.create_file_dialog(webview.FileDialog.SAVE, save_filename='Перо - мастерская для друга.zip', file_types=('ZIP (*.zip)',))
+            chosen=window.create_file_dialog(webview.FileDialog.SAVE, save_filename=label('Перо - мастерская для друга.zip', 'Pero - workshop.zip'), file_types=('ZIP (*.zip)',))
             if not chosen:return {'cancelled':True}
             target=Path(chosen[0] if isinstance(chosen,(list,tuple)) else chosen)
             if target.suffix.lower()!='.zip':target=target.with_suffix('.zip')
@@ -113,9 +127,11 @@ def main():
             try:
                 with tempfile.NamedTemporaryFile(dir=target.parent,suffix='.tmp',delete=False) as f:temporary=Path(f.name)
                 with zipfile.ZipFile(temporary,'w',zipfile.ZIP_DEFLATED) as archive:
-                    archive.writestr('Перо - мастерская.html',html)
-                    archive.writestr('Как открыть.txt','Откройте HTML в браузере. Интернет не нужен. Скачивайте JSON для резервной копии и импорта в Перо.')
-                    if font is not None:archive.writestr('Почерк.json',json.dumps(font,ensure_ascii=False,indent=2))
+                    archive.writestr(label('Перо - мастерская.html', 'Pero - workshop.html'), html)
+                    archive.writestr(label('Как открыть.txt', 'Getting started.txt'), label(
+                        'Откройте HTML в браузере. Интернет не нужен. Скачивайте JSON для резервной копии и импорта в Перо.',
+                        'Open the HTML file in a browser. No internet connection is needed. Download the JSON file for backups and import into Pero.'))
+                    if font is not None:archive.writestr(label('Почерк.json', 'Handwriting.json'),json.dumps(font,ensure_ascii=False,indent=2))
                 temporary.replace(target)
             finally:
                 if temporary:temporary.unlink(missing_ok=True)
@@ -163,11 +179,15 @@ def main():
             traceback.print_exc()
             close_state['saving']=False
             if not self_test:
-                window.create_confirmation_dialog('Не удалось сохранить', 'Не удалось сохранить текущий проект и настройки. Окно останется открытым; повторите сохранение.')
+                window.create_confirmation_dialog(label('Не удалось сохранить', 'Save failed'), label(
+                    'Не удалось сохранить текущий проект и настройки. Окно останется открытым. Повторите сохранение.',
+                    'Could not save your project and settings. The window will stay open. Try saving again.'))
     def closing():
         if close_state['allowed']:return
         if backend.serial_engine.is_streaming or backend.job_session.phase == 'running':
-            window.create_confirmation_dialog('Печать продолжается', 'Сначала остановите печать кнопкой «Стоп» в приложении. Окно останется открытым.')
+            window.create_confirmation_dialog(label('Печать продолжается', 'Printing in progress'), label(
+                'Сначала остановите печать кнопкой «Стоп» в приложении. Окно останется открытым.',
+                'Click “Stop” in the app to stop printing first. The window will stay open.'))
             return False
         if not close_state['saving']:
             close_state['saving']=True
@@ -184,6 +204,8 @@ def main():
             try:
                 result = window.evaluate_js("""JSON.stringify({
                     title:document.title, ready:document.readyState,
+                    uiLanguage:document.getElementById('interface-language')?.value,
+                    alarmLabel:document.getElementById('btn-unlock-print')?.textContent,
                     buttons:document.querySelectorAll('button').length,
                     restored:window.app?.sessionRestored,
                     indent:window.editor?.realism?.paragraph_indent,
@@ -221,6 +243,7 @@ def main():
                 window.editor.marginTop = 2;
                 const builder = window.fontBuilder;
                 builder.setAlphabet('tr');
+                window.PeroI18n.select('en');
                 builder.fontData = {id:'user_font_fixture',is_user:true,name:'Test',cap_height:20,
                                     glyphs:{A:{width:10,strokes:[[[0,0],[4,12],[8,0]]]}}};
                 document.getElementById('custom-font-name').value = 'Test';
@@ -256,5 +279,5 @@ if __name__ == '__main__':
         if sys.stderr:
             print(error, file=sys.stderr)
         if '--self-test' not in sys.argv:
-            ctypes.windll.user32.MessageBoxW(0, error, 'Перо - ошибка запуска', 16)
+            ctypes.windll.user32.MessageBoxW(0, error, 'Pero startup error' if language() == 'en' else 'Перо - ошибка запуска', 16)
         sys.exit(1)

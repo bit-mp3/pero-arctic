@@ -2266,7 +2266,7 @@ class CanvasEditor {
       ctx.fillStyle = '#1e293b';
       ctx.font = 'bold 8.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('мм', ruler / 2, ruler / 2 + 3);
+      ctx.fillText(window.peroT?.('мм') ?? 'мм', ruler / 2, ruler / 2 + 3);
 
       ctx.restore();
     }

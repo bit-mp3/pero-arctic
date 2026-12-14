@@ -212,6 +212,7 @@ async def main(data):
                 'gcode': gcode, 'print_session': token, 'new_origin': True,
             }, expect=409)
             assert 'аппаратную ошибку' in blocked['error']
+            assert engine.state == 'Alarm', engine.state
             assert [line for line in device.writes[before_fault:] if line != b'?'] == [b'\x18']
             assert (await request(app, '/api/paper-bounds'))['required']
 

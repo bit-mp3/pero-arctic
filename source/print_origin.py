@@ -68,6 +68,11 @@ class Controller:
         if allow_stop_alarm:
             alarms = [code for code in alarms if code != '3']
         if alarms:
+            if self.waking:
+                # The last status was Sleep, but the wake reply already says
+                # Alarm. Surface it before the next status poll.
+                self.engine.state = 'Alarm'
+                self.engine.invalidate_coordinates()
             self.engine.last_error = '\n'.join('ALARM:' + code for code in alarms)
             raise ValueError('Контроллер сообщил аппаратную ошибку при пробуждении: ' + ', '.join(alarms))
         protection = re.search(r'\[MSG:(?:Check Limits|Check Door)[^\]]*\]', reply, re.I)

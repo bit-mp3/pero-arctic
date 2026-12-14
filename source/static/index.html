@@ -33,6 +33,9 @@
 <style>.print-speed-settings{margin:0 0 12px;padding:8px 10px;border:1px solid var(--border-color);border-radius:6px}.print-speed-settings summary{font-size:12px;font-weight:600;cursor:pointer}.print-speed-settings .range-field{margin:8px 0 0}</style><link rel="stylesheet" href="/static/css/paper_tools.css">  <link rel="stylesheet" href="/static/css/workshop_languages.css">
   <script src="/static/js/alphabets.js"></script>
   <link rel="stylesheet" href="/static/css/release_updates.css">
+  <link rel="stylesheet" href="/static/css/i18n.css">
+  <script src="/static/js/i18n_en.js"></script>
+  <script src="/static/js/i18n.js"></script>
 </head>
 <body>
   <div id="app-container">
@@ -1007,7 +1010,11 @@
                 <div class="action-grid-2">
                   <button id="btn-pause-print" class="btn btn-secondary" disabled>Пауза</button>
                   <button id="btn-resume-print" class="btn btn-secondary" style="display:none;">Продолжить</button>
-                  <button id="btn-stop-print" class="btn btn-danger" disabled>АВАРИЙНЫЙ СТОП</button>
+                  <span id="print-stop-controls">
+                    <button id="btn-stop-print" type="button" class="btn btn-danger" disabled>АВАРИЙНЫЙ СТОП</button>
+                    <button id="btn-unlock-print" type="button" class="btn btn-secondary" aria-describedby="print-unlock-status" disabled>Снять аварию</button>
+                    <span id="print-unlock-status" role="status" aria-live="polite"></span>
+                  </span>
                 </div>
                 <button id="btn-alignment-test" type="button" class="btn btn-secondary">Проба листа · 5 точек</button>
                 <p class="alignment-test-help" id="alignment-test-help">Шаг 25 мм · X: 0, 25, 50, 75, 100 мм. Сравните точки с одной линией клетки.</p>

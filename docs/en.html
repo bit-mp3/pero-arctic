@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8fc">
+  <meta name="description" content="A pen plotter editor for Windows. Compare ten handwriting styles, create your own and preview the paths before printing.">
+  <meta property="og:title" content="Pero Arctic | Your plotter writes in your handwriting">
+  <meta property="og:description" content="Ten handwriting styles, a document editor and a preview of every stroke. For Windows.">
+  <meta property="og:image" content="https://bit-mp3.github.io/pero-arctic/images/en/cover.png">
+  <meta property="og:url" content="https://bit-mp3.github.io/pero-arctic/en.html">
+  <meta property="og:type" content="website">
+  <title>Pero Arctic | Pen plotter editor</title>
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="alternate" hreflang="en" href="./en.html">
+  <link rel="alternate" hreflang="ru" href="./">
+  <link rel="preload" href="./GolosText-Variable.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./site.css">
+  <script src="./glyphs.js" defer></script>
+  <script src="./demo.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="windows" viewBox="0 0 24 24"><path d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pen" viewBox="0 0 24 24"><path d="m14 5 5 5M3 21l5-1 13-13a3.54 3.54 0 0 0-5-5L3 15v6Z"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+  </svg>
+  <header class="wrap header">
+    <a class="wordmark" href="./en.html"><img src="./mark.svg" alt="" width="40" height="40">Pero <span>Arctic</span></a>
+    <nav aria-label="Page sections">
+      <a href="#editor">Features</a>
+      <a href="#get">Download</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="site-options">
+      <a class="site-language" href="./" lang="ru" hreflang="ru" aria-label="Перейти на русский">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 9h18M3 15h18"/></svg>
+        Русский
+      </a>
+      <a class="repo" href="https://github.com/bit-mp3/pero-arctic">GitHub <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="wrap hero" aria-labelledby="main-title">
+      <div class="intro">
+        <p class="label"><span class="inkdot"></span> Windows editor</p>
+        <h1 id="main-title">Print in your<br><em>own handwriting</em></h1>
+        <p class="lead">Type your text and add formulas and drawings. Pero previews every stroke and sends the page to your pen plotter.</p>
+        <div class="actions">
+          <a class="primary" href="https://github.com/bit-mp3/pero-arctic/releases/latest/download/Pero-Arctic-Setup.exe"><svg aria-hidden="true" class="icon"><use href="#windows"/></svg> Download for Windows</a>
+          <a class="subtle" href="#get">Other files <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg></a>
+        </div>
+        <p class="small">Windows 10 and 11 · x64 · Online EXE installer</p>
+      </div>
+      <div class="specimen" aria-label="Try a handwriting style" role="group">
+        <div class="art">
+          <div class="paper">
+            <svg id="sample" viewBox="0 0 560 422" role="img" aria-labelledby="drawing-desc">
+              <title id="drawing-desc">Mountains and a sample of one handwriting style</title>
+              <g id="drawing" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"></g>
+              <g id="script" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"></g>
+            </svg>
+          </div>
+          <div class="machine" aria-hidden="true">
+            <div class="track"></div><div class="belt"></div>
+            <div class="carriage">
+              <div class="pen-tip"></div><div class="pen-body"></div><div class="grip"></div>
+              <div class="block"><i></i><i></i><img src="./mark.svg" alt="" width="38" height="38"><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="sample-controls">
+          <label class="phrase">
+            <svg aria-hidden="true" class="icon"><use href="#pen"/></svg>
+            <input id="phrase" aria-label="Sample text" maxlength="24" type="text" value="first snow" placeholder="Write a phrase" spellcheck="false" autocomplete="off">
+          </label>
+          <div class="picker">
+            <button type="button" aria-label="Previous style" id="prev" class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#next"/></svg></button>
+            <output id="current" aria-live="polite">Style 1 / 10</output>
+            <button type="button" aria-label="Next style" id="next-font" class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#next"/></svg></button>
+          </div>
+        </div>
+        <p id="missing" role="status"></p>
+        <noscript>Enable JavaScript to try the handwriting styles. You can still download the files without it.</noscript>
+      </div>
+    </section>
+    <section class="wrap showcase" id="editor" aria-labelledby="features">
+      <div class="section-title">
+        <h2 id="features">How Pero works</h2>
+        <div class="switch" aria-label="Editor views" role="group">
+          <button type="button" data-shot="editor" aria-pressed="true">Document</button>
+          <button type="button" data-shot="handwriting" aria-pressed="false">Handwriting</button>
+          <button type="button" data-shot="gallery" aria-pressed="false">Gallery</button>
+          <button type="button" data-shot="printing" aria-pressed="false">Print</button>
+        </div>
+      </div>
+      <p class="caption" id="caption" aria-live="polite">Edit text on the left and see how it looks on paper on the right. Change the size, margins or spacing to check line breaks.</p>
+      <button type="button" id="enlarge" aria-label="Enlarge screenshot">
+        <img src="./images/en/editor.png" id="shot" width="1400" height="910" alt="Text and handwritten output side by side" loading="lazy">
+        <span><svg class="icon" aria-hidden="true"><use href="#expand"/></svg></span>
+      </button>
+    </section>
+    <section id="get" class="wrap downloads" aria-labelledby="download-title">
+      <div>
+        <h2 id="download-title">Download Pero</h2>
+        <p class="caption">For your first installation, choose the EXE. It downloads the program from GitHub, checks the archive and adds a shortcut to the Start menu.</p>
+        <a class="minor" href="https://github.com/bit-mp3/pero-arctic/releases/latest">Release notes <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        <a class="minor" href="https://github.com/bit-mp3/pero-arctic/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+      </div>
+      <div class="files">
+        <a href="https://github.com/bit-mp3/pero-arctic/releases/latest/download/Pero-Arctic-Setup.exe"><span>Windows installer<small>Internet required for installation</small></span><b>EXE</b><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+        <a href="https://github.com/bit-mp3/pero-arctic/releases/latest/download/Pero-Arctic-Windows-x64.zip"><span>Portable version<small>Extract the files and open Pero-Rust.exe</small></span><b>ZIP</b><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+        <a href="https://github.com/bit-mp3/pero-arctic/releases/latest/download/Pero-Workshop.zip"><span>Handwriting workshop<small>Open the HTML file offline in your browser</small></span><b>ZIP</b><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+        <a href="https://github.com/bit-mp3/pero-arctic/releases/latest/download/Pero-Fonts.zip"><span>Ten handwriting styles<small>Separate JSON files for transferring styles</small></span><b>ZIP</b><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+      </div>
+    </section>
+    <section class="wrap questions" id="faq" aria-labelledby="question-title">
+      <h2 id="question-title">Frequently asked questions</h2>
+      <div>
+        <details><summary>How do I change the interface language?</summary><p>Choose Русский or English next to the logo. Your choice takes effect immediately and is saved. The Alphabet menu in the workshop controls which letters you draw. Switching languages leaves your document unchanged.</p></details>
+        <details><summary>How do I clear a plotter alarm?</summary><p>Open Print. Clear alarm is directly below Emergency stop. Resolve the cause of the alarm before clearing it. If the motors have already been released and the status is Sleep, there is no alarm to clear. Use New print from here to start at a new position.</p></details>
+        <details><summary>What do I need to run Pero?</summary><p>Windows 10 or 11 x64, .NET Framework 4.7.2 or 4.8 and Microsoft Edge WebView2 Runtime. If WebView2 is missing, the installer will offer to <a href="https://developer.microsoft.com/microsoft-edge/webview2/#download">download it from Microsoft</a>. No separate installation of Python or Rust is needed. The EXE is unsigned, so Windows may show a warning. Check the repository address and checksum.</p></details>
+        <details><summary>Can I try it without a plotter?</summary><p>Yes. Type text, import a DOCX, PDF or TXT file, create a handwriting style and preview the strokes in Print. To print on paper you need a GRBL-compatible controller that can operate your pen. Check the settings against the device manual and try a small section on scrap paper first.</p></details>
+        <details><summary>How do I add my own handwriting?</summary><p>Open Handwriting and click New handwriting. Pick one of 52 languages under Alphabet. Both uppercase and lowercase letters appear immediately. You can mix languages and draw up to three versions of each letter. Download the JSON file to transfer it to another computer.</p></details>
+        <details><summary>How do I join letters?</summary><p>For “ма”, set the exit at the end of “м” and the entry at the start of “а”. Check the pair in the live test. Click How to join next to the tools to open an example.</p></details>
+        <details><summary>Where are my documents and handwriting stored?</summary><p>Save your project as a .kxplot file. The latest document and settings are stored on your computer in <code>%LOCALAPPDATA%\PeroArctic</code>. The sample on this page runs in your browser. The app only sends text to OpenAI when you use the AI assistant with your own API key.</p></details>
+        <details><summary>How do I update?</summary><p>Since version 1.8.76.112, Pero checks GitHub at startup and once an hour. Click Updates next to the logo to check manually or turn off notifications. For earlier versions, download the EXE above once. Save your project, close the editor and run the installer. Your handwriting and settings are stored separately.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="wordmark" href="./en.html"><img src="./mark.svg" alt="" width="32" height="32">Pero <span>Arctic</span></a>
+    <a href="https://github.com/bit-mp3/pero-arctic/blob/main/README.en.md">Guide</a>
+    <a href="https://github.com/bit-mp3/pero-arctic/issues/new/choose">Report a bug</a>
+    <a href="https://github.com/bit-mp3/pero-arctic">GitHub <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+  </footer>
+  <dialog id="zoom" aria-label="Enlarged preview">
+    <form method="dialog"><button class="icon-btn" type="submit" aria-label="Close preview" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>
+    <img id="large-shot" alt="">
+  </dialog>
+</body>
+</html>

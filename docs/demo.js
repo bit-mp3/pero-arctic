@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const english = document.documentElement.lang === 'en';
   const svgNS = 'http://www.w3.org/2000/svg';
   function stroke(target, d, width, opacity = 1) {
     const path = document.createElementNS(svgNS, 'path');
@@ -109,9 +110,9 @@
       }
       x+=Math.max(12,glyph[0])+4;
     }
-    $('current').textContent='Почерк '+(style+1)+' / '+fonts.length;
-    $('missing').textContent=missing.size?'Нет знаков в этом образце: '+[...missing].join(' '):'';
-    $('drawing-desc').textContent='Горный пейзаж. Почерк '+(style+1)+'. '+words;
+    $('current').textContent=(english?'Style ':'Почерк ')+(style+1)+' / '+fonts.length;
+    $('missing').textContent=missing.size?(english?'Missing characters: ':'Нет знаков в этом образце: ')+[...missing].join(' '):'';
+    $('drawing-desc').textContent=(english?'Mountain landscape. Style ':'Горный пейзаж. Почерк ')+(style+1)+'. '+words;
     let end=0;
     if(pen){
       const size=Math.min(371/Math.max(1,hi-lo),62/Math.max(1,bottom-top),.6);
@@ -123,13 +124,24 @@
     }
     document.querySelector('.carriage').style.left=Math.min(86,Math.max(19,5+90*end+1.5))+'%';
   }
-  input.addEventListener('input',paint);
-  function cycle(step) { style=(style+step+fonts.length)%fonts.length; paint(); }
+  let customPhrase = false;
+  input.addEventListener('input', () => { customPhrase = true; paint(); });
+  function cycle(step) {
+    style=(style+step+fonts.length)%fonts.length;
+    // Styles 5 and 10 only have Cyrillic letters. Keep all user-entered text intact.
+    if (english && !customPhrase) input.value=fonts[style].f?'first snow':'первый снег';
+    paint();
+  }
   $('prev').addEventListener('click',()=>cycle(-1));
   $('next-font').addEventListener('click',()=>cycle(1));
   paint();
 
-  const captions={
+  const captions=english ? {
+    editor:[$('caption').textContent,$('shot').alt],
+    handwriting:['Choose one of 52 alphabets and draw your letters. Set entry and exit points to join adjacent letters in a word.','The German alphabet, a handwritten ü and its two join points.'],
+    gallery:['Compare handwriting styles using the same phrase. Copy missing characters or adjust the height of one letter or all its variants.','Ten handwriting styles and letter variants in the gallery.'],
+    printing:['Choose the first and last strokes. Blue strokes will print. The plotter will skip the gray strokes.','Part of a page selected in print preview.']
+  } : {
     editor:[$('caption').textContent,$('shot').alt],
     handwriting:['Выберите один из 52 языков и рисуйте буквы. Поставьте вход и выход, чтобы соединить соседние буквы в слове.','Немецкий алфавит, рукописная ü и две точки соединения на холсте.'],
     gallery:['Сравните почерки на одной фразе. Переносите недостающие символы, меняйте высоту отдельной буквы или сразу всех её вариантов.','Десять почерков в галерее и три варианта буквы А.'],
@@ -140,7 +152,7 @@
     const id=button.dataset.shot;
     $('caption').textContent=captions[id][0];
     $('shot').alt=captions[id][1];
-    $('shot').src='./images/'+id+'.png';
+    $('shot').src=(english?'./images/en/':'./images/')+id+'.png';
   }));
   $('enlarge').addEventListener('click',()=>{
     $('large-shot').src=$('shot').src;

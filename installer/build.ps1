@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Package,
     [Parameter(Mandatory = $true)][string]$Output,
     [ValidatePattern('^\d{1,5}\.\d{1,5}\.\d{1,5}\.\d{1,5}$')]
-    [string]$Version = '1.8.76.112',
+    [string]$Version = '1.8.76.113',
     [switch]$TestHarness
 )
 
@@ -69,7 +69,7 @@ namespace ArcticSetup {
         '/reference:System.dll', '/reference:System.Core.dll',
         '/reference:System.Drawing.dll', '/reference:System.Windows.Forms.dll',
         '/reference:System.Net.Http.dll', '/reference:System.IO.Compression.dll',
-        "$PSScriptRoot\Shortcut.cs",
+        "$PSScriptRoot\Shortcut.cs", "$PSScriptRoot\Language.cs",
         $generated, "$PSScriptRoot\Program.cs", "$PSScriptRoot\Window.cs",
         "$PSScriptRoot\Package.cs", "$PSScriptRoot\Deployment.cs"
     )

@@ -49,7 +49,7 @@ class FontBuilder {
     // Working font data
     this.fontData = {
       id: "user_font_" + Date.now().toString(36),
-      name: "Мой Почерк",
+      name: window.peroT?.("Мой Почерк") ?? "Мой Почерк",
       author: "User",
       is_user: true,
       cap_height: 20.0,

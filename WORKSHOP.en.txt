@@ -1,0 +1,31 @@
+Pero Arctic | Handwriting workshop
+
+Extract the ZIP and open Pero-Workshop.html in a modern browser.
+The workshop works offline without the Windows app.
+
+Select English or Русский at the top. The separate Alphabet list offers
+52 languages. Choosing an alphabet updates the letter grid and sample.
+RU and EN are shortcuts. Select Lowercase or Uppercase. Open Symbols
+for numbers, punctuation, math and your own characters.
+
+Try the Russian alphabet. Draw м and а along the green baseline. Select
+Exit on м and touch the end of its main stroke. Set Entry on а at the
+start of the stroke. Type ма in the live test. Drag the exit to the
+right and the entry to the left to shape the join. "How to join letters"
+opens an interactive example. Help describes every tool.
+
+The browser saves a draft when you switch letters. One handwriting
+style can contain several alphabets. Next blank skips finished letters.
+Use Add letters to copy characters from another style.
+
+Download the JSON file before leaving. Moving the HTML file, clearing
+browser storage or using private mode can remove the draft. In the
+desktop app, open Handwriting, then Open JSON.
+
+Share with a friend creates a ZIP with your selected alphabet. Include
+the current handwriting to send your letters. Otherwise the recipient
+starts with a blank style and ten templates. See WORKSHOP.en.md for
+the illustrated guide.
+
+Windows app
+https://github.com/bit-mp3/pero-arctic/releases/latest/download/Pero-Arctic-Setup.exe

@@ -5,7 +5,7 @@
  const parent=document.getElementById('font-diagnostics')?.parentElement||document.getElementById('ribbon-panel-check');
  tools.button(parent,'paper-sample-open','Проба по странице',async()=>{
   const view=tools.dialog('Проба по странице');view.d.classList.add('paper-tools-dialog');view.d.setAttribute('aria-label','Проба по странице');view.d.querySelector('header button').setAttribute('aria-label','Закрыть');
-  const label=document.createElement('label');label.className='paper-field';label.textContent='Пробные слова';const input=document.createElement('input');input.id='paper-sample-phrase';input.name='phrase';input.maxLength=60;input.autocomplete='off';input.value='Проба строки';label.append(input);view.body.append(label);
+  const label=document.createElement('label');label.className='paper-field';label.textContent='Пробные слова';const input=document.createElement('input');input.id='paper-sample-phrase';input.name='phrase';input.maxLength=60;input.autocomplete='off';input.value=window.peroT?.('Проба строки')??'Проба строки';label.append(input);view.body.append(label);
   tools.paragraph(view.body,'Одна фраза в трёх местах: сверху слева, в середине и снизу справа. Используются текущие почерк, размер, поля и шаг строк. Документ останется прежним.');
   const preview=document.createElement('div');preview.className='paper-sample-preview';preview.id='paper-sample-preview';view.body.append(preview);
   const note=document.createElement('p');note.className='paper-sample-note';note.setAttribute('role','status');view.body.append(note);

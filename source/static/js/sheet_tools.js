@@ -32,7 +32,7 @@
     let active = false, first = null, last = null, complete = false, page = ed.activePageIdx;
     let cursor = {x: ed.pageWidth / 2, y: ed.pageHeight / 2};
     const hint = 'Укажите две точки. Стрелки и Enter — с клавиатуры. Esc — выход.';
-    const mm = n => n.toLocaleString('ru-RU', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+    const mm = n => n.toLocaleString(window.PeroI18n?.locale || 'ru-RU', {minimumFractionDigits: 1, maximumFractionDigits: 1});
     function sync() {
       const cell = Number(ed.gridSettings?.cellMm);
       snap.disabled = !ed.getSelectedImage() || ed.gridType !== 'squared' || ed.regularTextMode || !Number.isFinite(cell) || cell <= 0;

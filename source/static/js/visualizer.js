@@ -174,7 +174,7 @@ class Visualizer {
     const endExclusive = Math.min(this.strokes.length, this.endStrokeIndex + 1);
 
     const sheetKey = [this.strokes, startIndex, endExclusive, totalW, totalH, s, this.stats?.print_origin_x,
-      this.stats?.print_origin_y, this.stats?.paper_skew_degrees, this.stats?.zero_on_baseline];
+      this.stats?.print_origin_y, this.stats?.paper_skew_degrees, this.stats?.zero_on_baseline, document.documentElement.lang];
     if (!this._sheetKey || sheetKey.some((value, index) => value !== this._sheetKey[index])) {
       this._staticSheet ??= document.createElement('canvas');
       if (this._staticSheet.width !== totalW) this._staticSheet.width = totalW;
@@ -312,7 +312,7 @@ class Visualizer {
     ctx.stroke();
     ctx.fillStyle = '#b45309';
     ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.fillText(label, x + 10, y + labelOffset);
+    ctx.fillText(window.peroT?.(label) ?? label, x + 10, y + labelOffset);
     ctx.restore();
   }
 
@@ -340,6 +340,9 @@ class Visualizer {
   }
 
   updateProgress(prog) {
+    // In-flight progress for a canceled job must not lock both unlock buttons.
+    if ((prog.streaming || prog.paused) && (this._stoppingPrint ||
+        this.cancelledByUser && !this._dispatchingPrint && !this.isStreaming)) return;
     const wasStreaming = this.isStreaming;
     if (prog.failed && !this._stoppingPrint) {
       // The WebSocket may report a failed first command before start-print's
@@ -418,6 +421,7 @@ class Visualizer {
   }
 
   updateRestartLabel() {
+    window.controller?.updateUnlockControls?.();
     this._syncPrintRangeControls();
     const cancelled = !!this.cancelledByUser;
     const prepare = this._startingPrint && !this.isStreaming;
@@ -620,6 +624,7 @@ class Visualizer {
       const response=await fetch('/api/stop-print',{method:'POST'});
       const result=await response.json();
       if(!response.ok||!result.success)throw Error(result.error||'Не удалось передать стоп плоттеру');
+      if (result.released && window.controller) window.controller._sleeping = true;
       this.restartDetail = result.released
         ? 'Моторы отпущены. Поставьте поднятую ручку в точку начала и нажмите «Новая печать отсюда».'
         : result.release_error || 'Задание отменено. Плоттер отключён.';

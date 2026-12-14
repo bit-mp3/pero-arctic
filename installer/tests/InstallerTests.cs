@@ -226,6 +226,53 @@ namespace ArcticSetup
 
         internal static void Preview(string directory)
         {
+            Language.IsEnglish = false;
+            string preference = Path.Combine(directory, "test-profile", "ui-language.json");
+            InstallerTests.Require(Language.SaveTo(preference) && File.ReadAllText(preference).Contains("ru"), "Russian preference");
+            foreach (float factor in new[] {1f, 1.5f})
+            {
+                using (var ui = new SetupWindow(false, factor))
+                {
+                    ui.english.Checked = true;
+                    InstallerTests.Require(ui.heading.Text == "Install for this user" &&
+                        ui.primary.Text == "Download and install" && ui.english.AccessibleName == "Interface language, English",
+                        "Switch to English");
+                    InstallerTests.Require(ui.desktop.Checked && ui.body.Text.Contains(" MB"), "Settings and English units");
+                    InstallerTests.Require(TextRenderer.MeasureText(ui.primary.Text, ui.primary.Font).Width < ui.primary.Width &&
+                        TextRenderer.MeasureText(ui.heading.Text, ui.heading.Font).Width < ui.heading.Width, "English button and label fit");
+                    ui.Snapshot(directory, factor == 1f ? "setup-en" : "setup-en-150");
+                    ui.RuntimeNeeded();
+                    InstallerTests.Require(ui.link.Text == "Get WebView2 from Microsoft", "WebView label");
+                    ui.russian.Checked = true;
+                    InstallerTests.Require(ui.primary.Text == "Проверить снова", "Runtime in Russian");
+                    ui.english.Checked = true;
+                    using (ui.active = new CancellationTokenSource())
+                    {
+                        ui.BeginOperation();
+                        ui.OnProgress(new ProgressInfo("Загрузка с GitHub", 20, "5 MB"));
+                        InstallerTests.Require(ui.heading.Text == "Downloading from GitHub" && !ui.russian.Enabled, "English stage");
+                    }
+                    ui.active = null;
+                    ui.SetMode(Mode.Retry, "Установка остановлена", Program.Message(new HttpRequestException()), "Повторить");
+                    InstallerTests.Require(ui.primary.Text == "Retry" && ui.body.Text.Contains("GitHub"), "English retry");
+                    ui.Complete("");
+                    InstallerTests.Require(ui.primary.Text == "Open Pero", "Launch text");
+                }
+                using (var ui = new SetupWindow(true, factor))
+                {
+                    InstallerTests.Require(ui.primary.Text == "Uninstall" && ui.AcceptButton == ui.secondary, "English removal");
+                    ui.Complete("");
+                    InstallerTests.Require(ui.primary.Text == "Done", "English removal complete");
+                }
+                InstallerTests.Require(Language.IsEnglish, "Uninstall preview retained English");
+                for (int change = 0; change < 4; change++)
+                {
+                    Language.IsEnglish = change % 2 == 1;
+                    InstallerTests.Require(Language.SaveTo(preference) &&
+                        File.ReadAllText(preference).Contains(Language.IsEnglish ? "en" : "ru"), "Switch saved language");
+                }
+                Language.IsEnglish = false;
+            }
             using (var ui = new SetupWindow(false, 1))
             {
                 InstallerTests.Require(ui.CancelButton == ui.secondary && ui.AcceptButton == ui.primary, "Default keys");

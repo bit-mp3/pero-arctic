@@ -251,7 +251,7 @@ def gallery(page, desktop):
 def exercise(browser, url, desktop, folder):
     errors = []
     def load(link, width, height):
-        ctx = browser.new_context(offline=not desktop, viewport={'width':width, 'height':height})
+        ctx = browser.new_context(locale='ru-RU', offline=not desktop, viewport={'width':width, 'height':height})
         tab = ctx.new_page()
         tab.on('pageerror', lambda e: errors.append(str(e)))
         if not desktop:

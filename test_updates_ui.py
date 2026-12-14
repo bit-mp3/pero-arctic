@@ -36,7 +36,7 @@ BRIDGE = """() => {
 
 
 def exercise(browser, folder, wide=True):
-    context = browser.new_context(viewport={'width':1400 if wide else 1000, 'height':910 if wide else 700})
+    context = browser.new_context(locale='ru-RU', viewport={'width':1400 if wide else 1000, 'height':910 if wide else 700})
     page = context.new_page()
     page.set_default_timeout(12000)
     errors = []

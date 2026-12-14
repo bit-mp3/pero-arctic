@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
@@ -34,7 +35,9 @@ namespace ArcticSetup
 
         internal static string Size(long bytes)
         {
-            return (bytes / (1024d * 1024d)).ToString("0.#") + " МБ";
+            return (bytes / (1024d * 1024d)).ToString("0.#",
+                Language.IsEnglish ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo("ru-RU")) +
+                (Language.IsEnglish ? " MB" : " МБ");
         }
     }
 
@@ -174,7 +177,7 @@ namespace ArcticSetup
                             continue;
                         }
                         if (status != 200)
-                            throw new SetupFailure("GitHub вернул код " + status + ". Повторите попытку или скачайте архив вручную.", status);
+                            throw new SetupFailure(String.Format(Language.T("GitHub вернул код {0}. Повторите попытку или скачайте архив вручную."), status), status);
                         long? length = response.Content.Headers.ContentLength;
                         if (length.HasValue && length.Value != Release.DownloadBytes) throw SizeError();
                         using (Stream input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
@@ -198,7 +201,7 @@ namespace ArcticSetup
                                     if (watch.ElapsedMilliseconds >= 80 || received == Release.DownloadBytes)
                                     {
                                         progress.Report(new ProgressInfo("Загрузка с GitHub", (int)(received * 68 / Release.DownloadBytes),
-                                            ProgressInfo.Size(received) + " из " + ProgressInfo.Size(Release.DownloadBytes)));
+                                            ProgressInfo.Size(received) + (Language.IsEnglish ? " of " : " из ") + ProgressInfo.Size(Release.DownloadBytes)));
                                         watch.Restart();
                                     }
                                 }
@@ -298,7 +301,7 @@ namespace ArcticSetup
                             if (watch.ElapsedMilliseconds >= 90)
                             {
                                 progress.Report(new ProgressInfo("Распаковка файлов", 72 + (int)(total * 23 / Release.InstalledBytes),
-                                    ProgressInfo.Size(total) + " из " + ProgressInfo.Size(Release.InstalledBytes)));
+                                    ProgressInfo.Size(total) + (Language.IsEnglish ? " of " : " из ") + ProgressInfo.Size(Release.InstalledBytes)));
                                 watch.Restart();
                             }
                         }

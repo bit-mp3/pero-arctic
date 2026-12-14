@@ -95,6 +95,17 @@ class PrintSafetyTest(unittest.TestCase):
         self.assertFalse(self.engine.stream_queue)
         self.assertEqual(self.device.writes[-2:], [b'!', b'\x18'])
 
+    def test_unlock_while_released_keeps_the_next_print_origin(self):
+        self.engine.state = self.device.state = 'Sleep'
+        self.engine.released_port = self.engine.port_name
+        self.assertFalse(self.engine.unlock())
+        self.assertEqual(self.device.writes, [])
+        self.assertIn('Sleep', self.engine.manual_error)
+        self.assertEqual(self.engine.released_port, self.engine.port_name)
+        self.engine.state = self.device.state = 'Alarm'
+        self.assertTrue(self.engine.unlock())
+        self.assertEqual(self.device.writes, [b'$X\n'])
+
     def test_unknown_alarm_does_not_authorize_unlock(self):
         self.device.state = 'Alarm'
         with self.assertRaises(ValueError):

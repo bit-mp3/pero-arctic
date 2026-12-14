@@ -390,8 +390,8 @@ namespace ArcticSetup
                         throw SafePath.Unsafe();
                     var disk = new DriveInfo(Path.GetPathRoot(Programs));
                     if (disk.AvailableFreeSpace < Release.DownloadBytes + Release.InstalledBytes + 32 * 1024 * 1024)
-                        throw new SetupFailure("Недостаточно места на диске. Освободите " +
-                            ProgressInfo.Size(Release.DownloadBytes + Release.InstalledBytes + 32 * 1024 * 1024) + " и повторите.");
+                        throw new SetupFailure(String.Format(Language.T("Недостаточно места на диске. Освободите {0} и повторите."),
+                            ProgressInfo.Size(Release.DownloadBytes + Release.InstalledBytes + 32 * 1024 * 1024)));
                     stage = SafePath.NewDirectory(Programs, ".pa-");
                     ready = Path.Combine(stage, "ready");
                     using (var file = new FileStream(Path.Combine(stage, "package.zip"), FileMode.CreateNew,

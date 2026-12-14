@@ -1373,6 +1373,15 @@ async def api_stop_print(request: web.Request):
 
 
 async def index(request: web.Request):
+    # Native WebView uses a new port on every launch. Seed the selected language
+    # before the editor creates its first example. Browser sessions use localStorage.
+    language = globals().get('desktop_language')
+    if language:
+        code = language()
+        if code in ('ru', 'en'):
+            with open(os.path.join(STATIC_DIR, 'index.html'), encoding='utf-8') as file:
+                page = file.read().replace('<html lang="ru">', f'<html lang="{code}" data-interface-language="{code}">', 1)
+            return web.Response(text=page, content_type='text/html', headers={'Cache-Control': 'no-store'})
     return web.FileResponse(os.path.join(STATIC_DIR, "index.html"))
 
 
