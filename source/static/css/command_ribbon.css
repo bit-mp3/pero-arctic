@@ -1,0 +1,77 @@
+/* Compact, document-first command strip. No fixed tile widths. */
+.command-ribbon{--command-ink:#233b5c;--command-accent:var(--accent-blue,#285dab);--command-soft:color-mix(in srgb,var(--command-accent) 8%,white);--command-line:#dce2e7;--command-muted:#58687b}
+.command-ribbon #top-bar .logo-icon,.command-ribbon #main-nav .nav-tab.active{background:var(--command-accent)!important}.command-ribbon #main-nav .nav-tab.active{color:#fff!important}.command-ribbon #canvas-viewport{background:#e9edeb}
+.command-ribbon #editor-ribbon .ribbon-top{background:#f8f9fb}.command-ribbon #editor-ribbon .ribbon-tabs{gap:4px}.command-ribbon #editor-ribbon .ribbon-tabs button{padding:9px 8px;border-radius:4px 4px 0 0}.command-ribbon #editor-ribbon .ribbon-tabs button:hover{background:#eef2f7}.command-ribbon #editor-ribbon .ribbon-tabs button[aria-selected=true]{background:var(--command-soft);color:var(--command-accent);border-bottom-color:var(--command-accent)}
+.workspace-redesign.command-ribbon #editor-ribbon :is(.command-insert,.command-layout,.command-view,.command-check){display:flex;align-items:stretch;gap:0;padding:8px 4px;min-height:0;height:100px;max-height:100px;overflow-x:auto;overflow-y:hidden;background:#fff;scrollbar-width:thin;box-sizing:border-box}
+.workspace-redesign.command-ribbon #editor-ribbon .command-section{padding:0 10px;min-width:0;flex:0 0 auto;border-right:1px solid var(--command-line);display:flex;flex-direction:column;gap:6px}.workspace-redesign.command-ribbon #editor-ribbon .command-section:last-of-type{border:0}.workspace-redesign.command-ribbon #editor-ribbon .command-heading{display:flex;align-items:center;gap:4px;color:var(--command-muted);font:500 11px var(--ui-font);margin:0;white-space:nowrap}.command-heading>svg{display:none}
+.workspace-redesign.command-ribbon #editor-ribbon .command-controls{display:flex;gap:4px;align-items:stretch;min-width:0;flex:1}.workspace-redesign.command-ribbon #editor-ribbon .command-action{display:flex!important;align-items:center;justify-content:flex-start;gap:6px;white-space:nowrap!important;min-width:0;min-height:30px;height:auto;padding:4px 6px!important;border:1px solid transparent!important;background:#fff!important;background-image:none!important;border-radius:4px!important;color:var(--command-ink)!important;font:500 12px var(--ui-font)!important;box-shadow:none!important;text-align:left;cursor:pointer}
+.workspace-redesign.command-ribbon #editor-ribbon .command-action:hover{background:#eef3f8!important;border-color:#d4dfeb!important;color:var(--command-accent)!important}.workspace-redesign.command-ribbon #editor-ribbon .command-action:focus-visible,.command-more>summary:focus-visible{outline:2px solid var(--command-accent);outline-offset:1px}.workspace-redesign.command-ribbon #editor-ribbon .command-action>svg{width:18px;height:18px;flex:none;color:var(--command-accent)}.workspace-redesign.command-ribbon #editor-ribbon .command-copy{display:block;min-width:0}.workspace-redesign.command-ribbon #editor-ribbon .command-copy strong{font:500 12px var(--ui-font)}.workspace-redesign.command-ribbon #editor-ribbon .command-copy small{display:none}
+.workspace-redesign.command-ribbon #editor-ribbon .command-hero{flex:initial;flex-direction:row;justify-content:flex-start;text-align:left;gap:6px;min-height:30px;padding:4px 6px!important}.workspace-redesign.command-ribbon #editor-ribbon .command-stack{display:contents}
+.workspace-redesign.command-ribbon #editor-ribbon .command-insert .command-controls{display:grid;grid-template-rows:repeat(2,30px);grid-auto-flow:column;gap:2px 4px;align-content:start}.workspace-redesign.command-ribbon #editor-ribbon [data-section=task] .command-controls,.workspace-redesign.command-ribbon #editor-ribbon [data-section=document] .command-controls{grid-auto-flow:row}.workspace-redesign.command-ribbon #editor-ribbon .command-danger>svg{color:#9f3b4c}.workspace-redesign.command-ribbon #editor-ribbon .command-danger:hover{background:#fff1f2!important;color:#9e2e41!important}
+.workspace-redesign.command-ribbon #editor-ribbon [hidden]{display:none!important}
+.workspace-redesign.command-ribbon #editor-ribbon [data-section=format]>.command-controls{flex-direction:column;gap:4px}.command-chip-row{display:flex;align-items:center;gap:4px}.command-chip-row>span{display:none}.command-chips{display:flex;gap:2px;padding:2px;background:#f0f3f6;border-radius:4px}.workspace-redesign.command-ribbon #editor-ribbon .command-chip{min-width:0;min-height:26px;padding:4px 6px!important;border:1px solid transparent!important;border-radius:3px!important;background:transparent!important;color:#526477!important;font-size:11px!important;white-space:nowrap;box-shadow:none!important}.workspace-redesign.command-ribbon #editor-ribbon .command-chip.active{background:#fff!important;color:var(--command-accent)!important;border-color:#c7d5e5!important;font-weight:600!important}.workspace-redesign.command-ribbon #editor-ribbon .command-chip:hover{background:#e1e8ef!important}
+.workspace-redesign.command-ribbon #editor-ribbon :is([data-section=margins],[data-section=spacing])>.command-controls{display:grid;grid-template-columns:repeat(2,64px);gap:3px 6px;align-content:start}.workspace-redesign.command-ribbon #editor-ribbon .command-field{display:flex;flex-direction:column;align-items:stretch!important;gap:3px!important;white-space:normal;min-width:0;font:400 11px var(--ui-font)!important;color:var(--command-muted)}.command-field>span:first-child{white-space:nowrap;font-size:11px}.workspace-redesign.command-ribbon #editor-ribbon .command-number{display:flex;align-items:center;gap:2px;border:1px solid #cfdae6;border-radius:4px;min-height:28px;background:#fff;padding:0 4px;min-width:0;box-sizing:border-box}.workspace-redesign.command-ribbon #editor-ribbon .command-number:focus-within{outline:2px solid var(--command-accent);outline-offset:1px}.workspace-redesign.command-ribbon #editor-ribbon .command-number input{border:0!important;min-height:26px!important;width:100%!important;min-width:0;padding:3px 0!important;outline:0;background:transparent!important;box-shadow:none!important;color:var(--command-ink)!important;font-size:12px!important;font-variant-numeric:tabular-nums}.command-number small{font-size:10px;color:var(--command-muted);flex:none}
+.workspace-redesign.command-ribbon #editor-ribbon .command-subtle{grid-column:1/-1;font-size:10px!important;padding:2px!important;min-height:19px!important;background:transparent!important;color:var(--command-muted)!important;border:0!important;white-space:nowrap}.workspace-redesign.command-ribbon #editor-ribbon .command-compact{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:4px;background:#f3f6f9!important;border:1px solid #d3dfea!important;color:var(--command-ink)!important;min-height:23px;padding:2px 4px!important;font-size:10px!important;border-radius:4px!important;white-space:nowrap!important}.command-compact svg{width:12px;height:12px}.workspace-redesign.command-ribbon #editor-ribbon .command-compact.active{background:var(--command-soft)!important;color:var(--command-accent)!important}.command-status{font:400 11px/1.35 var(--ui-font);color:var(--command-muted)}#compact-lines-status,.line-start-sample{display:none!important}.command-help{font:400 10px var(--ui-font);color:var(--command-muted);white-space:nowrap}.workspace-redesign.command-ribbon #editor-ribbon [data-section=start]>.command-controls{flex-direction:column;gap:6px;width:108px}
+.workspace-redesign.command-ribbon #editor-ribbon .command-view{height:100px;max-height:100px}.workspace-redesign.command-ribbon #editor-ribbon .command-view .command-controls{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px}.command-zoom{display:flex;gap:2px;align-items:center;min-height:30px}.command-zoom button:first-child,.command-zoom button:last-child{font-size:18px!important;min-width:28px;justify-content:center!important}.command-view .page-pagination-controls{display:flex;gap:4px;align-items:center;min-height:30px}.command-view #canvas-info{font-size:11px;color:var(--command-muted)}.workspace-redesign.command-ribbon #editor-ribbon .command-action[aria-pressed=true]{background:var(--command-soft)!important;color:var(--command-accent)!important;border-color:#ccd8e5!important}
+.workspace-redesign.command-ribbon #editor-ribbon .command-check{height:100px;max-height:100px;position:relative;overflow-y:visible}.workspace-redesign.command-ribbon #editor-ribbon .command-check .command-controls{flex-direction:column;align-items:flex-start;gap:2px}.command-warning-toggle{display:flex;align-items:center;gap:6px;font:400 12px var(--ui-font);min-height:30px;white-space:nowrap;color:var(--command-ink);cursor:pointer}.command-warning-toggle input{accent-color:var(--command-accent);width:15px;height:15px}.command-warning-toggle:focus-within{outline:2px solid var(--command-accent);outline-offset:2px;border-radius:3px}.command-more{position:relative;font-size:12px}.command-more>summary{padding:6px;min-height:30px;box-sizing:border-box;cursor:pointer;white-space:nowrap;color:var(--command-ink)}.command-more-menu{display:flex;flex-direction:column;padding:6px;background:#fff;border:1px solid var(--command-line);border-radius:6px;min-width:190px}.command-more[open] .command-more-menu{position:fixed;z-index:70;box-shadow:0 6px 18px #233b5c24}.compact-feedback{position:absolute;bottom:2px;right:10px;font-size:10px;max-width:80%;background:#fff}.command-action:disabled{opacity:.45;cursor:default}
+@media(max-width:1200px){.workspace-redesign.command-ribbon #editor-ribbon .command-section{padding:0 6px}.workspace-redesign.command-ribbon #editor-ribbon .command-action{gap:4px;padding:4px!important;font-size:11px!important}.workspace-redesign.command-ribbon #editor-ribbon .command-copy strong{font-size:11px}.workspace-redesign.command-ribbon #editor-ribbon .command-action>svg{width:16px;height:16px}.command-ribbon #editor-ribbon .ribbon-tabs button{font-size:12px;padding:9px 5px}.workspace-redesign.command-ribbon #editor-ribbon .command-insert .command-controls{gap:2px}.workspace-redesign.command-ribbon #editor-ribbon [data-section=start]>.command-controls{width:98px}.workspace-redesign.command-ribbon #editor-ribbon .command-chip{padding:4px!important;font-size:10px!important}}
+@media(max-width:800px){.workspace-redesign.command-ribbon #editor-ribbon :is(.command-insert,.command-layout,.command-view,.command-check){height:116px;max-height:116px;overscroll-behavior-x:contain}.workspace-redesign.command-ribbon #editor-ribbon .command-section{flex-shrink:0}.command-warning-toggle{font-size:11px}.workspace-redesign.command-ribbon #editor-ribbon .command-check{overflow-y:hidden}}
+@media(pointer:coarse){.workspace-redesign.command-ribbon #editor-ribbon :is(.command-insert,.command-layout,.command-view,.command-check){height:140px;max-height:140px}.workspace-redesign.command-ribbon #editor-ribbon .command-insert .command-controls{grid-template-rows:repeat(2,44px)}.workspace-redesign.command-ribbon #editor-ribbon .command-action,.command-more>summary,.command-warning-toggle{min-height:44px}.workspace-redesign.command-ribbon #editor-ribbon .command-chip{min-height:36px}}
+
+/* Intrinsic segment widths: retain complete labels without squeezing into neighbours. */
+.workspace-redesign.command-ribbon #editor-ribbon [data-section=format] .command-chip-row{flex:0 0 auto;min-width:max-content}
+.workspace-redesign.command-ribbon #editor-ribbon [data-section=format] .command-chips{flex:0 0 auto;width:max-content;min-width:max-content;box-sizing:border-box}
+.workspace-redesign.command-ribbon #editor-ribbon [data-section=format] .command-chip{flex:0 0 auto;width:auto;min-width:max-content;max-width:none;box-sizing:border-box;padding:4px 9px!important;line-height:1.35;letter-spacing:normal}
+/* The contextual task-margin caption needs its own measured column width. */
+.workspace-redesign.command-ribbon #editor-ribbon [data-section=margins]:has(.command-task-margin:not([hidden]))>.command-controls{grid-template-columns:repeat(2,84px)}
+/* Keep newly added tools inside the compact ribbon instead of under the page. */
+.workspace-redesign.command-ribbon #editor-ribbon :is(.command-check,.command-view) .command-controls{display:grid;grid-template-rows:repeat(2,30px);grid-auto-flow:column;grid-auto-columns:max-content;align-content:start;align-items:stretch;gap:3px 6px}
+.workspace-redesign.command-ribbon #editor-ribbon :is(.command-check,.command-view) .command-controls>.btn{min-height:30px;margin:0;white-space:nowrap;padding:4px 8px}
+@media(pointer:coarse){.workspace-redesign.command-ribbon #editor-ribbon :is(.command-check,.command-view) .command-controls{grid-template-rows:repeat(2,44px)}}
+.workspace-redesign.command-ribbon #editor-ribbon :is(.command-insert,.command-layout,.command-view,.command-check){flex-wrap:nowrap}
+.workspace-redesign.command-ribbon #editor-ribbon [data-section=format]>.command-controls{display:grid;grid-template-rows:repeat(2,32px);grid-auto-flow:column;align-content:start;gap:4px 8px}.workspace-redesign.command-ribbon #editor-ribbon #open-page-settings{align-self:start;min-height:30px;white-space:nowrap}@media(pointer:coarse){.workspace-redesign.command-ribbon #editor-ribbon [data-section=format]>.command-controls{grid-template-rows:repeat(2,44px)}}
+
+/* Keep whole groups on the next line. Short windows can scroll to every control. */
+.workspace-redesign.command-ribbon #editor-ribbon .command-layout {
+  height: auto;
+  max-height: min(50dvh, 340px);
+  flex-wrap: wrap;
+  align-content: start;
+  align-items: start;
+  row-gap: 10px;
+  padding-block: 8px 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
+}
+
+.workspace-redesign.command-ribbon #editor-ribbon .command-layout [data-section=spacing] > .command-controls {
+  grid-template-columns: 64px 64px 94px;
+}
+
+.workspace-redesign.command-ribbon #editor-ribbon .command-layout #write-on-lines-section > label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.command-layout #write-on-lines-hint {
+  max-width: 184px;
+  color: var(--command-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.workspace-redesign.command-ribbon #editor-ribbon .command-layout :is(button,input,select):focus-visible {
+  outline: 2px solid var(--command-accent);
+  outline-offset: 1px;
+}
+
+@media (pointer: coarse) {
+  .workspace-redesign.command-ribbon #editor-ribbon .command-layout #write-on-lines-section > label {
+    min-height: 44px;
+  }
+}

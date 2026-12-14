@@ -1,0 +1,120 @@
+/* Перо / ink atelier. A continuous ink frame, warm desk and two real paper views.
+   Preserve control placement, canvas dimensions and every original command. */
+:root{--atelier-frame:#142f32;--atelier-frame-raised:#25494a;--atelier-on-frame:#edf4ec;--atelier-frame-muted:#b4cac2;--atelier-paper:#fffefb;--atelier-desk:#e8e4d9;--atelier-surface:#f7f4ec;--atelier-rule:#d7d9ce;--atelier-ink:#203b38;--atelier-muted:#586c61;--atelier-leaf:#d4ead7;--atelier-leaf-ink:#244a3a;--atelier-press:#b94732;--atelier-press-hover:#9c3726}
+body.workspace-redesign{background:var(--atelier-frame);--workspace-ground:var(--atelier-frame);--command-ink:var(--atelier-ink);--command-muted:var(--atelier-muted);--command-line:var(--atelier-rule)}
+body.workspace-redesign #app-container,body.workspace-redesign #studio-shell{background:var(--atelier-frame)!important}
+body.workspace-redesign #top-bar{background:var(--atelier-frame)!important;border-bottom:0!important;color:var(--atelier-on-frame)}
+body.workspace-redesign #top-bar .logo-group{border-color:#45615b;color:var(--atelier-on-frame)}
+body.workspace-redesign #top-bar .logo-title{font-size:24px;font-weight:700;letter-spacing:-.8px;color:var(--atelier-on-frame)}
+body.workspace-redesign.command-ribbon #top-bar .logo-icon{background:var(--atelier-leaf)!important;color:var(--atelier-frame);border-radius:10px;transform:rotate(-5deg)}
+body.workspace-redesign .workspace-heading strong{color:var(--atelier-on-frame);font-size:16px;font-weight:600}.workspace-redesign .workspace-heading>span{color:var(--atelier-frame-muted)}
+body.workspace-redesign #header-pen-menu>summary,body.workspace-redesign #appearance-menu>summary{color:var(--atelier-on-frame);background:var(--atelier-frame-raised);border-color:#4b6963;border-radius:6px;min-height:32px}
+body.workspace-redesign #top-bar select,body.workspace-redesign #top-bar .btn-icon{color:var(--atelier-on-frame);background:var(--atelier-frame-raised);border-color:#4b6963;min-height:32px}
+body.workspace-redesign #top-bar select option{background:var(--atelier-paper);color:var(--atelier-ink)}
+body.workspace-redesign #top-bar #btn-connect{background:var(--atelier-leaf)!important;color:var(--atelier-leaf-ink)!important;border-color:var(--atelier-leaf)!important;font-weight:600}
+body.workspace-redesign #top-bar .connection-status{border-radius:5px}
+body.workspace-redesign #studio-shell>#main-nav{background:var(--atelier-frame);border:0;padding-top:16px;gap:8px}
+body.workspace-redesign #main-nav .nav-tab{color:var(--atelier-frame-muted)!important;border-radius:8px;min-height:76px;font-weight:500}
+body.workspace-redesign #main-nav .nav-tab svg{width:23px;height:23px}
+body.workspace-redesign #main-nav .nav-tab:hover{background:var(--atelier-frame-raised)!important;color:var(--atelier-on-frame)!important}
+body.workspace-redesign.command-ribbon #main-nav .nav-tab.active{background:var(--atelier-leaf)!important;color:var(--atelier-leaf-ink)!important;font-weight:650}
+body.workspace-redesign #main-nav .nav-tab.active svg{color:var(--atelier-leaf-ink)!important}
+body.workspace-redesign #workspace{border-color:var(--atelier-rule);border-radius:14px;background:var(--atelier-paper)}
+body.workspace-redesign #editor-ribbon{border-color:var(--atelier-rule);background:var(--atelier-paper)}
+body.workspace-redesign.command-ribbon #editor-ribbon .ribbon-top{background:var(--atelier-surface);border-color:var(--atelier-rule)}
+body.workspace-redesign #project-file-menu>summary{color:var(--atelier-ink)}
+body.workspace-redesign #editor-ribbon .ribbon-tabs{gap:3px}
+body.workspace-redesign #editor-ribbon .ribbon-tabs button{color:var(--atelier-muted);font-weight:500;border-radius:6px 6px 0 0}
+body.workspace-redesign.command-ribbon #editor-ribbon .ribbon-tabs button:hover{background:#e8ece0;color:var(--atelier-ink)}
+body.workspace-redesign.command-ribbon #editor-ribbon .ribbon-tabs button[aria-selected=true]{background:var(--atelier-frame);color:var(--atelier-on-frame);border-bottom-color:var(--atelier-frame)}
+body.workspace-redesign #editor-ribbon .split-launch{background:var(--atelier-leaf)!important;color:var(--atelier-leaf-ink)!important;border-color:#aecbb2!important;box-shadow:none;font-weight:650}
+body.workspace-redesign #editor-ribbon .split-launch[aria-pressed=false]{background:var(--atelier-paper)!important;color:var(--atelier-ink)!important;border-color:var(--atelier-rule)!important}
+body.workspace-redesign #editor-ribbon .ribbon-print{background:var(--atelier-press)!important;color:#fff!important;border-color:var(--atelier-press)!important;font-weight:650;min-height:32px;border-radius:6px}
+body.workspace-redesign #editor-ribbon .ribbon-print:hover{background:var(--atelier-press-hover)!important;border-color:var(--atelier-press-hover)!important}
+body.workspace-redesign #editor-ribbon #ribbon-panel-home{background:var(--atelier-paper)}
+body.workspace-redesign #editor-ribbon #ribbon-panel-home :is(select,input){border-color:var(--atelier-rule);background:var(--atelier-paper);color:var(--atelier-ink)}
+body.workspace-redesign #editor-ribbon :is(.command-insert,.command-layout,.command-view,.command-check){background:var(--atelier-paper)}
+body.workspace-redesign #editor-ribbon .command-action{background:var(--atelier-paper)!important;color:var(--atelier-ink)!important;border-radius:5px!important}
+body.workspace-redesign #editor-ribbon .command-action:hover{background:#e9efdf!important;border-color:#c4d4bf!important}
+body.workspace-redesign #editor-ribbon .command-heading{font-weight:600;color:var(--atelier-muted)}
+body.workspace-redesign #editor-ribbon .command-number{border-color:var(--atelier-rule);background:var(--atelier-paper)}
+body.workspace-redesign #editor-ribbon .command-chips{background:#edf0e5}
+body.workspace-redesign #document-workbench{background:var(--atelier-desk)}
+body.workspace-redesign.split-workspace #writer-pane>.pane-heading{background:var(--atelier-frame-raised);border-bottom-color:#48675e}
+body.workspace-redesign.split-workspace #writer-pane>.pane-heading strong{color:var(--atelier-on-frame);font-size:14px;font-weight:600}
+body.workspace-redesign.split-workspace #writer-pane>.pane-heading span{color:#c8ddd0}
+body.workspace-redesign.split-workspace #writer-pane>.pane-heading button{background:#345b52;color:var(--atelier-on-frame);border-color:#6e8b7b}
+body.workspace-redesign.split-workspace #writer-pane>.pane-heading button:hover{background:#416d60}
+body.workspace-redesign.split-workspace #plotter-pane>.pane-heading{background:#efdfc5;border-color:#d5c6ad}
+body.workspace-redesign.split-workspace #plotter-pane>.pane-heading strong{color:#543a27;font-size:14px;font-weight:650}
+body.workspace-redesign.split-workspace #plotter-pane>.pane-heading span{color:#66503b}
+body.workspace-redesign.split-workspace #plotter-pane>.pane-heading button{background:#fff7e9;border-color:#c9b698;color:#59452e}
+body.workspace-redesign.split-workspace #plotter-pane>.pane-heading button:hover{background:#f8e8cd}
+body.workspace-redesign.split-workspace #print-view-caption{background:#f9f0df;border-color:#dfd7c7;color:#6b533b}
+body.workspace-redesign #canvas-viewport,body.workspace-redesign.split-workspace #canvas-viewport{background:var(--atelier-desk);scrollbar-color:#9caa9a var(--atelier-desk)}
+body.workspace-redesign #page-wrapper{box-shadow:0 4px 12px #27362d20}
+body.workspace-redesign.split-workspace #document-splitter{background:#bfc8ba}
+body.workspace-redesign.split-workspace #document-splitter::after{background:#5c7562}
+body.workspace-redesign.split-workspace #document-splitter:hover{background:#9db69f}
+body.workspace-redesign .sheet-carousel-bar{background:var(--atelier-surface);border-color:var(--atelier-rule)}
+body.workspace-redesign #workspace-zoom .btn-icon{background:var(--atelier-paper);color:var(--atelier-ink);border-color:var(--atelier-rule)}
+body.workspace-redesign #tab-editor>.sidebar{background:var(--atelier-surface);border-color:var(--atelier-rule)}
+body.workspace-redesign .inspector-heading strong{font-size:17px;color:var(--atelier-ink)}
+body.workspace-redesign .sidebar-categories{background:var(--atelier-surface);border-color:var(--atelier-rule)}
+body.workspace-redesign .sidebar-categories button[aria-selected=true]{color:var(--atelier-leaf-ink);background:#e3ead9;border-bottom-color:#436f4b}
+body.workspace-redesign .editor-launch{background:var(--atelier-frame);color:var(--atelier-on-frame);border-color:var(--atelier-frame)}
+body.workspace-redesign .controller-layout,body.workspace-redesign .visualizer-layout{background:var(--atelier-desk)}
+body.workspace-redesign .controller-card,body.workspace-redesign .print-dashboard .card{background:var(--atelier-paper);border-color:var(--atelier-rule)}
+body.workspace-redesign .controller-card>.card-title,body.workspace-redesign .print-dashboard .card-title{color:var(--atelier-ink);font-weight:650}
+body.workspace-redesign .coord-box{background:#e7eddf}.workspace-redesign .coord-val{color:var(--atelier-ink)}
+body.workspace-redesign .console-output{background:#eef0e6;color:var(--atelier-ink);border-color:var(--atelier-rule)}
+body.workspace-redesign #btn-start-print{background:var(--atelier-press)!important;border-color:var(--atelier-press)!important;color:#fff}
+body.workspace-redesign .simulation-sheet{background:var(--atelier-desk)}
+/* Only the surrounding shell changes in the workshop. Never style its canvas or tools here. */
+.split-text-mode body.workspace-redesign,.split-text-mode body.workspace-redesign #canvas-viewport{background:var(--atelier-desk)!important}
+.split-text-mode .split-typeface{background:#edf2e5;border-color:#d3dccb;color:#3d5948}
+.split-text-mode .split-typeface select{border-color:#bdcbb8;background:#fffefb;color:#294935}
+body.workspace-redesign :is(button,summary){transition:background-color .12s,color .12s,border-color .12s}
+body.workspace-redesign :is(button,summary,input,select,textarea):focus-visible{outline-color:#567b58;outline-offset:2px}
+body.workspace-redesign #top-bar :is(button,summary,select):focus-visible,body.workspace-redesign #main-nav button:focus-visible{outline-color:#e3edc9}
+@media(max-width:1200px){body.workspace-redesign #top-bar .logo-title{font-size:22px}body.workspace-redesign .workspace-heading strong{font-size:14px}body.workspace-redesign.split-workspace :is(#writer-pane,#plotter-pane)>.pane-heading strong{font-size:12px}}
+@media(max-width:800px){body.workspace-redesign #workspace{border-radius:10px}body.workspace-redesign #studio-shell>#main-nav{border-top:1px solid #45635b;padding-top:5px}body.workspace-redesign #main-nav .nav-tab{min-height:52px}body.workspace-redesign #main-nav .nav-tab svg{width:19px;height:19px}}
+@media(prefers-reduced-motion:reduce){body.workspace-redesign :is(button,summary){transition:none!important}}
+body.workspace-redesign #top-bar #workspace-description{color:var(--atelier-frame-muted)!important}
+body.workspace-redesign.command-ribbon #top-bar .logo-icon{transform:none}
+body.workspace-redesign #machine-state-badge.badge-disconnected{background:#e9dfd2;color:#5c3f2d}
+body.workspace-redesign #machine-state-badge.badge-idle,body.workspace-redesign #machine-state-badge.badge-jog{background:#d6ead4;color:#284f32}
+body.workspace-redesign #machine-state-badge.badge-alarm{background:#ffe0d5;color:#842f1d}
+body.workspace-redesign #machine-state-badge.badge-run{background:#d4eadd;color:#244d3c}
+body.workspace-redesign #machine-state-badge.badge-hold{background:#f5e3ac;color:#655016}
+body.workspace-redesign #editor-ribbon{box-shadow:none}
+body.workspace-redesign #top-bar :is(.quick-label,.quick-val-group span){font-size:11px}
+body.workspace-redesign #top-bar .quick-val-group span:nth-child(3),body.workspace-redesign .coord-val,body.workspace-redesign .console-output{font-family:Consolas,'Cascadia Mono',monospace}
+body.workspace-redesign #tab-editor :is(.command-subtle,.command-help,.command-compact,.command-number small,.compact-feedback){font-size:11px!important}
+body.workspace-redesign.split-workspace .pane-heading span{font-size:11px}
+@media(max-width:800px){body.workspace-redesign #top-bar{padding-left:16px!important;padding-right:20px!important}body.workspace-redesign.split-workspace .pane-heading button{font-size:11px}}
+/* Working tools, not a hidden popover: the original pen controls stay in sight. */
+body.workspace-redesign #top-bar{grid-template-columns:auto minmax(120px,1fr) auto auto!important}
+body.workspace-redesign #appearance-menu{grid-column:3;grid-row:1}body.workspace-redesign #connection-widget{grid-column:4;grid-row:1}
+body.workspace-redesign #pen-dock{margin-top:auto;padding:12px 0 4px;border-top:1px solid #55716c;display:flex;flex-direction:column;gap:8px;flex:none;color:var(--atelier-on-frame)}
+#pen-dock>strong{font:600 12px var(--ui-font);padding-left:4px}body.workspace-redesign #pen-dock .quick-pen-header{display:flex;flex-direction:column;gap:7px;padding:0;border:0;background:transparent;box-shadow:none;width:100%;min-width:0;align-items:stretch;position:static}
+#pen-dock .quick-label{display:none}body.workspace-redesign #pen-dock .quick-val-group{display:grid;grid-template-columns:23px minmax(0,1fr) 23px;gap:3px;min-width:0;background:transparent;border:0;padding:0}
+body.workspace-redesign #pen-dock .quick-val-group>span:first-child{grid-column:1/-1;color:var(--atelier-frame-muted);font:400 11px var(--ui-font)}body.workspace-redesign #pen-dock .quick-val-group>span:nth-child(3){font:600 12px Consolas,monospace;min-width:0;color:var(--atelier-on-frame);align-self:center;text-align:center}
+body.workspace-redesign #pen-dock .btn-micro{width:23px;min-width:23px;min-height:24px;padding:0;border:1px solid #67827a;background:var(--atelier-frame-raised);color:var(--atelier-on-frame);border-radius:4px;font-size:15px;cursor:pointer}
+body.workspace-redesign #pen-dock .btn-micro-test{width:100%;min-height:30px;padding:4px 2px;border:1px solid #779480;border-radius:4px;background:var(--atelier-frame-raised);color:var(--atelier-on-frame);font:500 11px var(--ui-font);cursor:pointer}body.workspace-redesign #pen-dock :is(.btn-micro,.btn-micro-test):hover{background:#486b5f}body.workspace-redesign #pen-dock button:focus-visible{outline-color:var(--atelier-on-frame)}
+body.workspace-redesign #editor-ribbon .ribbon-print,body.workspace-redesign #btn-start-print{color:var(--atelier-on-press,#fff)!important}
+body.workspace-redesign.split-workspace #plotter-pane>.pane-heading{background:var(--atelier-result,#efdfc5)}body.workspace-redesign.split-workspace #print-view-caption{background:var(--atelier-result-soft,#f9f0df)}
+body.workspace-redesign.split-workspace #print-view-caption{display:flex;justify-content:space-between;gap:8px;overflow:visible;white-space:normal}.pane-toolbar-label{font:400 11px var(--ui-font);color:var(--atelier-muted)}
+.pane-zoom{display:flex;align-items:center;gap:4px;flex:none;font:400 11px var(--ui-font);color:var(--atelier-ink)}.pane-zoom button{border:1px solid #bac6b9;border-radius:4px;min-height:26px;min-width:26px;padding:2px 5px;background:#fffefb;color:#29463e;cursor:pointer;font:500 12px var(--ui-font)}.pane-zoom button:hover{background:#e2eadc}.pane-zoom-value{display:flex;align-items:center;gap:1px;border:1px solid #bac6b9;border-radius:4px;background:#fffefb;padding:0 4px;box-sizing:border-box;height:26px}.pane-zoom-value input{width:42px;min-width:0;padding:2px!important;border:0!important;border-radius:0!important;background:transparent!important;color:#29463e;font:400 12px var(--ui-font)!important;font-variant-numeric:tabular-nums;outline:0;appearance:textfield}.pane-zoom-value input::-webkit-inner-spin-button{appearance:none}.pane-zoom-value:focus-within{outline:2px solid var(--accent-blue,#0f6cbd);outline-offset:1px}.pane-zoom-value span{font-size:11px}
+.split-workspace #workspace-zoom{display:none}.split-text-mode .split-typeface{justify-content:space-between;gap:6px}.split-text-mode .split-typeface label{font-size:0}.split-text-mode .split-typeface select{max-width:140px;font-size:12px}.split-text-mode .split-typeface .pane-zoom-value{display:flex;font-size:11px}.split-text-mode .split-typeface .pane-zoom-value input{width:42px}
+@media(max-width:1200px){.split-text-mode .split-typeface select{max-width:110px}.pane-zoom{gap:2px}.pane-zoom button{padding:2px 3px}body.workspace-redesign.split-workspace #print-view-caption{padding:0 8px}}
+@media(max-width:800px){body.workspace-redesign #studio-shell>#main-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto auto;gap:4px}body.workspace-redesign #pen-dock{grid-column:1/-1;margin:0;padding:4px 0 0}#pen-dock>strong{display:none}body.workspace-redesign #pen-dock .quick-pen-header{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;align-items:end;gap:6px}body.workspace-redesign #pen-dock .quick-val-group{grid-template-columns:22px minmax(0,1fr) 22px}.pane-toolbar-label{display:none}.split-text-mode .split-typeface{padding:0 5px}.split-text-mode .split-typeface select{max-width:92px}.split-text-mode .split-typeface .pane-zoom button:last-child{display:none}.split-text-mode .split-typeface .pane-zoom-value input{width:35px}.pane-zoom-value input{width:35px}}
+@media(pointer:coarse){body.workspace-redesign #pen-dock :is(.btn-micro,.btn-micro-test){min-height:36px}.pane-zoom button,.pane-zoom-value{min-height:34px}}
+@media(min-width:421px){.split-text-mode .split-typeface select{max-width:140px}.split-text-mode .split-typeface .pane-zoom button:last-child{display:inline-block}.split-text-mode .split-typeface .pane-zoom-value input{width:42px}}
+body.workspace-redesign.split-workspace #writer-pane>.pane-heading button{background:color-mix(in srgb,var(--atelier-frame-raised) 82%,white);border-color:color-mix(in srgb,var(--atelier-frame-raised) 55%,white)}
+body.workspace-redesign.split-workspace #writer-pane>.pane-heading button:hover{background:color-mix(in srgb,var(--atelier-frame-raised) 70%,white)}
+body.workspace-redesign.split-workspace #plotter-pane>.pane-heading button{background:var(--atelier-result-soft);color:var(--atelier-ink);border-color:color-mix(in srgb,var(--atelier-result) 75%,var(--atelier-ink))}
+.split-text-mode .split-typeface{background:color-mix(in srgb,var(--atelier-leaf) 55%,white);border-color:color-mix(in srgb,var(--atelier-leaf) 75%,var(--atelier-ink))}
+body.workspace-redesign.split-workspace #document-splitter{background:color-mix(in srgb,var(--atelier-frame) 18%,#e5e8de)}
+body.workspace-redesign.split-workspace #document-splitter:hover{background:color-mix(in srgb,var(--atelier-frame) 28%,#e5e8de)}
+body.workspace-redesign .sidebar-categories button[aria-selected=true]{background:var(--atelier-leaf);color:var(--atelier-leaf-ink);border-bottom-color:var(--atelier-leaf-ink)}

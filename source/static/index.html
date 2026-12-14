@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="/static/js/text_draft_bootstrap.js?v=1.8.76.97"></script>
+  <title>Перо • Arctic</title>
+  <link rel="icon" href="/static/pero.ico">
+<link rel="stylesheet" href="/static/css/style.css?v=5.8.103">
+<link rel="stylesheet" href="/static/css/font_gallery.css"><style>.glyph-properties-bar.bounds-panel {display:flex;flex-direction:column;align-items:stretch;gap:6px;box-sizing:border-box;min-width:0;max-width:100%;}
+.bounds-panel>label {white-space:nowrap;}
+#glyph-width-val {display:inline-block;min-width:4ch;font-variant-numeric:tabular-nums;}
+.bounds-scale {position:relative;height:32px;width:100%;flex:none;touch-action:none;cursor:pointer;}
+.bounds-track,#bounds-selection {position:absolute;top:13px;height:6px;border-radius:99px;pointer-events:none;}
+.bounds-track {left:10px;right:10px;background:#d7e1eb;}
+#bounds-selection {background:#1676ca;}
+.bounds-thumb {position:absolute;top:6px;width:20px;height:20px;padding:0;margin:0;border-radius:50%;background:#1676ca;border:2px solid #fff;box-shadow:0 1px 4px #173b6050;cursor:ew-resize;transform:translateX(-50%);z-index:2;touch-action:none;}
+.bounds-thumb:hover {background:#115ea3;transform:translateX(-50%) scale(1.08);}
+.bounds-thumb:focus-visible {outline:2px solid #143c75;outline-offset:2px;}
+.bounds-thumb.dragging {background:#115ea3;box-shadow:0 0 0 4px rgba(22,118,202,.14),0 1px 4px #173b6050;}
+.bounds-values {display:flex;justify-content:space-between;gap:8px;white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums;}
+#val-anchor-in,#val-anchor-out {white-space:nowrap;}
+</style><link rel="stylesheet" href="/static/css/document_tools.css?v=1.8.76.103">
+
+<link rel="preload" href="/static/fonts/GolosText-Variable.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="/static/css/studio_design.css?v=1.8.43">
+<link rel="stylesheet" href="/static/css/studio_workspace.css?v=1.8.44">
+<link rel="stylesheet" href="/static/css/command_ribbon.css?v=1.8.76.93">
+<link rel="stylesheet" href="/static/css/ink_ride.css?v=2">
+<link rel="stylesheet" href="/static/css/split_writer.css?v=1.8.76.101">
+<link rel="stylesheet" href="/static/css/atelier.css?v=1.8.49">
+<link id="material-you-theme" rel="stylesheet" href="/static/css/material_you.css?v=1.8.55">
+<script type="module" src="/static/js/material_palette.js?v=1.8.55"></script>
+<style>.print-speed-settings{margin:0 0 12px;padding:8px 10px;border:1px solid var(--border-color);border-radius:6px}.print-speed-settings summary{font-size:12px;font-weight:600;cursor:pointer}.print-speed-settings .range-field{margin:8px 0 0}</style><link rel="stylesheet" href="/static/css/paper_tools.css"></head>
+<body>
+  <div id="app-container">
+    <!-- Top Header Bar -->
+    <header id="top-bar">
+      <div class="logo-group">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+            <path d="M2 2l7.586 7.586"></path>
+            <circle cx="11" cy="11" r="2"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1 class="logo-title">Перо</h1>
+          <span class="logo-badge">Grbl 1.3a</span>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav id="main-nav">
+        <button class="nav-tab active" data-tab="editor">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          Документ
+        </button>
+        <button class="nav-tab" data-tab="font-creator">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16"></path><path d="M14 4L7.5 17h2"></path><path d="M16.5 17L10 4"></path><path d="M8.5 12h7"></path></svg>
+          Конструктор почерка
+        </button>
+        <button class="nav-tab" data-tab="controller">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+          Пульт управления
+        </button>
+        <button class="nav-tab" data-tab="visualizer">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          Печать и Симуляция
+        </button>
+      </nav>
+
+      <!-- Quick Pen Height Bar in Header -->
+      <div class="quick-pen-header">
+        <span class="quick-label">Перо:</span>
+        <div class="quick-val-group">
+          <span title="Высота при холостом ходе">Z Up:</span>
+          <button id="btn-z-up-minus" class="btn-micro">-</button>
+          <span id="header-val-z-up">0.0</span>
+          <button id="btn-z-up-plus" class="btn-micro">+</button>
+        </div>
+        <div class="quick-val-group">
+          <span title="Глубина опускания на бумагу">Z Down:</span>
+          <button id="btn-z-down-minus" class="btn-micro">-</button>
+          <span id="header-val-z-down">5.0</span>
+          <button id="btn-z-down-plus" class="btn-micro">+</button>
+        </div>
+        <button id="btn-header-test-down" class="btn-micro-test" title="Проверить касание бумаги">Коснуться</button>
+        <button id="btn-header-test-up" class="btn-micro-test" title="Поднять перо">Поднять</button>
+      </div>
+
+      <!-- Connection Status Widget -->
+      <details id="appearance-menu">
+        <summary title="Цвета интерфейса и предпросмотра">◐ Оформление</summary>
+        <div class="appearance-panel">
+          <strong>Оформление «Перо»</strong><label>Интерфейс<select id="appearance-interface"><option value="material">Material You</option><option value="classic">Прежний — студия</option></select></label>
+          <div class="appearance-swatches" aria-label="Готовые палитры">
+            <button type="button" data-accent="#0f6cbd" style="--swatch:#0f6cbd" aria-label="Синяя палитра" title="Синяя"></button>
+            <button type="button" data-accent="#087f8c" style="--swatch:#087f8c" aria-label="Бирюзовая палитра" title="Бирюзовая"></button>
+            <button type="button" data-accent="#7353a6" style="--swatch:#7353a6" aria-label="Сиреневая палитра" title="Сиреневая"></button>
+            <button type="button" data-accent="#a83b62" style="--swatch:#a83b62" aria-label="Розовая палитра" title="Розовая"></button>
+          </div>
+          <label>Цвет интерфейса <input id="appearance-accent" type="color" value="#0f6cbd"></label>
+          <label>Чернила на экране <input id="appearance-ink" type="color" value="#1e3a8a"></label>
+          <small>На бумаге цвет зависит от установленной ручки.</small>
+          <span id="appearance-status" role="status"></span>
+        </div>
+      </details>
+      <div id="connection-widget">
+        <select id="port-select" title="USB или Bluetooth. Выберите порт подключённого плоттера.">
+          <option value="">Поиск портов…</option>
+        </select>
+        <button id="btn-refresh-ports" class="btn-icon" title="Обновить список портов">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+        </button>
+        <button id="btn-connect" class="btn btn-sm btn-primary">
+          <span class="status-indicator"></span>
+          <span id="connect-text">Подключить</span>
+        </button>
+        <div id="machine-state-badge" class="badge-disconnected">Отключен</div>
+      </div>
+      <script>
+        // Immediate status check so badge updates even before full bundles load
+        fetch('/api/status').then(r => r.json()).then(s => {
+          if (s && s.connected) {
+            const b = document.getElementById('machine-state-badge');
+            const ind = document.querySelector('.status-indicator');
+            const ct = document.getElementById('connect-text');
+            if (b) {
+              const st = (s.state || 'idle').toLowerCase();
+              b.className = 'badge-' + st;
+              b.textContent = '● Подключено: ' + s.port + ' (' + (s.state || 'Idle') + ')';
+            }
+            if (ind) ind.classList.add('connected');
+            if (ct) ct.textContent = 'Отключить';
+          }
+        }).catch(function(){});
+      </script>
+    </header>
+
+    <!-- Main Workspace Body -->
+    <main id="workspace">
+
+      <!-- TAB 1: DOCUMENT EDITOR -->
+      <section id="tab-editor" class="tab-pane active">
+        <!-- Left Sidebar Controls -->
+        <aside class="sidebar">
+          <!-- Text Input Section -->
+          <div class="sidebar-section">
+            <div class="sidebar-section-header">
+              <h3 class="section-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                Текст конспекта
+              </h3>
+            </div>
+
+            <!-- Word-style Action Toolbar for Text -->
+            <div class="doc-text-tools-bar">
+              <button type="button" id="btn-sidebar-formula" class="doc-action-btn doc-action-formula" title="Вставить математическую формулу">
+                <span class="action-icon">√x</span>
+                <span>Формула</span>
+              </button>
+              <button type="button" id="btn-sidebar-code" class="doc-action-btn" onclick="window.openCodeModal ? window.openCodeModal() : null" title="Вставить блок кода (Python, C++, JS) с отступами">
+                <span class="action-icon" style="font-family: monospace; font-weight:700;">&lt;/&gt;</span>
+                <span>Код</span>
+              </button>
+              <button type="button" id="btn-sidebar-table" class="doc-action-btn" onclick="window.openTableModal ? window.openTableModal() : null" title="Вставить тетрадную таблицу">
+                <span class="action-icon">⊞</span>
+                <span>Таблица</span>
+              </button>
+              <button type="button" id="btn-strikethrough-sidebar" class="doc-action-btn" title="Зачеркнуть выделенное (~помарка~)">
+                <span class="action-icon" style="text-decoration: line-through; font-weight:700;">abc</span>
+                <span>Помарка</span>
+              </button>
+              <button type="button" id="btn-insert-sample" class="doc-action-btn" title="Вставить готовый образец конспекта">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                <span>Пример</span>
+              </button>
+              <button type="button" id="btn-clear-text" class="doc-action-btn" title="Очистить только текст конспекта">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                <span>Очистить текст</span>
+              </button>
+              <button type="button" id="btn-clear-all-sidebar" class="doc-action-btn doc-action-danger" title="Полностью очистить весь лист, текст, картинки, таблицы, графики">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18m-2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                <span>Очистить всё</span>
+              </button>
+            </div>
+
+            <textarea id="document-text-input" rows="8" placeholder="Введите или вставьте сюда текст лекции... Написанное мгновенно появится на листе красивым рукописным почерком!"></textarea>
+
+            <div class="text-meta-bar">
+              <span id="text-stats-chars">0 симв.</span>
+              <span>•</span>
+              <span id="text-stats-words">0 слов</span>
+              <span>•</span>
+              <span id="text-stats-pages">Стр. 1 из 1</span>
+            </div>
+
+            <button id="btn-upload-doc-sidebar" class="btn btn-sm btn-outline-primary w-100" style="margin-top: 8px;" title="Загрузить документ (.docx, .txt, .pdf)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              Загрузить Word / PDF / TXT
+            </button>
+            <input type="file" id="file-doc-input" accept=".docx,.pdf,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" style="display:none">
+
+            <!-- Save / Load Project file -->
+            <div class="project-actions-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px;">
+              <button id="btn-save-project" class="btn btn-sm btn-outline" title="Сохранить весь проект (текст, картинки, формулы, графики, настройки) в файл">
+                💾 Сохранить
+              </button>
+              <button id="btn-load-project" class="btn btn-sm btn-outline" title="Загрузить проект из сохраненного файла">
+                📂 Открыть
+              </button>
+              <input type="file" id="file-project-input" accept=".kxplot,.json" style="display:none">
+            </div>
+          </div>
+
+          <div class="sidebar-section">
+            <h3 class="section-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+              Формат листа
+            </h3>
+            <div class="form-row">
+              <label>Тип листа</label>
+              <select id="page-preset">
+                <option value="A4">A4 (210 × 297 мм)</option>
+                <option value="A5">A5 (148 × 210 мм)</option>
+                <option value="NOTEBOOK_DOUBLE">Двойной тетрадный лист (340 × 205 мм)</option>
+                <option value="NOTEBOOK_SINGLE" selected>Одинарный тетрадный лист (170 × 205 мм)</option>
+                <option value="CUSTOM">Пользовательский размер...</option>
+              </select>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Ширина (мм)</label>
+                <input type="number" id="page-w" value="170" min="50" max="350" step="1">
+              </div>
+              <div class="form-group">
+                <label>Высота (мм)</label>
+                <input type="number" id="page-h" value="205" min="50" max="350" step="1">
+              </div>
+            </div>
+            <div class="form-row"><label>Ориентация листа</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="page-portrait" class="btn btn-sm">Книжная</button><button id="page-landscape" class="btn btn-sm">Альбомная</button></div></div>
+            <div class="form-row"><label for="print-rotation">Поворот при печати</label><select id="print-rotation"><option value="0">0° · Без поворота</option><option value="90">90° · По часовой</option><option value="180">180° · Вверх ногами</option><option value="270">270° · Против часовой</option></select><small>Результат поворота — во вкладке «Печать».</small></div>
+            <div class="form-row">
+              <label>Разметка страницы</label>
+              <select id="page-grid-type">
+                <option value="squared" selected>Тетрадь в клетку (5 мм) + Красные поля</option>
+                <option value="lined">Тетрадь в линейку (8 мм) + Красные поля</option>
+                <option value="none">Чистый лист без разметки</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="selected-object-settings" class="sidebar-section" hidden><h3 class="section-title">Выбранная формула / график</h3><label><input id="object-wrap" type="checkbox" checked> Обтекание текстом</label><div class="form-row"><label for="object-gap">Отступ текста, мм</label><input id="object-gap" type="number" min="0" max="15" step="0.5" value="1"></div><small>Перетаскивайте за середину блока. Угол справа — изменение размера.</small></div>
+          <!-- Text & Handwriting Settings -->
+          <div class="sidebar-section">
+            <h3 class="section-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path></svg>
+              Почерк и Шрифт
+            </h3>
+            <div class="form-row">
+              <label>Выбор почерка</label>
+              <select id="font-select" aria-label="Почерк">
+                <!-- Populated dynamically with imported and built-in fonts -->
+              </select>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Размер букв: <span id="font-size-val">8 мм</span></label>
+                <input type="range" id="font-size" aria-label="Размер почерка" min="4" max="22" value="8" step="0.5">
+              </div>
+              <div class="form-group">
+                <label>Шаг строки: <span id="line-spacing-val">10 мм</span></label>
+                <input type="range" id="line-spacing" aria-label="Межстрочный интервал" min="5" max="25" value="10" step="0.5">
+              </div>
+            </div>
+
+            <!-- Humanize sliders -->
+            <div class="accordion-item open">
+              <button class="accordion-header">
+                Живой почерк (Эффект руки человека)
+                <span class="chevron">▾</span>
+              </button>
+              <div class="accordion-body">
+                <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px; padding: 4px 6px; background: rgba(0,0,0,0.03); border-radius: 4px;">
+                  ℹ️ Применяется только к тексту. Контуры чертежей и картинок остаются чистыми и не искажаются.
+                </div>
+                <div class="range-field">
+                  <div class="range-header"><span>Дрожание базовой линии</span><span id="jitter-y-val">1.0</span></div>
+                  <input type="range" id="jitter-y" min="0" max="3" value="1.0" step="0.1">
+                </div>
+                <div class="range-field">
+                  <div class="range-header"><span>Интервалы между буквами</span><span id="jitter-x-val">0.8</span></div>
+                  <input type="range" id="jitter-x" min="0" max="3" value="0.8" step="0.1">
+                </div>
+                <div class="range-field"><div class="range-header"><span>Наклон букв, °</span><span id="slant-degrees-val">0</span></div><input type="range" id="slant-degrees" min="-25" max="25" value="0" step="1" title="Общий наклон букв: влево или вправо"></div>
+                <div class="range-field">
+                  <div class="range-header"><span>Разброс наклона</span><span id="jitter-rot-val">0.6</span></div>
+                  <input type="range" id="jitter-rot" min="0" max="2" value="0.6" step="0.1">
+                </div>
+                <div class="range-field">
+                  <div class="range-header"><span>Дрожание штриха</span><span id="waviness-val">0.8</span></div>
+                  <input type="range" id="waviness" min="0" max="2" value="0.8" step="0.1">
+                </div>
+                <div class="range-field">
+                  <div class="range-header"><span>Естественная кривизна строк</span><span id="line-waviness-val">0.4</span></div>
+                  <input type="range" id="line-waviness" min="0" max="2" value="0.4" step="0.1" title="Плавные волны и естественное провисание строк">
+                </div>
+                <div class="range-field">
+                  <div class="range-header"><span>Изгиб вверх, мм</span></div>
+                  <input type="range" id="line-curve-up" min="0" max="3" value="0" step="0.1">
+                </div>
+                <div class="range-field">
+                  <div class="range-header"><span>Изгиб вниз, мм</span></div>
+                  <input type="range" id="line-curve-down" min="0" max="3" value="0" step="0.1">
+                </div>
+                <div class="range-field">
+                  <div class="range-header"><span>Случайные отступы слева</span><span id="left-jitter-val">0.3</span></div>
+                  <input type="range" id="left-jitter" min="0" max="2" value="0.3" step="0.1" title="Сдвиг начала строчек с сохранением ровных строк">
+                </div>
+                <div class="range-field">
+                  <div class="range-header"><span>Разброс интервалов слов</span><span id="spacing-variation-val">0.3</span></div>
+                  <input type="range" id="spacing-variation" min="0" max="1" value="0.3" step="0.05" title="Режим ровного письма ↔ вариативность расстояний">
+                </div>
+              </div>
+            </div>
+
+            <!-- Realism: School & University Notebook -->
+            <div class="accordion-item open" style="margin-top: 10px;">
+              <button class="accordion-header">
+                🎓 Реализм конспекта (Школа / ВУЗ)
+                <span class="chevron">▾</span>
+              </button>
+              <div class="accordion-body">
+                <div class="form-row checkbox-row">
+                  <input type="checkbox" id="chk-indent">
+                  <label for="chk-indent">Красная строка (Абзацный отступ)</label>
+                </div>
+                <div class="range-field" id="group-indent-slider">
+                  <div class="range-header"><span>Отступ абзаца:</span><span id="val-indent">0 мм</span></div>
+                  <input type="range" id="rng-indent" min="0" max="35" value="0" step="1">
+                </div>
+
+                <div class="form-row checkbox-row" style="margin-top: 8px;">
+                  <input type="checkbox" id="chk-hyphenation" checked>
+                  <label for="chk-hyphenation">Перенос слов по слогам (дефис -)</label>
+                </div>
+
+                <div class="form-row checkbox-row" style="margin-top: 8px;">
+                  <input type="checkbox" id="chk-natural-typos" checked>
+                  <label for="chk-natural-typos">Естественные помарки (ошибки + зачёркивание)</label>
+                </div>
+
+                <div class="range-field" style="margin-top: 6px;">
+                  <div class="range-header"><span>Частота помарок:</span><span id="val-error-rate">0.5%</span></div>
+                  <input type="range" id="rng-error-rate" aria-label="Частота помарок" min="0" max="3.0" value="0.5" step="0.5">
+                </div>
+
+                <div class="form-row" style="margin-top: 6px;">
+                  <label>Стиль зачёркивания от руки</label>
+                  <select id="select-strikethrough-style" aria-label="Стиль зачёркивания">
+                    <option value="wavy" selected>Волнистая линия (~)</option>
+                    <option value="slash">Наклонное зачёркивание (/)</option>
+                    <option value="double_slash">Двойной штрих (//)</option>
+                    <option value="cross">Крестик (✕)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Image Insertion & Advanced Rendering Modes -->
+          <div class="sidebar-section">
+            <h3 class="section-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              Вставка картинок и Обтекание
+            </h3>
+            <div class="drop-zone" id="image-drop-zone">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              <span>Вставить картинку (схему, фото, формулу)</span>
+            </div>
+            <input type="file" id="file-image-input" accept="image/*" style="display:none">
+            <div style="display: flex; gap: 6px; margin-top: 6px;">
+              <button type="button" id="btn-quick-delete-all-images" class="btn btn-sm btn-outline-danger w-100" style="font-size: 11px; padding: 4px 8px;" title="Быстро удалить все добавленные картинки с листа">
+                🗑️ Удалить все картинки с листа
+              </button>
+            </div>
+
+            <div id="image-controls-panel" class="hidden">
+              <div class="form-row">
+                <label for="img-render-mode">Стиль отрисовки ручкой</label>
+                <select id="img-render-mode">
+                  <option value="contour" selected>🖊️ Чистый векторный контур</option>
+                  <option value="sketch">✏️ Художественный скетч (набросок)</option>
+                  <option value="adaptive_contour">🔍 Детализированный контур</option>
+                  <option value="line_art">Тонкие линии рисунка</option>
+                  <option value="continuous_wave">Непрерывный портрет — волна</option><option value="continuous_ribbon">Непрерывный портрет — лента</option><option value="serpentine_hatch">⚡ Быстрая непрерывная штриховка</option>
+                  <option value="cross_hatch">🏛️ Гравюра мастера (перекрёстная)</option>
+                  <option value="spiral">🌀 Непрерывная спираль (без отрыва!)</option>
+                  <option value="concentric">🎯 Концентрические кольца</option>
+                  <option value="wave">〰️ Волновой скетч (Waveform)</option>
+                  <option value="stipple">⠸ Точечный пуантилизм</option>
+                  <option value="hatch">📐 Классическая штриховка</option>
+                </select>
+              </div>
+              <p id="img-line-art-help" class="tools-status hidden">Плоттер ведёт перо по середине каждого штриха. Тонкие линии и короткие детали сохраняются автоматически.</p>
+              <p id="img-size-on-sheet" class="tools-status" aria-live="polite"></p>
+
+              <!-- Dynamic Mode Group: Contours & Sketches -->
+              <div id="group-contour-controls">
+                <div class="form-group">
+                  <div class="range-header"><span>Порог / Чёткость контура</span><span id="img-threshold-val">100</span></div>
+                  <input type="range" id="img-threshold" min="20" max="230" value="100" step="5">
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <div class="range-header"><span>Фильтр шума</span><span id="img-min-detail-val">1.2мм</span></div>
+                    <input type="range" id="img-min-detail" min="0.4" max="4.0" value="1.2" step="0.1">
+                  </div>
+                  <div class="form-group">
+                    <div class="range-header"><span>Плавность</span><span id="img-smoothing-val">0.35</span></div>
+                    <input type="range" id="img-smoothing" min="0.1" max="1.0" value="0.35" step="0.05">
+                  </div>
+                </div>
+              </div>
+              <div id="img-invert-row" class="form-row checkbox-row">
+                <input type="checkbox" id="img-invert-toggle">
+                <label for="img-invert-toggle">Инвертировать цвета</label>
+              </div>
+
+              <!-- Dynamic Mode Group: Hatching & Fills -->
+              <div id="group-hatch-controls" class="hidden">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label>Шаг / Плотность (мм)</label>
+                    <input type="number" id="img-hatch-spacing" value="1.2" min="0.4" max="4.0" step="0.1">
+                  </div>
+                  <div class="form-group">
+                    <div class="range-header"><span>Угол штриха</span><span id="img-angle-val">45°</span></div>
+                    <input type="range" id="img-hatch-angle" min="0" max="180" value="45" step="5">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Image Quality: Contrast & Brightness -->
+              <div id="group-image-tones" class="form-grid-2">
+                <div class="form-group">
+                  <div class="range-header"><span>Контраст</span><span id="img-contrast-val">1.4</span></div>
+                  <input type="range" id="img-contrast" min="0.5" max="2.5" value="1.4" step="0.1">
+                </div>
+                <div class="form-group">
+                  <div class="range-header"><span>Яркость</span><span id="img-brightness-val">1.0</span></div>
+                  <input type="range" id="img-brightness" min="0.5" max="2.0" value="1.0" step="0.1">
+                </div>
+              </div>
+
+              <!-- Image Preview Opacity -->
+              <div class="form-group">
+                <div class="range-header"><span>Подложка фото на холсте</span><span id="img-opacity-val">25%</span></div>
+                <input type="range" id="img-opacity" min="0" max="100" value="25" step="5">
+              </div>
+
+              <!-- Word-like Text Wrapping -->
+              <div class="form-row checkbox-row">
+                <input type="checkbox" id="img-wrap-toggle" checked>
+                <label for="img-wrap-toggle">Обтекание текстом как в Word</label>
+              </div>
+              <div class="form-group" id="wrap-margin-container">
+                <label>Отступ текста от картинки (мм)</label>
+                <input type="number" id="img-wrap-margin" value="4" min="0" max="25" step="1">
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px;">
+                <button id="btn-delete-image" class="btn btn-sm btn-danger" title="Удалить выбранную картинку (Delete / Backspace)">✕ Удалить</button>
+                <button id="btn-delete-all-images" class="btn btn-sm btn-outline-danger" title="Удалить все картинки с листа">🗑️ Все картинки</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Resizable splitter for sidebar -->
+        <div id="sidebar-resizer" class="sidebar-resizer" title="Потяните для изменения ширины панели"></div>
+
+        <!-- Center Workspace: Interactive Paper with Direct Typing -->
+        <div class="editor-area">
+          <div class="editor-toolbar">
+            <div class="toolbar-left">
+              <!-- History Undo / Redo -->
+              <div class="btn-group-toggle" title="История действий (Отмена / Повтор)">
+                <button id="btn-undo" class="btn btn-sm btn-tool btn-history-action" title="Отменить действие (Ctrl+Z)" disabled>↶</button>
+                <button id="btn-redo" class="btn btn-sm btn-tool btn-history-action" title="Повторить действие (Ctrl+Y)" disabled>↷</button>
+              </div>
+
+              <div class="toolbar-divider"></div>
+
+              <!-- Quick Sheet Presets -->
+              <div class="btn-group-toggle" title="Формат листа">
+                <button class="btn btn-sm btn-tool btn-preset-toggle" data-preset="NOTEBOOK_DOUBLE">📖 Разворот</button>
+                <button class="btn btn-sm btn-tool btn-preset-toggle active" data-preset="NOTEBOOK_SINGLE">📄 Тетрадь</button>
+                <button class="btn btn-sm btn-tool btn-preset-toggle" data-preset="A4">📋 А4</button>
+              </div>
+
+              <div class="toolbar-divider"></div>
+
+              <!-- Quick Grid Styles -->
+              <div class="btn-group-toggle" title="Разметка листа">
+                <button class="btn btn-sm btn-tool btn-grid-toggle active" data-grid="squared" title="Тетрадь в клетку 5 мм + красные поля">▦ Клетка</button>
+                <button class="btn btn-sm btn-tool btn-grid-toggle" data-grid="lined" title="Тетрадь в линейку 8 мм + красные поля">≡ Линейка</button>
+                <button class="btn btn-sm btn-tool btn-grid-toggle" data-grid="none" title="Чистый лист бумаги">⬜ Чистый</button>
+              </div>
+
+              <!-- Ruler Toggle -->
+              <button class="btn btn-sm btn-tool active" id="btn-toggle-ruler" title="Включить / выключить миллиметровую линейку на листе">📏 Линейка</button>
+              <button class="btn btn-sm btn-tool" id="btn-toggle-word-mode" title="Развернуть лист на весь экран как в Microsoft Word (скрыть боковую панель для редактирования прямо на листе)">📄 Режим Word</button>
+
+              <div class="toolbar-divider"></div>
+
+              <!-- Document & Image Insert Buttons -->
+              <button id="btn-upload-doc" class="btn btn-sm btn-tool" title="Загрузить документ лекции (.docx, .pdf, .txt)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                + Word/PDF
+              </button>
+
+              <button id="btn-toolbar-add-image" class="btn btn-sm btn-primary" title="Вставить картинку, схему, рисунок или фото">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                + Фото
+              </button>
+              <input type="file" id="file-image-input-toolbar" accept="image/*" style="display:none">
+
+              <button id="btn-toolbar-add-code" class="btn btn-sm btn-tool" onclick="window.openCodeModal ? window.openCodeModal() : null" title="Вставить блок программного кода">
+                <span style="font-weight: 700; font-family: monospace; font-size: 12px;">&lt;/&gt;</span>
+                + Код
+              </button>
+
+              <button id="btn-toolbar-add-table" class="btn btn-sm btn-tool" onclick="window.openTableModal ? window.openTableModal() : null" title="Вставить тетрадную таблицу">
+                <span style="font-weight: 700; font-size: 12px;">⊞</span>
+                + Таблица
+              </button>
+
+              <button id="btn-toolbar-add-formula" class="btn btn-sm btn-formula-btn" title="Вставить математическую формулу в стиле Photomath">
+                <span style="font-weight: 700; font-size: 12px;">√x</span>
+                + Формула
+              </button>
+
+              <button id="btn-toolbar-add-graph" class="btn btn-sm btn-graph-btn" title="Построить график функции y = f(x) с осями координат">
+                <span style="font-weight: 700; font-size: 12px;">📈</span>
+                + График
+              </button>
+
+              <button id="btn-toolbar-draw-sketch" class="btn btn-sm btn-sketch-btn" title="Нарисовать формулу, схему или рисунок от руки">
+                <span style="font-weight: 700; font-size: 12px;">✏️</span>
+                + Рисунок
+              </button>
+
+              <div class="toolbar-divider"></div>
+
+              <!-- Zoom & Pagination -->
+              <button id="btn-zoom-out" class="btn-icon" title="Уменьшить">-</button>
+              <button id="btn-zoom-fit" class="btn-tool btn-sm" title="Вписать страницу в экран">⊡ Вписать</button>
+              <button id="btn-zoom-in" class="btn-icon" title="Увеличить">+</button>
+
+              <div class="page-pagination-controls">
+                <button id="btn-prev-page" class="btn-icon btn-page-nav" title="Предыдущая страница">◀</button>
+                <span id="page-counter-label">Стр. 1 из 1</span>
+                <button id="btn-next-page" class="btn-icon btn-page-nav" title="Следующая страница">▶</button>
+              </div>
+            </div>
+
+            <div class="toolbar-center">
+              <span id="canvas-info">Тетрадь | 170 × 205 мм</span>
+            </div>
+
+            <div class="toolbar-right" style="display: flex; gap: 6px; align-items: center;">
+              <button id="btn-clear-all" class="btn btn-sm btn-outline-danger" title="Полностью очистить все листы, текст, картинки, таблицы и формулы">
+                ✕ Очистить
+              </button>
+              <button id="btn-generate-gcode" class="btn btn-accent" title="Скомпилировать траектории и перейти во вкладку печати">
+                ⚡ В печать
+              </button>
+            </div>
+          </div>
+
+          <!-- Canvas Viewport with Clean Sheet of Paper -->
+          <div class="canvas-viewport" id="canvas-viewport">
+            <div id="page-wrapper">
+              <canvas id="document-canvas"></canvas>
+              <!-- On-sheet visual blinking cursor (Word-style) -->
+              <div id="sheet-cursor" class="sheet-cursor hidden"></div>
+              <!-- On-sheet direct input capture element -->
+              <textarea id="sheet-direct-input" aria-label="Текст на листе" wrap="off" class="sheet-direct-input" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+              <!-- Floating in-place line editor right on the sheet -->
+              <div id="sheet-inline-editor" class="sheet-inline-editor hidden">
+                <span style="font-size: 13px; user-select: none;">✏️</span>
+                <input type="text" id="sheet-inline-input" placeholder="Редактировать строку прямо на листе..." spellcheck="false">
+                <button type="button" id="btn-inline-apply" class="btn-inline-apply" title="Применить изменения (Enter)">✓ Готово</button>
+                <button type="button" id="btn-inline-cancel" class="btn-inline-cancel" title="Отмена (Esc)">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Sheet Carousel Bar on Editor Screen -->
+          <div class="sheet-carousel-bar" id="sheet-carousel-bar">
+            <div class="carousel-nav-group">
+              <div class="sheet-carousel-items" id="sheet-carousel-items">
+                <!-- Dynamically populated sheet chips -->
+              </div>
+            </div>
+            <div class="carousel-actions-group">
+              <button id="btn-add-page-split" class="btn btn-sm btn-outline-primary" title="Добавить разрыв страницы (начать новый лист)">
+                + Новый лист
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: FONT CREATOR -->
+      <section id="tab-font-creator" class="tab-pane">
+        <div class="font-creator-layout">
+          <div class="glyph-picker-sidebar">
+            <div class="font-creator-header">
+              <h3>Конструктор почерка</h3><button id="btn-open-font-manager" class="btn btn-sm btn-secondary">📚 Галерея шрифтов</button>
+              <div class="font-save-box">
+                <input type="text" id="custom-font-name" placeholder="Название шрифта" value="Мой Почерк">
+                <button id="btn-save-custom-font" class="btn btn-sm btn-primary">Сохранить</button>
+              </div>
+            </div>
+
+            <!-- Base Template Font Selector -->
+            <div class="form-group" style="margin-bottom: 6px;">
+              <label style="font-size: 11px; color: var(--text-muted);">Базовый шрифт (шаблон):</label>
+              <div style="display: flex; gap: 6px; margin-top: 4px;">
+                <select id="builder-base-font-select" style="flex: 1; font-size: 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px; padding: 4px 6px;"></select>
+                <button id="btn-load-all-template" class="btn btn-sm btn-secondary" title="Скопировать все буквы этого шрифта в текущий проект">Взять все</button>
+              </div>
+              <div id="builder-font-status" role="status" style="font-size: 11px; line-height: 1.4; margin-top: 6px; color: var(--text-muted);">Загрузка почерков…</div>
+            </div>
+
+            <div class="glyph-category-tabs">
+              <button class="glyph-cat-btn active" data-cat="ru_lower">а-я</button>
+              <button class="glyph-cat-btn" data-cat="ru_upper">А-Я</button>
+              <button class="glyph-cat-btn" data-cat="en_lower">a-z</button>
+              <button class="glyph-cat-btn" data-cat="en_upper">A-Z</button>
+              <button class="glyph-cat-btn" data-cat="digits">0-9</button>
+              <button class="glyph-cat-btn" data-cat="punct">Знаки</button>
+              <button class="glyph-cat-btn" data-cat="math_greek" title="Греческие буквы: Σ, σ, Γ, γ, α, β, δ, Δ, π, θ...">📐 Греч.</button>
+              <button class="glyph-cat-btn" data-cat="math_scripts" title="Степени и индексы: ⁰, ¹, ², ³, ⁴... ₀, ₁, ₂...">² Степени</button>
+              <button class="glyph-cat-btn" data-cat="math_symbols" title="Арифметика, градусы, проценты и сравнения">± Арифметика</button>
+<button class="glyph-cat-btn" data-cat="math_geometry">∠ Геометрия</button>
+<button class="glyph-cat-btn" data-cat="math_sets">∈ Множества</button>
+<button class="glyph-cat-btn" data-cat="math_logic">∀ Логика</button>
+<button class="glyph-cat-btn" data-cat="math_analysis">∫ Анализ</button>
+<button class="glyph-cat-btn" data-cat="math_arrows">→ Стрелки</button>
+
+            </div>
+            <div class="glyph-grid" id="glyph-grid"></div>
+          </div>
+
+          <div class="glyph-drawing-container">
+            <div class="glyph-drawing-header">
+              <div class="glyph-title-info">
+                Символ: <span id="current-char-display" class="highlight-char">а</span>
+              </div>
+              <div class="glyph-tools">
+                <button id="btn-glyph-clear" class="btn btn-sm btn-secondary" title="Очистить букву">Очистить</button>
+                <button id="btn-glyph-undo" class="btn btn-sm btn-secondary" title="Отменить последний штрих">Отмена штриха</button>
+                <button id="btn-glyph-clone-base" class="btn btn-sm btn-accent" title="Скопировать эту букву из выбранного шаблона">Взять из шаблона</button>
+              </div>
+            </div>
+
+            <div class="glyph-variant-selector-bar">
+              <span style="font-size: 11px; font-weight: 600; color: var(--text-muted);">Вариант буквы:</span>
+              <div class="variant-btn-group">
+                <button class="btn-glyph-variant active" data-variant="1">Вариант 1 (Основной)</button>
+                <button class="btn-glyph-variant" data-variant="2">Вариант 2</button>
+                <button class="btn-glyph-variant" data-variant="3">Вариант 3</button>
+              </div>
+              <span class="variant-hint" title="Разные варианты буквы будут автоматически чередоваться при письме, делая почерк живым!">ℹ️ Авто-чередование</span>
+            </div>
+
+            <div class="drawing-board-wrapper">
+              <canvas id="glyph-canvas" width="460" height="460" style="touch-action: none;"></canvas>
+              <div class="drawing-guidelines-legend">
+                <span class="legend-line cap-line">Верх (Cap) 20мм</span>
+                <span class="legend-line" style="color: #fbbf24;">-- Середина 10мм</span>
+                <span class="legend-line base-line">Базовая линия 0</span>
+                <span class="legend-line desc-line">Спуск -8мм</span>
+                <span class="legend-line" style="color: #c084fc;">-- Хвост -11мм</span>
+              </div>
+            </div>
+
+                    <div class="glyph-properties-bar bounds-panel">
+          <label>Ширина символа: <span id="glyph-width-val">12</span> мм</label>
+          <input type="hidden" id="glyph-width-slider" value="12">
+          <div class="bounds-scale" id="glyph-bounds-slider" data-min="-16" data-max="40" data-step="0.1" aria-label="Границы ширины символа">
+            <div class="bounds-track"></div>
+            <div id="bounds-selection"></div>
+            <button id="glyph-bound-left" class="bounds-thumb" type="button" role="slider" aria-label="Левая граница" aria-valuemin="-16" aria-valuemax="40" aria-valuenow="0"></button>
+            <button id="glyph-bound-right" class="bounds-thumb" type="button" role="slider" aria-label="Правая граница" aria-valuemin="-16" aria-valuemax="40" aria-valuenow="12"></button>
+          </div>
+          <div class="bounds-values"><span>Левая: <output id="bounds-left-value">0</output> мм</span><span>Правая: <output id="bounds-right-value">12</output> мм</span></div>
+        </div>
+
+
+
+            <div class="font-test-box">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <label style="font-size: 12px; font-weight: 600;">Живой тест вашего почерка:</label>
+                <textarea rows="2" id="builder-test-sentence" style="width: 330px; font-size: 11px; padding: 4px 8px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px;" placeholder="Введите фразу для теста...">Съешь же ещё этих мягких французских булок, да выпей чаю</textarea>
+              </div>
+              <div id="font-preview-render-box">
+                <canvas id="font-test-canvas" width="600" height="90"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: MACHINE CONTROLLER -->
+      <section id="tab-controller" class="tab-pane">
+        <div class="controller-layout">
+          <div class="card controller-card">
+            <h3 class="card-title">Ручное перемещение (Jogging)</h3>
+            <div class="jog-step-selector">
+              <span>Шаг (мм):</span>
+              <button class="btn-step" data-step="0.1">0.1</button>
+              <button class="btn-step" data-step="1">1</button>
+              <button class="btn-step active" data-step="10">10</button>
+              <button class="btn-step" data-step="50">50</button>
+              <button class="btn-step" data-step="100">100</button>
+            </div>
+
+            <div class="jog-pad-container">
+              <div class="jog-grid">
+                <div></div>
+                <button id="jog-y-plus" class="btn-jog" title="Вверх (Y+)">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                  <span>Y+</span>
+                </button>
+                <div></div>
+
+                <button id="jog-x-minus" class="btn-jog" title="Влево (X-)">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  <span>X-</span>
+                </button>
+                <button id="btn-return-zero" class="btn-jog center-home" title="Возврат в 0, 0">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                  <span>HOME</span>
+                </button>
+                <button id="jog-x-plus" class="btn-jog" title="Вправо (X+)">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  <span>X+</span>
+                </button>
+
+                <div></div>
+                <button id="jog-y-minus" class="btn-jog" title="Вниз (Y-)">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  <span>Y-</span>
+                </button>
+                <div></div>
+              </div>
+
+              <!-- Z Axis Pen Height Control -->
+              <div class="jog-z-controls">
+                <h4>Перо (Высота подъёма и опускания)</h4>
+                <div class="z-buttons">
+                  <button id="btn-pen-up" class="btn btn-secondary">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+                    Поднять перо (Z Up)
+                  </button>
+                  <button id="btn-pen-down" class="btn btn-secondary">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+                    Опустить перо (Z Down)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="quick-actions">
+              <button id="btn-set-zero-all" class="btn btn-primary">Выставить ноль (Set 0)</button>
+              <button id="btn-unlock" class="btn btn-warning">Снять аварию ($X)</button>
+              <button id="btn-soft-reset" class="btn btn-danger">Сброс (Reset)</button>
+            </div>
+          </div>
+
+          <div class="card controller-card">
+            <h3 class="card-title">Координаты и Параметры станка</h3>
+            <div class="coords-display">
+              <div class="coord-box">
+                <span class="coord-axis">X</span>
+                <span class="coord-val" id="val-mpos-x">0.00</span>
+                <span class="coord-unit">мм</span>
+              </div>
+              <div class="coord-box">
+                <span class="coord-axis">Y</span>
+                <span class="coord-val" id="val-mpos-y">0.00</span>
+                <span class="coord-unit">мм</span>
+              </div>
+              <div class="coord-box">
+                <span class="coord-axis">Z</span>
+                <span class="coord-val" id="val-mpos-z">0.00</span>
+                <span class="coord-unit">мм</span>
+              </div>
+            </div>
+
+            <div class="machine-settings-box">
+              <h4>Высота пера</h4>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label>Высота подъёма (Z Up мм)</label>
+                  <input type="number" id="cfg-pen-up-z" value="0.0" step="0.5">
+                </div>
+                <div class="form-group">
+                  <label>Глубина касания (Z Down мм)</label>
+                  <input type="number" id="cfg-pen-down-z" value="5.0" step="0.5">
+                </div>
+              </div>
+            </div>
+
+            <div class="console-box">
+              <div class="console-header">
+                <span>Терминал Grbl 1.3a</span>
+                <button id="btn-clear-console" class="btn-link">Очистить</button>
+              </div>
+              <div class="console-output" id="console-log">
+                <div class="log-line info">Выберите порт и подключите плоттер.</div>
+              </div>
+              <div class="console-input-row">
+                <input type="text" id="console-cmd-input" placeholder="Введите G-код команду...">
+                <button id="btn-send-cmd" class="btn btn-sm btn-primary">Отправить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: VISUALIZER & PRINT -->
+      <section id="tab-visualizer" class="tab-pane">
+        <div class="visualizer-layout">
+          <div class="visualizer-canvas-container">
+            <!-- Multi-Page Selector Bar in Print Screen -->
+            <div class="print-page-bar" id="print-page-bar">
+              <div class="print-page-nav-group">
+                <span class="print-page-title-label">📄 Печать страницы:</span>
+                <button id="btn-print-prev-page" class="btn btn-sm btn-tool" title="Предыдущая страница">◀ Назад</button>
+                <span id="print-page-label" class="print-page-current-num">Лист 1 из 1</span>
+                <button id="btn-print-next-page" class="btn btn-sm btn-tool" title="Следующая страница">Вперед ▶</button>
+                <button type="button" id="btn-ink-ride" class="btn btn-sm btn-tool" aria-controls="ink-ride" aria-expanded="false">Игры по штрихам</button>
+              </div>
+              <div class="print-page-chips" id="print-page-chips">
+                <!-- Dynamically populated page chips: [ Лист 1 ] [ Лист 2 ] ... -->
+              </div>
+            </div>
+
+            <div class="sim-legend">
+              <span class="legend-item"><span class="dot draw-dot"></span> Будет напечатано</span>
+              <span class="legend-item"><span class="dot travel-dot"></span> Перемещение пера</span>
+              <span class="legend-item"><span class="dot head-dot"></span> Положение пера</span>
+              <span class="legend-item click-hint-item">👆 Кликните по любой строке на листе, чтобы начать печать с неё</span>
+            </div>
+            <div id="print-rotation-label" style="padding:8px"></div><canvas id="sim-canvas"></canvas>
+            <section id="ink-ride" aria-labelledby="ink-ride-title" hidden>
+              <header class="ink-ride-heading">
+                <div>
+                  <h3 id="ink-ride-title">Чернильный заезд</h3>
+                  <p id="ink-ride-instructions">Поставь точку, когда перо попадёт в метку.</p>
+                </div>
+                <div class="ink-ride-heading-actions">
+                  <span id="ink-ride-stop-slot"></span>
+                  <button type="button" class="btn btn-sm btn-tool" id="ink-ride-close">К листу</button>
+                </div>
+              </header>
+              <label class="ink-ride-mode" for="ink-ride-mode">Игра
+                <select id="ink-ride-mode">
+                  <option value="checkpoint">Чернильный заезд</option>
+                  <option value="race">Гонка с тенью</option>
+                  <option value="guess">Угадай начало</option>
+                </select>
+              </label>
+              <div class="ink-ride-track">
+                <canvas id="ink-ride-canvas" width="720" height="320" aria-label="Траектория пера на текущем штрихе"></canvas>
+                <span id="ink-ride-target" aria-hidden="true">Метка на штрихе</span>
+              </div>
+              <div class="ink-ride-actions">
+                <div class="ink-ride-buttons">
+                  <button type="button" class="btn btn-sm btn-tool" id="ink-ride-start">Начать заезд</button>
+                  <button type="button" class="btn btn-sm btn-primary" id="ink-ride-hit" aria-keyshortcuts="Space" disabled>Поставить точку</button>
+                  <button type="button" class="btn btn-sm btn-tool" id="ink-ride-second" hidden disabled>Точка 2</button>
+                  <button type="button" class="btn btn-sm btn-tool" id="ink-ride-step" hidden disabled>Шаг</button>
+                </div>
+                <div id="ink-ride-score" aria-live="polite" aria-atomic="true">Попадания 0 из 0</div>
+              </div>
+              <p id="ink-ride-feedback" class="ink-ride-feedback" role="status">Пробел ставит точку, когда эта кнопка в фокусе.</p>
+            </section>
+          </div>
+
+          <div class="print-dashboard">
+            <div class="card">
+              <h3 class="card-title" id="print-summary-title">Сводка задачи: Лист 1</h3>
+              <div class="stat-row">
+                <span>Длина письма:</span>
+                <strong id="stat-draw-dist">0.0 мм</strong>
+              </div>
+              <div class="stat-row">
+                <span>Холостой пробег:</span>
+                <strong id="stat-travel-dist">0.0 мм</strong>
+              </div>
+              <div class="stat-row">
+                <span>Всего команд G-кода:</span>
+                <strong id="stat-total-cmds">0</strong>
+              </div>
+              <div class="stat-row highlight-stat">
+                <span>Расчётное время:</span>
+                <strong id="stat-est-time">0 мин 00 сек</strong>
+              </div>
+            </div>
+
+            <!-- Print range and interrupted-job recovery -->
+            <div class="card resume-card">
+              <div class="card-header-flex">
+                <h3 class="card-title">Участок печати</h3>
+                <button type="button" id="btn-reset-start-stroke" class="btn-micro-text">Весь лист</button>
+              </div>
+
+              <!-- Interrupted Print Recovery Banner -->
+              <div id="print-interrupted-banner" class="interrupted-banner hidden">
+                <div class="interrupted-info">
+                  <span class="interrupted-icon">⚠️</span>
+                  <div>
+                    <div class="interrupted-title">Печать была прервана!</div>
+                    <div class="interrupted-desc">Остановка на штрихе #<span id="interrupted-stroke-num">0</span> (<span id="interrupted-stroke-pct">0%</span>)</div>
+                  </div>
+                </div>
+                <button id="btn-resume-from-interrupted" class="btn btn-sm btn-warning w-100" style="margin-top: 6px;">
+                  ↺ Продолжить с места остановки
+                </button>
+              </div>
+
+              <div class="range-field" style="margin-top: 8px;">
+                <div class="range-header">
+                  <label for="slider-start-stroke">Начать со штриха</label>
+                  <span id="label-start-stroke">—</span>
+                </div>
+                <input type="range" id="slider-start-stroke" min="0" max="0" value="0" step="1" aria-describedby="label-start-stroke">
+              </div>
+              <div class="range-field">
+                <div class="range-header">
+                  <label for="slider-end-stroke">Закончить на штрихе</label>
+                  <span id="label-end-stroke">—</span>
+                </div>
+                <input type="range" id="slider-end-stroke" min="0" max="0" value="0" step="1" aria-describedby="label-end-stroke">
+              </div>
+              <button type="button" id="btn-pick-print-end" class="btn btn-sm btn-tool" aria-pressed="false">Выбрать конец на листе</button>
+
+              <div class="resume-hint">
+                Клик по листу выбирает начало. Синие штрихи печатаются, серые пропускаются.
+              </div>
+            </div>
+
+            <div class="card execution-card">
+              <h3 class="card-title">Запуск плоттера</h3>
+              <div class="progress-container">
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill" id="print-progress-fill" style="width: 0%;"></div>
+                </div>
+                <div class="progress-labels">
+                  <span id="print-progress-pct">0.0%</span>
+                  <span id="print-progress-time">Осталось: --:--</span>
+                </div>
+              </div>
+
+              <div class="form-row" style="margin-bottom: 12px;">
+                <label for="select-print-order" style="font-size: 12px; font-weight: 600; color: var(--text-main); margin-bottom: 4px; display: block;">Порядок штрихов</label>
+                <select id="select-print-order" style="width: 100%; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); padding: 7px 10px; border-radius: 6px; font-size: 12px;">
+                  <option value="natural" selected>✍️ Строго построчно сверху вниз (Естественный рукописный)</option>
+                  <option value="serpentine">↔ Змейкой: строка слева направо, следующая справа налево</option>
+                  <option value="tsp">⚡ TSP-оптимизация (Прыжки по точкам, только для гравировки)</option>
+                </select>
+              </div>
+
+              <details class="print-speed-settings">
+                <summary>Скорости печати</summary>
+              <div class="range-field">
+                <div class="range-header">
+                  <label for="cfg-feed">Письмо</label>
+                  <span id="cfg-feed-val">8000 мм/мин</span>
+                </div>
+                <input type="range" id="cfg-feed" min="500" max="15000" value="8000" step="500">
+              </div>
+              <div class="range-field">
+                <div class="range-header">
+                  <label for="cfg-travel">Переезды с поднятым пером</label>
+                  <span id="cfg-travel-val">10000 мм/мин</span>
+                </div>
+                <input type="range" id="cfg-travel" min="1000" max="15000" value="10000" step="500">
+              </div>
+              </details>
+
+              <div class="print-actions">
+                <button id="btn-start-print" class="btn btn-lg btn-success w-100">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                  <span id="print-start-label">Начать печать</span>
+                </button>
+                <div class="action-grid-2">
+                  <button id="btn-pause-print" class="btn btn-secondary" disabled>Пауза</button>
+                  <button id="btn-resume-print" class="btn btn-secondary" style="display:none;">Продолжить</button>
+                  <button id="btn-stop-print" class="btn btn-danger" disabled>АВАРИЙНЫЙ СТОП</button>
+                </div>
+                <button id="btn-alignment-test" type="button" class="btn btn-secondary">Проба листа · 5 точек</button>
+                <p class="alignment-test-help" id="alignment-test-help">Шаг 25 мм · X: 0, 25, 50, 75, 100 мм. Сравните точки с одной линией клетки.</p>
+                <p id="print-restart-note" role="status" aria-atomic="true" hidden></p>
+              </div>
+
+              <div class="safety-tip">
+                Автоматически: при завершении плоттер издаст звуковой сигнал и вернётся в исходную точку (0, 0).
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Modal for Page Flip / Completion -->
+  <div id="flip-page-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-icon">🔔</div>
+      <h2 id="modal-title">Страница успешно напечатана!</h2>
+      <p id="modal-text">Плоттер вернулся в начальную точку. Переверните лист (или вставьте новый) и нажмите кнопку для продолжения.</p>
+      <div class="modal-buttons">
+        <button id="btn-modal-continue" class="btn btn-lg btn-primary">Продолжить следующую страницу</button>
+        <button id="btn-modal-close" class="btn btn-lg btn-secondary">Завершить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Math Formulas & Equations (Photomath Visual Calculator) -->
+  <div id="formula-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-formula-card modal-photomath-card">
+      <div class="modal-formula-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 24px;">🧮</span>
+          <div>
+            <h2 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Визуальный ввод формул</h2>
+            <span style="font-size: 11px; color: var(--text-muted);">Калькулятор как в Photomath — просто, наглядно и красиво</span>
+          </div>
+        </div>
+        <div class="formula-tab-switcher">
+          <button type="button" class="tab-btn active" data-tab="photomath" id="tab-btn-pm">✨ Калькулятор (Юникод)</button>
+          <button type="button" class="tab-btn" data-tab="sketch" id="tab-btn-formula-sketch">✏️ Нарисовать от руки</button>
+          <button type="button" class="tab-btn" data-tab="presets" id="tab-btn-presets">📚 Учебник</button>
+          <button type="button" class="tab-btn" data-tab="latex" id="tab-btn-latex">📝 Код LaTeX</button>
+        </div>
+        <button id="btn-close-formula-modal" class="btn-icon" title="Закрыть">✕</button>
+      </div>
+
+      <div class="modal-formula-body">
+        <!-- 1. Interactive Photomath Screen & Live Handwritten Ink Box -->
+        <div class="photomath-display-container">
+          <div class="photomath-display-header">
+            <span class="photomath-display-badge">ДИСПЛЕЙ ФОРМУЛЫ</span>
+            <div class="photomath-display-actions">
+              <button type="button" id="btn-pm-cursor-left" class="btn-pm-ctrl" title="Курсор влево">⇦</button>
+              <button type="button" id="btn-pm-cursor-right" class="btn-pm-ctrl" title="Курсор вправо">⇨</button>
+              <button type="button" id="btn-pm-backspace" class="btn-pm-ctrl" title="Стереть символ">⌫ Стереть</button>
+              <button type="button" id="btn-pm-clear-all" class="btn-pm-ctrl btn-pm-ac" title="Очистить всё">AC</button>
+            </div>
+          </div>
+
+          <!-- Beautiful visual math display without intimidating backslashes -->
+          <div class="formula-unicode-row">
+            <span class="formula-unicode-label">Формула (Юникод):</span>
+            <input type="text" id="formula-unicode-input" class="formula-unicode-input" placeholder="Введите формулу, например: (-b ± √(b² - 4ac)) / (2a) или c = √(a² + b²)" spellcheck="false" autocomplete="off">
+          </div>
+
+          <div id="photomath-visual-screen" class="photomath-visual-screen">
+            <div id="pm-rendered-math" class="pm-rendered-math">
+              <!-- Rendered math elements will be injected here -->
+            </div>
+          </div>
+
+          <!-- Real-time Ink Preview with selected Handwriting Font -->
+          <div class="photomath-ink-bar">
+            <div class="ink-preview-header">
+              <span>✍️ Как нарисует перо плоттера на тетрадном листе:</span>
+              <span id="formula-preview-dims">Ширина: -- • Высота: --</span>
+            </div>
+            <div class="formula-preview-box" id="formula-preview-box">
+              <div style="color: var(--text-muted); font-size: 13px;">Введите формулу для предпросмотра</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. TAB: Photomath Interactive Virtual Keypad (Default) -->
+        <div id="tab-panel-photomath" class="formula-tab-panel active">
+          <div class="pm-keypad">
+            <!-- Row 1: Structural Templates -->
+            <div class="pm-templates-bar">
+              <button type="button" class="pm-btn pm-btn-template" data-action="fraction" title="Дробь (числитель / знаменатель)">
+                <div class="pm-icon-frac"><span>⬚</span><div class="frac-bar"></div><span>⬚</span></div>
+                <span class="pm-btn-label">Дробь</span>
+              </button>
+              <button type="button" class="pm-btn pm-btn-template" data-action="sqrt" title="Квадратный корень">
+                <div class="pm-icon-sqrt">√<span class="pm-slot">⬚</span></div>
+                <span class="pm-btn-label">Корень</span>
+              </button>
+              <button type="button" class="pm-btn pm-btn-template" data-action="nroot" title="Корень n-й степени">
+                <div class="pm-icon-nroot"><sup>n</sup>√<span class="pm-slot">⬚</span></div>
+                <span class="pm-btn-label">ⁿ√x</span>
+              </button>
+              <button type="button" class="pm-btn pm-btn-template" data-action="square" title="В квадрате">
+                <div class="pm-icon-pow">x<sup>2</sup></div>
+                <span class="pm-btn-label">Квадрат</span>
+              </button>
+              <button type="button" class="pm-btn pm-btn-template" data-action="power" title="В степени n">
+                <div class="pm-icon-pow">x<sup><span class="pm-slot">⬚</span></sup></div>
+                <span class="pm-btn-label">Степень</span>
+              </button>
+              <button type="button" class="pm-btn pm-btn-template" data-action="subscript" title="Нижний индекс">
+                <div class="pm-icon-pow">x<sub><span class="pm-slot">⬚</span></sub></div>
+                <span class="pm-btn-label">Индекс</span>
+              </button>
+              <button type="button" class="pm-btn pm-btn-template" data-action="parens" title="Круглые скобки">
+                <div class="pm-icon-parens">(⬚)</div>
+                <span class="pm-btn-label">Скобки</span>
+              </button>
+              <button type="button" class="pm-btn pm-btn-template" data-action="abs" title="Модуль числа">
+                <div class="pm-icon-abs">|⬚|</div>
+                <span class="pm-btn-label">Модуль</span>
+              </button>
+              <button type="button" class="pm-btn pm-btn-template" data-action="integral" title="Определенный интеграл">
+                <div class="pm-icon-int">∫</div>
+                <span class="pm-btn-label">Интеграл</span>
+              </button>
+              <button type="button" class="pm-btn pm-btn-template" data-action="sum" title="Сумма ряда">
+                <div class="pm-icon-sum">∑</div>
+                <span class="pm-btn-label">Сумма</span>
+              </button>
+            </div>
+
+            <!-- Row 2: Functions & Greek Quick Bar -->
+            <div class="pm-functions-bar">
+              <div class="pm-fn-strip">
+                <button type="button" class="pm-btn pm-btn-fn" data-token="sin(">sin</button>
+                <button type="button" class="pm-btn pm-btn-fn" data-token="cos(">cos</button>
+                <button type="button" class="pm-btn pm-btn-fn" data-token="tan(">tg</button>
+                <button type="button" class="pm-btn pm-btn-fn" data-token="ctg(">ctg</button>
+                <button type="button" class="pm-btn pm-btn-fn" data-token="ln(">ln</button>
+                <button type="button" class="pm-btn pm-btn-fn" data-token="log(">log</button>
+                <button type="button" class="pm-btn pm-btn-fn" data-token="lim_{x \to 0}">lim</button>
+              </div>
+              <div class="pm-strip-sep"></div>
+              <div class="pm-fn-strip">
+                <button type="button" class="pm-btn pm-btn-greek" data-token="\pi">π</button>
+                <button type="button" class="pm-btn pm-btn-greek" data-token="\alpha">α</button>
+                <button type="button" class="pm-btn pm-btn-greek" data-token="\beta">β</button>
+                <button type="button" class="pm-btn pm-btn-greek" data-token="\Delta">Δ</button>
+                <button type="button" class="pm-btn pm-btn-greek" data-token="\lambda">λ</button>
+                <button type="button" class="pm-btn pm-btn-greek" data-token="\theta">θ</button>
+                <button type="button" class="pm-btn pm-btn-greek" data-token="\infty">∞</button>
+              </div>
+            </div>
+
+            <!-- Row 3: Variables, Numpad & Math Operators Grid -->
+            <div class="pm-main-grid">
+              <!-- Variables column -->
+              <div class="pm-grid-vars">
+                <button type="button" class="pm-btn pm-btn-var" data-token="x">x</button>
+                <button type="button" class="pm-btn pm-btn-var" data-token="y">y</button>
+                <button type="button" class="pm-btn pm-btn-var" data-token="z">z</button>
+                <button type="button" class="pm-btn pm-btn-var" data-token="t">t</button>
+                <button type="button" class="pm-btn pm-btn-var" data-token="a">a</button>
+                <button type="button" class="pm-btn pm-btn-var" data-token="b">b</button>
+                <button type="button" class="pm-btn pm-btn-var" data-token="c">c</button>
+                <button type="button" class="pm-btn pm-btn-var" data-token="r">r</button>
+              </div>
+
+              <!-- Classic Calculator Numpad -->
+              <div class="pm-grid-numpad">
+                <button type="button" class="pm-btn pm-btn-num" data-token="7">7</button>
+                <button type="button" class="pm-btn pm-btn-num" data-token="8">8</button>
+                <button type="button" class="pm-btn pm-btn-num" data-token="9">9</button>
+                <button type="button" class="pm-btn pm-btn-num" data-token="4">4</button>
+                <button type="button" class="pm-btn pm-btn-num" data-token="5">5</button>
+                <button type="button" class="pm-btn pm-btn-num" data-token="6">6</button>
+                <button type="button" class="pm-btn pm-btn-num" data-token="1">1</button>
+                <button type="button" class="pm-btn pm-btn-num" data-token="2">2</button>
+                <button type="button" class="pm-btn pm-btn-num" data-token="3">3</button>
+                <button type="button" class="pm-btn pm-btn-num" data-token="0">0</button>
+                <button type="button" class="pm-btn pm-btn-num" data-token=".">.</button>
+                <button type="button" class="pm-btn pm-btn-num" data-token=",">,</button>
+              </div>
+
+              <!-- Mathematical Operators -->
+              <div class="pm-grid-ops">
+                <button type="button" class="pm-btn pm-btn-op" data-token=" + ">+</button>
+                <button type="button" class="pm-btn pm-btn-op" data-token=" - ">−</button>
+                <button type="button" class="pm-btn pm-btn-op" data-token=" \cdot ">×</button>
+                <button type="button" class="pm-btn pm-btn-op" data-action="divide" title="Дробное деление">÷</button>
+                <button type="button" class="pm-btn pm-btn-op" data-token=" = ">=</button>
+                <button type="button" class="pm-btn pm-btn-op" data-token=" \pm ">±</button>
+                <button type="button" class="pm-btn pm-btn-op" data-token=" \neq ">≠</button>
+                <button type="button" class="pm-btn pm-btn-op" data-token=" ">Пробел</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. TAB: Textbook Presets (1 Click) -->
+        <div id="tab-panel-presets" class="formula-tab-panel hidden">
+          <div class="pm-presets-grid">
+            <div class="pm-preset-card" data-latex="x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}">
+              <div class="pm-preset-title">Квадратное уравнение</div>
+              <div class="pm-preset-formula">x = (-b ± √(b² - 4ac)) / 2a</div>
+            </div>
+            <div class="pm-preset-card" data-latex="c = \sqrt{a^2 + b^2}">
+              <div class="pm-preset-title">Теорема Пифагора</div>
+              <div class="pm-preset-formula">c = √(a² + b²)</div>
+            </div>
+            <div class="pm-preset-card" data-latex="D = b^2 - 4ac">
+              <div class="pm-preset-title">Дискриминант</div>
+              <div class="pm-preset-formula">D = b² - 4ac</div>
+            </div>
+            <div class="pm-preset-card" data-latex="I = \frac{U}{R}">
+              <div class="pm-preset-title">Закон Ома</div>
+              <div class="pm-preset-formula">I = U / R</div>
+            </div>
+            <div class="pm-preset-card" data-latex="F = G \frac{m_1 m_2}{r^2}">
+              <div class="pm-preset-title">Закон всемирного тяготения</div>
+              <div class="pm-preset-formula">F = G·(m₁·m₂)/r²</div>
+            </div>
+            <div class="pm-preset-card" data-latex="\sin^2 \alpha + \cos^2 \alpha = 1">
+              <div class="pm-preset-title">Основное тригонометрическое тождество</div>
+              <div class="pm-preset-formula">sin²α + cos²α = 1</div>
+            </div>
+            <div class="pm-preset-card" data-latex="\int_{-\infty}^{\infty} e^{-x^2} dx = \sqrt{\pi}">
+              <div class="pm-preset-title">Интеграл Пуассона (Гаусса)</div>
+              <div class="pm-preset-formula">∫ e^(-x²) dx = √π</div>
+            </div>
+            <div class="pm-preset-card" data-latex="\lim_{x \to 0} \frac{\sin x}{x} = 1">
+              <div class="pm-preset-title">Первый замечательный предел</div>
+              <div class="pm-preset-formula">lim (sin x)/x = 1</div>
+            </div>
+            <div class="pm-preset-card" data-latex="e^{i\pi} + 1 = 0">
+              <div class="pm-preset-title">Тождество Эйлера</div>
+              <div class="pm-preset-formula">e^(iπ) + 1 = 0</div>
+            </div>
+            <div class="pm-preset-card" data-latex="\left(\frac{u}{v}\right)' = \frac{u'v - uv'}{v^2}">
+              <div class="pm-preset-title">Производная частного</div>
+              <div class="pm-preset-formula">(u/v)' = (u'v - uv') / v²</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. TAB: Raw LaTeX Code Input -->
+        <div id="tab-panel-latex" class="formula-tab-panel hidden">
+          <div class="form-row">
+            <label style="font-size: 12px; font-weight: 600; color: var(--text-main);">Прямой ввод кода LaTeX:</label>
+            <textarea id="formula-latex-input" rows="4" placeholder="Введите или вставьте LaTeX, например: x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}" class="formula-textarea"></textarea>
+          </div>
+        </div>
+
+        <!-- Formula Placement & Wrap Settings -->
+        <div class="formula-settings-row">
+          <div class="form-group" style="flex: 1;">
+            <label style="font-size: 11px; color: var(--text-muted);">Размер (высота на листе):</label>
+            <select id="formula-height-select" class="formula-select">
+              <option value="8">8 мм (1.5 клетки в тетради)</option>
+              <option value="12" selected>12 мм (2.5 клетки, стандарт)</option>
+              <option value="16">16 мм (3 клетки)</option>
+              <option value="22">22 мм (Крупная формула)</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex: 1;">
+            <label style="font-size: 11px; color: var(--text-muted);">Толщина линий (жирность):</label>
+            <select id="formula-stroke-width-select" class="formula-select">
+              <option value="0.20">0.20 мм (Сверхтонкая)</option>
+              <option value="0.35" selected>0.35 мм (Тонкая — стандарт)</option>
+              <option value="0.50">0.50 мм (Средняя)</option>
+              <option value="0.70">0.70 мм (Полужирная)</option>
+              <option value="1.00">1.00 мм (Жирная)</option>
+            </select>
+          </div>
+          <div class="form-group checkbox-row" style="flex: 1; align-items: flex-end; padding-bottom: 6px;">
+            <input type="checkbox" id="formula-wrap-toggle" checked>
+            <label for="formula-wrap-toggle" style="margin-left: 6px; font-size: 12px;">Обтекание текстом</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-formula-footer">
+        <button id="btn-insert-formula-display" class="btn btn-secondary">Отдельной строкой</button>
+        <button id="btn-insert-formula-text" class="btn btn-secondary" title="Вставить формулу в текущую строку — она перемещается вместе с текстом">
+          ✍️ Вставить в строку
+        </button>
+        <button id="btn-insert-formula-block" class="btn btn-primary" title="Добавить перемещаемый блок формулы на лист">
+          📐 Разместить блоком на листе
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Mathematical Function Graphs (y = f(x)) -->
+  <div id="graph-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-graph-card">
+      <div class="modal-formula-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 24px;">📈</span>
+          <div>
+            <h2 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Построение графика функции</h2>
+            <span style="font-size: 11px; color: var(--text-muted);">Векторный график y = f(x) с координатными осями, делениями и стрелками</span>
+          </div>
+        </div>
+        <button id="btn-close-graph-modal" class="btn-icon" title="Закрыть">✕</button>
+      </div>
+
+      <div class="modal-formula-body">
+        <!-- Presets Row -->
+        <div class="form-row">
+          <label style="font-size: 12px; color: var(--text-muted); font-weight: 500;">Готовые математические графики:</label>
+          <select id="graph-preset-select" class="formula-select">
+            <option value="">-- Выберите функцию или введите своё выражение --</option>
+            <option value="sin" selected>Синусоида: y = sin(x)</option>
+            <option value="parabola">Парабола: y = x² - 2</option>
+            <option value="cubic">Кубическая парабола: y = x³ - 3x</option>
+            <option value="hyperbola">Гипербола: y = 1/x (с разрывом)</option>
+            <option value="gaussian">Гауссиана: y = exp(-x²)</option>
+            <option value="damped">Затухающие колебания: y = exp(-0.3x)·cos(3x)</option>
+            <option value="abs_poly">Модуль функции: y = |x² - 4|</option>
+            <option value="tan">Тангенсоида: y = tan(x)</option>
+            <option value="log">Натуральный логарифм: y = ln(x)</option>
+          </select>
+        </div>
+
+        <!-- Expression Input -->
+        <div class="form-row">
+          <label style="font-size: 12px; font-weight: 600; color: var(--text-main);">Математическая функция y = f(x):</label>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <span style="font-size: 16px; font-weight: 700; color: var(--accent-cyan); font-family: 'JetBrains Mono', monospace;">y =</span>
+            <input type="text" id="graph-expr-input" value="sin(x)" class="formula-textarea" style="height: 38px; font-size: 14px; font-weight: 600; font-family: 'JetBrains Mono', monospace;" placeholder="Например: sin(x), x^2 - 4, 1/x, exp(-x^2)">
+          </div>
+        </div>
+
+        <!-- Ranges & Dimensions Grid -->
+        <div class="form-grid-4" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px;">
+          <div class="form-group">
+            <label style="font-size: 11px;">X min:</label>
+            <input type="number" id="graph-xmin" value="-6.28" step="0.5" class="formula-select">
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px;">X max:</label>
+            <input type="number" id="graph-xmax" value="6.28" step="0.5" class="formula-select">
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px;">Ширина (мм):</label>
+            <input type="number" id="graph-w" value="65" min="20" max="250" step="5" class="formula-select">
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px;">Высота (мм):</label>
+            <input type="number" id="graph-h" value="45" min="20" max="200" step="5" class="formula-select">
+          </div>
+        </div>
+
+        <!-- Advanced Options Checkboxes -->
+        <div class="form-row checkbox-row" style="margin-top: 10px; display: flex; gap: 14px; flex-wrap: wrap;">
+          <label style="font-size: 12px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+            <input type="checkbox" id="graph-opt-axes" checked> Координатные оси X и Y
+          </label>
+          <label style="font-size: 12px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+            <input type="checkbox" id="graph-opt-ticks" checked> Деления (тики)
+          </label>
+          <label style="font-size: 12px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+            <input type="checkbox" id="graph-opt-arrows" checked> Стрелки осей
+          </label>
+          <label style="font-size: 12px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+            <input type="checkbox" id="graph-opt-labels" checked> Подписи (x, y, 0)
+          </label>
+          <label style="font-size: 12px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+            <input type="checkbox" id="graph-opt-wrap" checked> Обтекание текстом
+          </label>
+        </div>
+
+        <!-- Live Vector SVG Preview of Graph -->
+        <div class="formula-preview-container" style="margin-top: 12px;">
+          <div class="formula-preview-header">
+            <span>Предпросмотр графика (Векторный рендер плоттера):</span>
+            <span id="graph-preview-stats">Ширина: 65 мм • Высота: 45 мм</span>
+          </div>
+          <div class="formula-preview-box graph-preview-box" id="graph-preview-box" style="min-height: 190px; display: flex; align-items: center; justify-content: center; background: #ffffff;">
+            <!-- SVG injected here -->
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-formula-footer">
+        <button id="btn-cancel-graph-modal" class="btn btn-secondary">Отмена</button>
+        <button id="btn-insert-graph-block" class="btn btn-primary">
+          📈 Разместить график на листе
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Hand-drawn Formulas & Drawings (Скетч от руки) -->
+  <div id="sketch-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-sketch-card">
+      <div class="modal-formula-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 24px;">✏️</span>
+          <div>
+            <h2 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Рисование от руки (формулы, схемы, наброски)</h2>
+            <span style="font-size: 11px; color: var(--text-muted);">Нарисуйте любую формулу или поясняющий рисунок — перо плоттера повторит ваши штрихи с ювелирной точностью</span>
+          </div>
+        </div>
+        <button id="btn-back-to-formula" class="btn btn-sm" hidden>← К формулам</button><button id="btn-close-sketch-modal" class="btn-icon" title="Закрыть">✕</button>
+      </div>
+
+      <div class="sketch-modal-content">
+        <!-- Sketch Toolbar -->
+        <div class="sketch-toolbar">
+          <!-- Tool Selection -->
+          <div class="sketch-tool-group">
+            <button type="button" class="btn-sketch-tool active" id="btn-sketch-pen" data-tool="pen" title="Перо">✏️ Перо</button>
+            <button type="button" class="btn-sketch-tool" id="btn-sketch-eraser" data-tool="eraser" title="Ластик">🧹 Ластик</button>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <!-- Thickness -->
+          <div class="sketch-tool-group" title="Толщина линии пера">
+            <span style="font-size: 11px; color: var(--text-muted); margin-right: 2px;">Линия:</span>
+            <button type="button" class="btn-sketch-size" data-size="1.5" title="Тонкая (0.3 мм)">0.3 мм</button>
+            <button type="button" class="btn-sketch-size active" data-size="2.5" title="Обычная (0.5 мм)">0.5 мм</button>
+            <button type="button" class="btn-sketch-size" data-size="4.0" title="Жирная (0.8 мм)">0.8 мм</button>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <!-- Color palette for preview -->
+          <div class="sketch-tool-group" title="Цвет чернил для предпросмотра">
+            <button type="button" class="btn-sketch-color active" data-color="#1e3a8a" style="background:#1e3a8a;" title="Синяя тетрадная ручка"></button>
+            <button type="button" class="btn-sketch-color" data-color="#0f172a" style="background:#0f172a;" title="Черная гелевая ручка"></button>
+            <button type="button" class="btn-sketch-color" data-color="#dc2626" style="background:#dc2626;" title="Красная ручка"></button>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <!-- Background pattern -->
+          <div class="sketch-tool-group" title="Фоновая разметка для ровного письма">
+            <button type="button" class="btn-sketch-bg active" data-bg="grid" title="Тетрадь в клетку 5 мм">▦ Клетка</button>
+            <button type="button" class="btn-sketch-bg" data-bg="lines" title="Тетрадь в линейку 8 мм">≡ Линейка</button>
+            <button type="button" class="btn-sketch-bg" data-bg="blank" title="Белый чистый лист">⬜ Чистый</button>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <!-- Undo & Clear -->
+          <div class="sketch-tool-group">
+            <button type="button" id="btn-sketch-undo" class="btn-pm-ctrl" title="Отменить последний штрих (Ctrl+Z)">↶ Отмена</button>
+            <button type="button" id="btn-sketch-clear" class="btn-pm-ctrl btn-pm-ac" title="Очистить холст">AC Очистить</button>
+          </div>
+        </div>
+
+        <!-- Drawing Canvas Area -->
+        <div class="sketch-board-wrapper bg-grid" id="sketch-board-wrapper">
+          <canvas id="sketch-canvas" width="760" height="340" style="touch-action: none;"></canvas>
+        </div>
+
+        <!-- Footer / Settings Bar -->
+        <div class="sketch-footer-bar">
+          <div class="sketch-stats">
+            <span id="sketch-strokes-count">Штрихов: 0</span>
+            <span>•</span>
+            <span id="sketch-dims-label">На листе: 45.0 × 18.0 мм</span>
+            <span>•</span>
+            <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; cursor: pointer; color: var(--text-main);">
+              <input type="checkbox" id="sketch-smooth-toggle" checked>
+              <span>Сглаживать дрожание руки</span>
+            </label>
+          </div>
+
+          <div class="sketch-settings" style="display: flex; align-items: center; gap: 12px;">
+            <div class="form-group-inline" style="display: flex; align-items: center; gap: 6px;">
+              <label for="sketch-target-width" style="font-size: 11px; color: var(--text-muted);">Ширина на листе:</label>
+              <input type="number" id="sketch-target-width" value="45" min="10" max="250" step="1" style="width: 55px; padding: 2px 6px; font-size: 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px;">
+              <span style="font-size: 11px; color: var(--text-muted);">мм</span>
+            </div>
+
+            <div class="form-group-inline" style="display: flex; align-items: center; gap: 6px;">
+              <input type="checkbox" id="sketch-wrap-toggle" checked>
+              <label for="sketch-wrap-toggle" style="font-size: 12px; cursor: pointer; color: var(--text-main);">Обтекание текстом</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-formula-footer">
+        <button id="btn-cancel-sketch" class="btn btn-secondary">Отмена</button>
+        <button id="btn-insert-sketch-canvas" class="btn btn-primary">
+          ✏️ Разместить рисунок на листе
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Insert Code Snippet -->
+  <div id="modal-insert-code" class="modal-backdrop hidden">
+    <div class="modal-card modal-code-card">
+      <div class="modal-card-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 24px;">💻</span>
+          <div>
+            <h2 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Вставка программного кода</h2>
+            <span style="font-size: 11px; color: var(--text-muted);">Форматирование по стандартам PEP8/Clean Code, перенос строк и паузы плоттера на высыхание</span>
+          </div>
+        </div>
+        <button id="btn-close-code-modal" class="btn-icon" title="Закрыть">✕</button>
+      </div>
+
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+        <!-- Language selector & Quick Code Presets -->
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <label style="font-size: 12px; font-weight: 600;">Язык:</label>
+            <select id="code-language" style="padding: 4px 8px; font-size: 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px;">
+              <option value="python">Python</option>
+              <option value="cpp">C++ / C</option>
+              <option value="javascript">JavaScript / TypeScript</option>
+              <option value="java">Java / Kotlin</option>
+              <option value="csharp">C#</option>
+              <option value="pascal">Pascal / Delphi</option>
+              <option value="sql">SQL</option>
+              <option value="pseudocode">Псевдокод</option>
+            </select>
+          </div>
+
+          <!-- Presets -->
+          <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+            <button type="button" id="btn-code-tpl-python" class="code-template-btn" title="Вставить пример Python">🐍 Python</button>
+            <button type="button" id="btn-code-tpl-cpp" class="code-template-btn" title="Вставить пример C++">⚡ C++</button>
+            <button type="button" id="btn-code-tpl-js" class="code-template-btn" title="Вставить пример JavaScript">🌐 JS</button>
+            <button type="button" id="btn-code-tpl-pascal" class="code-template-btn" title="Вставить пример Pascal">📐 Pascal</button>
+            <button type="button" id="btn-code-tpl-sql" class="code-template-btn" title="Вставить пример SQL">🗄️ SQL</button>
+          </div>
+        </div>
+
+        <!-- Rules, Formatting & Pauses Action Bar -->
+        <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="btn-code-autoformat" class="code-format-btn" title="Расставить правильные отступы (4 пробела), разбить выражения на новые строки и почистить пробелы">
+              ✨ Автоформатирование (PEP8 / Отступы)
+            </button>
+            <button type="button" id="btn-code-insert-pause" class="code-pause-btn" title="Вставить функцию задержки (time.sleep, sleep_for, delay) по правилам языка">
+              ⏸️ Вставить паузу (sleep / delay)
+            </button>
+          </div>
+
+          <!-- Plotter Dry Delay -->
+          <div style="display: flex; align-items: center; gap: 6px; font-size: 11px;">
+            <label for="code-plotter-delay" style="color: var(--text-muted); font-weight: 600;" title="Задержка между строками кода (G4 P...), чтобы чернила успевали подсохнуть">⏱️ Задержка пера плоттера:</label>
+            <select id="code-plotter-delay" style="padding: 3px 6px; font-size: 11px; background: #ffffff; border: 1px solid var(--border-color); border-radius: 4px;">
+              <option value="0">Без пауз</option>
+              <option value="300" selected>0.3 сек (G04 P300)</option>
+              <option value="600">0.6 сек (для гелевых ручек)</option>
+              <option value="1200">1.2 сек (для чернил/перьевых)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Code Input Area with Options -->
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+            <label style="font-size: 12px; font-weight: 600;">Исходный код:</label>
+            <div style="display: flex; gap: 14px; font-size: 11.5px;">
+              <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"><input type="checkbox" id="code-show-line-numbers" checked> Номера строк</label>
+              <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"><input type="checkbox" id="code-show-frame" checked> Тетрадная рамка</label>
+              <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"><input type="checkbox" id="code-auto-newlines" checked> Разносить «;» с новой строки</label>
+            </div>
+          </div>
+          <textarea id="code-input-area" rows="11" spellcheck="false" placeholder="def bubble_sort(arr):&#10;    n = len(arr)&#10;    for i in range(n):&#10;        for j in range(0, n - i - 1):&#10;            if arr[j] > arr[j + 1]:&#10;                arr[j], arr[j + 1] = arr[j + 1], arr[j]&#10;    return arr" style="font-family: 'Consolas', 'Courier New', monospace; font-size: 12.5px; line-height: 1.45; tab-size: 4; width: 100%; box-sizing: border-box; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 12px; resize: vertical;"></textarea>
+        </div>
+
+        <!-- Insertion Layout Settings -->
+        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--bg-hover, #f8fafc); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
+          <div class="form-group" style="flex: 1.5; min-width: 180px;">
+            <label style="font-size: 11px; font-weight: 600;">Формат размещения:</label>
+            <select id="code-insert-mode" style="width: 100%; padding: 4px 6px; font-size: 11.5px; background: #ffffff; border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px;">
+              <option value="block">В рамке (отдельный блок с рамкой на листе)</option>
+              <option value="inline_text">Прямо в текст конспекта (с точными отступами)</option>
+            </select>
+          </div>
+          <div class="form-group" style="width: 100px;">
+            <label style="font-size: 11px; font-weight: 600;">Шрифт (мм):</label>
+            <input type="number" id="code-font-size" value="5.5" min="3.5" max="12" step="0.5" style="width: 100%; padding: 4px 6px; font-size: 11.5px; background: #ffffff; border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px;">
+          </div>
+          <div class="form-group" style="width: 110px;">
+            <label style="font-size: 11px; font-weight: 600;">Интервал (мм):</label>
+            <input type="number" id="code-line-spacing" value="7.5" min="5" max="18" step="0.5" style="width: 100%; padding: 4px 6px; font-size: 11.5px; background: #ffffff; border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px;">
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-card-footer">
+        <button id="btn-cancel-code" class="btn btn-secondary">Отмена</button>
+        <button id="btn-insert-code-confirm" class="btn btn-primary">💻 Вставить код в конспект</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Insert Table -->
+  <div id="modal-insert-table" class="modal-backdrop hidden">
+    <div class="modal-card modal-table-card">
+      <div class="modal-card-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 24px;">📊</span>
+          <div>
+            <h2 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Конструктор тетрадной таблицы</h2>
+            <span style="font-size: 11px; color: var(--text-muted);">Идеальная сетка плоттером по клеточкам 5 мм и рукописный текст в ячейках</span>
+          </div>
+        </div>
+        <button id="btn-close-table-modal" class="btn-icon" title="Закрыть">✕</button>
+      </div>
+
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+        <!-- Dimensions and Presets -->
+        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+          <div class="form-group" style="width: 85px;">
+            <label style="font-size: 11px; font-weight: 600;">Столбцов:</label>
+            <input type="number" id="table-cols-input" value="3" min="1" max="8" step="1" style="width: 100%; padding: 4px 6px; font-size: 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px;">
+          </div>
+          <div class="form-group" style="width: 85px;">
+            <label style="font-size: 11px; font-weight: 600;">Строк:</label>
+            <input type="number" id="table-rows-input" value="4" min="1" max="15" step="1" style="width: 100%; padding: 4px 6px; font-size: 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px;">
+          </div>
+          <div class="form-group" style="width: 130px;">
+            <label style="font-size: 11px; font-weight: 600;">Высота строки:</label>
+            <select id="table-row-h-select" style="width: 100%; padding: 4px 6px; font-size: 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px;">
+              <option value="10" selected>10 мм (2 клетки)</option>
+              <option value="15">15 мм (3 клетки)</option>
+              <option value="20">20 мм (4 клетки)</option>
+              <option value="5">5 мм (1 клетка)</option>
+            </select>
+          </div>
+          <div class="form-group" style="width: 120px;">
+            <label style="font-size: 11px; font-weight: 600;">Шрифт (мм):</label>
+            <input type="number" id="table-font-size-input" value="5.5" min="3" max="10" step="0.5" style="width: 100%; padding: 4px 6px; font-size: 12px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px;">
+          </div>
+          <div style="flex: 1; display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap;">
+            <button type="button" id="btn-table-preset-physics" class="btn btn-sm btn-tool" title="Заполнить шаблон: Физика (№, Параметр, Ед., Значение)">🔬 Физика/Опыт</button>
+            <button type="button" id="btn-table-preset-compare" class="btn btn-sm btn-tool" title="Заполнить шаблон: Сравнение">⚖️ Сравнение</button>
+          </div>
+        </div>
+
+        <!-- Interactive Table Grid Editor -->
+        <div style="font-size: 11px; color: var(--text-muted);">
+          Редактируйте текст ячеек прямо в таблице. Ширина столбцов в миллиметрах (кратна клеткам 5 мм):
+        </div>
+        <div id="table-builder-grid-container" style="max-height: 280px; overflow: auto; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-panel); padding: 8px;">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div style="display: flex; gap: 15px; align-items: center; font-size: 11px; flex-wrap: wrap;">
+          <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+            <input type="checkbox" id="table-snap-cells" checked>
+            <span>Привязка к сетке тетради (кратно 5 мм)</span>
+          </label>
+          <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+            <input type="checkbox" id="table-bold-header" checked>
+            <span>Двойная линия под шапкой</span>
+          </label>
+          <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+            <input type="checkbox" id="table-wrap-text" checked>
+            <span>Обтекание текстом на листе</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-card-footer">
+        <button id="btn-cancel-table" class="btn btn-secondary">Отмена</button>
+        <button id="btn-insert-table-confirm" class="btn btn-primary">📊 Разместить таблицу на листе</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <link rel="stylesheet" href="/static/css/desktop-polish.css">
+  <script src="/static/js/canvas_editor.js?v=1.8.76.111"></script>
+  <script src="/static/js/math_symbols.js"></script>
+  <script src="/static/js/font_builder.js?v=5.8"></script>
+  <script src="/static/js/controller.js?v=1.8.76.111"></script>
+  <script src="/static/js/visualizer.js?v=1.8.76.111"></script>
+  <script src="/static/js/main.js?v=1.8.76.111"></script>
+  <script src="/static/js/appearance.js?v=1.8.49"></script>
+  <script src="/static/js/paper_bounds.js?v=1.6"></script>
+  <script src="/static/js/handwriting_tools.js?v=1.6"></script>
+  <!-- FONT MANAGER & ALPHABET SPECIMEN MODAL -->
+  <div id="font-manager-modal" class="font-manager-modal" role="dialog" aria-modal="true" aria-labelledby="font-manager-title">
+    <div class="font-manager-dialog">
+      <!-- Header -->
+      <div class="font-manager-header">
+        <div class="font-manager-header-info">
+          <div class="font-manager-header-icon">📚</div>
+          <div>
+            <h2 id="font-manager-title" class="font-manager-title">Управление шрифтами & Полный алфавит</h2>
+            <div class="font-manager-subtitle">Просмотр всех доступных шрифтов, алфавита букв и вариантов написания</div>
+          </div>
+        </div>
+        <button type="button" class="btn-font-manager-close" id="btn-close-font-manager" aria-label="Закрыть">✕</button>
+      </div>
+
+      <!-- Body -->
+      <div class="font-manager-body">
+        <!-- Sidebar: List of Fonts -->
+        <aside class="font-manager-sidebar">
+          <div class="font-manager-sidebar-header">
+            <span style="font-weight: 600; font-size: 12px; color: var(--text-muted);">Шрифты в коллекции:</span>
+            <span id="font-manager-count-badge" class="font-count-badge">0</span>
+          </div>
+
+          <!-- Mobile font select dropdown -->
+          <div class="font-manager-mobile-select-wrap">
+            <select id="font-manager-mobile-select" class="font-manager-mobile-select"></select>
+          </div>
+
+          <!-- Desktop font cards list -->
+          <div class="font-manager-list" id="font-manager-list"></div>
+
+          <div class="font-manager-sidebar-actions">
+            <button type="button" id="btn-font-manager-import" class="btn btn-sm btn-secondary" style="width: 100%; justify-content: center; gap: 6px;">
+              <span>📂</span> Загрузить файл шрифта
+            </button>
+            <input type="file" id="file-font-manager-import" accept=".plotfont,.pfont,.json" style="display:none">
+          </div>
+        </aside>
+
+        <!-- Main Content: Selected Font Specimen & Alphabet -->
+        <main class="font-manager-content">
+          <!-- Font Header Banner -->
+          <div class="font-specimen-banner">
+            <div class="font-specimen-meta">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <h3 id="specimen-font-name" style="margin: 0; font-size: 17px; font-weight: 700; color: var(--text-main);">Шрифт</h3>
+                <span id="specimen-font-badge" class="font-style-tag">Рукописный</span>
+                <span id="specimen-variant-badge" class="font-variant-tag" style="display:none;">🔀 Есть варианты</span>
+              </div>
+              <div id="specimen-font-details" style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">
+                Символов: <span id="specimen-glyph-count">0</span> | Высота: <span id="specimen-cap-height">20</span> мм | Автор: <span id="specimen-author">KX-02</span>
+              </div>
+            </div>
+
+            <div class="font-specimen-actions">
+              <button type="button" id="btn-specimen-use-document" class="btn btn-sm btn-primary" title="Выбрать этот шрифт для письма в блокноте">
+                ✅ Выбрать для письма
+              </button>
+              <button type="button" id="btn-specimen-use-builder" class="btn btn-sm btn-secondary" title="Открыть этот шрифт в Конструкторе для рисования и правок">
+                ✏️ Редактировать
+              </button>
+              <button type="button" id="btn-specimen-export-plotfont" class="btn btn-sm btn-secondary" title="Скачать файл шрифта для плоттера">
+                💾 .plotfont
+              </button>
+              <button type="button" id="btn-specimen-export-json" class="btn btn-sm btn-secondary" title="Скачать в формате JSON">
+                .json
+              </button>
+            </div>
+          </div>
+
+          <!-- Category Navigation Tabs & Search -->
+          <div class="specimen-controls-bar">
+            <div class="specimen-cat-tabs">
+              <button class="specimen-cat-btn active" data-sec="all">Все символы</button>
+              <button class="specimen-cat-btn" data-sec="ru">А-Я Русский</button>
+              <button class="specimen-cat-btn" data-sec="en">A-Z Английский</button>
+              <button class="specimen-cat-btn" data-sec="digits_punct">0-9 и Знаки</button>
+              <button class="specimen-cat-btn" data-sec="math">📐 Математика</button>
+              <button class="specimen-cat-btn" data-sec="variants" title="Показать только буквы, у которых есть варианты написания">🔀 Только с вариантами</button>
+            </div>
+            <div class="specimen-search-box">
+              <input type="search" id="specimen-search-input" aria-label="Найти символ" placeholder="Найти символ…">
+            </div>
+          </div>
+
+          <!-- Specimen Alphabet Grid -->
+          <div class="specimen-alphabet-scroll" id="specimen-alphabet-container"></div>
+
+          <!-- Live sentence test strip -->
+          <div class="specimen-test-strip">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+              <label for="specimen-test-text" style="font-size: 11px; font-weight: 600; color: var(--text-main);">Фраза для проверки</label>
+              <input type="text" id="specimen-test-text" value="Съешь же ещё этих мягких французских булок, да выпей чаю" style="flex: 1; min-width: 220px; font-size: 11px; padding: 3px 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-input);">
+            </div>
+            <canvas id="specimen-test-canvas" width="800" height="70" style="width: 100%; height: 70px; background: #ffffff; border: 1px solid var(--border-color); border-radius: 6px;"></canvas>
+          </div>
+        </main>
+      </div>
+    </div>
+
+</div>
+<script src="/static/js/font_gallery.js?v=1.8.76.110"></script><script src="/static/js/font_library_ui.js"></script><script src="/static/js/creator_layout.js"></script><script src="/static/js/creator_files.js"></script><script src="/static/js/page_margins.js?v=1.8.76.93"></script><script src="/static/js/glyph_height.js"></script><script src="/static/js/glyph_move.js"></script><script src="/static/js/font_save_choices.js"></script><script src="/static/js/glyph_size_control.js"></script><script src="/static/js/font_fill.js"></script><script src="/static/js/paragraph_editor.js"></script><script src="/static/js/font_toolbar.js"></script><script src="/static/js/problem_template.js"></script><script src="/static/js/custom_symbols.js?v=1.8.76.110"></script><script src="/static/js/line_compaction.js?v=1.8.76.104"></script><script src="/static/js/text_formula_editor.js"></script><script src="/static/js/editor_settings.js?v=1.8.76.106"></script><script src="/static/js/sidebar_categories.js"></script><script src="/static/js/editor_ribbon.js?v=1.8.76.104"></script><script src="/static/js/text_editor_bridge.js?v=1.8.76.101"></script><script src="/static/js/regular_document_view.js?v=1.8.76.97"></script>
+<script src="/static/js/document_text_mode.js?v=1.8.76.97"></script><script src="/static/js/document_tools.js?v=1.8.76.95"></script><script src="/static/js/missing_glyphs.js?v=1.8.76.110"></script>
+<script src="/static/js/image_tools.js?v=1.8.76.103"></script>
+<script src="/static/js/builder_extensions.js"></script><script src="/static/js/builder_share.js?v=1.8.61"></script><script src="/static/js/studio_design.js"></script>
+<script src="/static/js/ink_ride.js?v=1.8.76.96"></script>
+<script src="/static/js/studio_workspace.js?v=1.8.44"></script>
+<script src="/static/js/command_ribbon.js?v=1.8.76.104"></script>
+<script src="/static/js/compact_review.js?v=1.8.76.93"></script>
+<script src="/static/js/split_writer.js?v=1.8.76.101"></script>
+<script src="/static/js/atelier.js?v=1.8.49"></script>
+<script src="/static/js/creator_sidebar.js?v=1.8.55"></script>
+<script src="/static/js/grid_settings.js?v=1.8.76.93"></script>
+<script src="/static/js/write_on_lines.js?v=1.8.76.93"></script>
+<script src="/static/js/print_safety.js?v=1.8.59"></script><script src="/static/js/start_point.js?v=1.8.76.94"></script><script src="/static/js/builder_autosave.js?v=1.8.61"></script><script src="/static/js/workspace_organization.js?v=1.8.76.93"></script><script src="/static/js/handwriting_controls.js?v=1.8.67"></script><script src="/static/js/paper_profiles.js"></script><script src="/static/js/handwriting_check.js"></script><script src="/static/js/paper_sample.js"></script><script src="/static/js/font_fit.js"></script><script src="/static/js/sheet_tools.js"></script><script src="/static/js/paper_skew.js"></script><script src="/static/js/work_templates.js?v=1.8.76.93"></script><script src="/static/js/prepared_jobs.js?v=1.8.76.110"></script><script src="/static/js/ai_assistant.js"></script></body>
+</html>
+
+
+
+
+
+

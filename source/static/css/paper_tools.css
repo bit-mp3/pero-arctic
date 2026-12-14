@@ -1,0 +1,17 @@
+/* Shared task dialogs follow the app's active interface, not a separate skin. */
+dialog.paper-tools-dialog{width:min(720px,calc(100vw - 24px));background:var(--bg-panel,#fff)!important;color:var(--text-main)!important;border:1px solid var(--border-color)!important;border-radius:10px!important;font:inherit;overscroll-behavior:contain}
+dialog.paper-tools-dialog>header,dialog.paper-tools-dialog>footer{background:transparent;color:inherit;padding:18px 24px;border:0}
+dialog.paper-tools-dialog>header strong{font-size:20px;line-height:1.3}dialog.paper-tools-dialog>header button{color:inherit;background:transparent;border:0;min-width:44px;min-height:44px;border-radius:50%;font-size:20px}
+dialog.paper-tools-dialog .tools-body{padding:4px 24px 20px;color:inherit}dialog.paper-tools-dialog p{line-height:1.6;font-size:13px}
+dialog.paper-tools-dialog :is(input,select){background:var(--bg-input,#fff);color:inherit;border:1px solid var(--border-color);border-radius:5px;padding:9px 12px;min-height:44px;max-width:100%;box-sizing:border-box;font:inherit}
+dialog.paper-tools-dialog button{min-height:40px}dialog.paper-tools-dialog>footer button{min-height:44px;padding:8px 16px}
+dialog.paper-tools-dialog :focus-visible{outline:2px solid var(--accent-blue);outline-offset:3px}
+.paper-field{display:flex;flex-direction:column;gap:6px;font-size:13px;margin:8px 0 16px}.paper-sample-preview{display:flex;justify-content:center;background:var(--bg-secondary,#eef1f5);padding:12px;border-radius:12px;min-height:60px}.paper-sample-preview svg{width:auto;max-width:100%;height:330px}.paper-sample-note{padding:12px;border-radius:10px;background:var(--bg-secondary,#eef1f5)}
+html[data-interface="material"] dialog.paper-tools-dialog{background:var(--md-sys-color-surface-container-high)!important;color:var(--md-sys-color-on-surface)!important;border:0!important;border-radius:28px!important}
+html[data-interface="material"] dialog.paper-tools-dialog :is(input,select){background:var(--md-sys-color-surface-container-lowest);color:var(--md-sys-color-on-surface);border-color:var(--md-sys-color-outline);border-radius:12px}
+html[data-interface="material"] .paper-sample-note{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);border-radius:16px}
+@media(max-width:600px){dialog.paper-tools-dialog>header,dialog.paper-tools-dialog>footer{padding:12px 16px}dialog.paper-tools-dialog .tools-body{padding:4px 16px 14px}.paper-sample-preview svg{height:260px}dialog.paper-tools-dialog :is(table,select){max-width:100%}}
+dialog.paper-tools-dialog .tools-body>label{display:flex;flex-direction:column;gap:6px;margin:10px 0 16px;font-size:13px}dialog.paper-tools-dialog .tools-body>label>input,dialog.paper-tools-dialog .tools-body>label>select{width:100%}.paper-profile-actions{display:flex;flex-wrap:wrap;gap:8px}.paper-profile-actions button{flex:1 1 180px;text-wrap:balance}
+
+dialog.paper-tools-dialog>footer{background:var(--bg-panel,#fff)}html[data-interface="material"] dialog.paper-tools-dialog>footer{background:var(--md-sys-color-surface-container-high)}
+dialog.paper-tools-dialog>header{flex-wrap:nowrap;align-items:flex-start}dialog.paper-tools-dialog>header strong{flex:1;min-width:0}dialog.paper-tools-dialog>header button{flex:0 0 44px;padding:0}

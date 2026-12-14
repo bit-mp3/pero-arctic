@@ -1,0 +1,88 @@
+/* Adaptive desktop layout: controls wrap as groups without overlapping. */
+#top-bar { height:auto; min-height:42px; flex-wrap:wrap; padding:5px 10px; background:var(--accent-blue); border-color:var(--accent-blue); }
+#top-bar > * { min-width:0; flex-shrink:0; }
+#main-nav { flex-wrap:wrap; }
+.nav-tab { white-space:nowrap; }
+.nav-tab.active { color:var(--accent-blue); }
+#connection-widget { margin-left:auto; flex-wrap:wrap; max-width:100%; }
+#port-select { max-width:190px; }
+#machine-state-badge { flex:0 0 auto; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#top-bar #connection-widget select { min-width:90px; flex:1 1 auto; }
+@media (max-width:540px) {
+  #top-bar #connection-widget { flex-wrap:wrap !important; }
+  #top-bar #connection-widget select { max-width:calc(100% - 44px); flex-basis:calc(100% - 44px); }
+}
+.editor-area { min-width:0; }
+.editor-toolbar { height:auto; min-height:38px; display:grid; grid-template-columns:minmax(0,1fr) auto; padding:6px 8px; gap:6px; }
+.toolbar-left { grid-column:1 / -1; flex-wrap:wrap; overflow:visible; min-width:0; }
+.toolbar-left > * { flex-shrink:0; }
+.toolbar-left button { white-space:nowrap; }
+.toolbar-center { min-width:0; overflow:hidden; }
+.toolbar-center span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.toolbar-right { justify-content:flex-end; flex-wrap:wrap; }
+.toolbar-left .toolbar-divider { margin:0 3px; }
+.sheet-carousel-bar { flex-wrap:wrap; gap:6px; height:auto; min-height:40px; }
+.carousel-nav-group { min-width:0; max-width:100%; }
+.sidebar { max-width:min(500px,40vw); }
+#appearance-menu { position:relative; color:white; font-size:12px; }
+#appearance-menu summary { cursor:pointer; list-style:none; padding:6px 9px; border:1px solid #ffffff70; border-radius:6px; white-space:nowrap; }
+.appearance-panel { position:absolute; top:calc(100% + 8px); right:0; width:258px; display:flex; flex-direction:column; gap:12px; padding:16px; background:white; color:#172033; border:1px solid #d9e1ec; border-radius:12px; box-shadow:0 12px 30px #10213826; z-index:300; }
+.appearance-panel label { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.appearance-panel input[type=color] { width:42px; height:28px; padding:2px; border:1px solid #cbd5e1; border-radius:6px; background:white; cursor:pointer; }
+.appearance-panel small, #appearance-status { color:#526278; line-height:1.4; font-size:11px; }
+.appearance-swatches { display:flex; gap:12px; }
+.appearance-swatches button { width:34px; height:34px; border-radius:50%; background:var(--swatch); border:3px solid white; box-shadow:0 0 0 1px #d4dce7; cursor:pointer; }
+.appearance-swatches button[aria-pressed=true] { box-shadow:0 0 0 2px var(--swatch); }
+@media(max-width:1250px) {
+  #main-nav { order:4; flex-basis:100%; }
+  #main-nav .nav-tab { flex:1; justify-content:center; }
+  .quick-pen-header { flex-wrap:wrap; }
+  .toolbar-left { gap:5px; }
+  .logo-badge { display:none; }
+}
+@media(max-width:1050px) {
+  .sidebar { width:245px; min-width:220px; }
+  #connection-widget { flex-basis:100%; justify-content:flex-end; }
+  #appearance-menu { margin-left:auto; }
+  .glyph-drawing-container { min-width:0; overflow:auto; justify-content:flex-start; }
+}
+
+/* Dialogs keep all controls reachable on a short desktop window. */
+#formula-modal .modal-card, #graph-modal .modal-card, #sketch-modal .modal-card {max-height:calc(100dvh - 32px);overflow-y:auto;min-height:0;}
+#formula-modal .modal-formula-body {flex-shrink:0;min-height:0;overflow:visible;}
+#formula-modal .formula-settings-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px;flex-shrink:0;}
+#formula-modal .formula-settings-row .form-group {min-width:0;}
+#formula-modal .formula-settings-row label {display:block;height:auto;white-space:normal;line-height:1.5;}
+#formula-modal .formula-select {height:auto;min-height:40px;line-height:1.4;}
+#formula-modal .modal-formula-header,#formula-modal .modal-formula-footer {flex-shrink:0;}
+#formula-modal .modal-formula-footer {flex-wrap:wrap;}
+#formula-modal .formula-tab-switcher {flex-wrap:wrap;flex-shrink:0;}
+#formula-modal .formula-tab-switcher .tab-btn {min-height:34px;}
+#selected-object-settings[hidden] {display:none;}
+
+/* Keep the paper profile next to the grid settings without forcing another row. */
+.workspace-redesign.command-ribbon #editor-ribbon .command-layout .grid-guide-controls {
+  display:grid;
+  grid-template-columns:max-content;
+  gap:4px;
+}
+.workspace-redesign.command-ribbon #editor-ribbon .command-layout .grid-guide-controls > button {
+  width:100%;
+  margin:0;
+}
+@media (min-width:1201px) and (max-width:1510px) {
+  .workspace-redesign.command-ribbon #editor-ribbon .command-layout .command-section {
+    padding-inline:5px;
+  }
+}
+@media (max-width:1200px) {
+  .workspace-redesign.command-ribbon #editor-ribbon .command-layout {
+    padding-block:6px 8px;
+    row-gap:6px;
+  }
+}
+@media (min-width:560px) and (max-width:800px) {
+  .workspace-redesign.command-ribbon #editor-ribbon .command-layout {
+    max-height:min(55dvh, 390px);
+  }
+}

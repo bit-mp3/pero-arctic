@@ -1,0 +1,28 @@
+(()=>{
+ function init(){
+ const b=window.fontBuilder;if(!b)return;
+ const bar=document.createElement('div');bar.style='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';bar.innerHTML=`<label><input type="checkbox" id="join-enabled"> Связи этой буквы</label><button class="btn" id="join-auto">Авто для этой буквы</button><button class="btn" id="glyph-eraser" aria-pressed="false">Ластик</button><button class="btn" data-mode="draw">✍ Рисовать</button><button class="btn" data-mode="join_in">🟢 Вход</button><button class="btn" data-mode="join_out">🔴 Выход</button><button class="btn" id="join-clear">Убрать точки</button><span id="join-hint">Выберите вход/выход, поставьте точку; потяните для направления дуги. Затем сохраните почерк.</span>`;
+ b.canvas.parentElement.insertBefore(bar,b.canvas);let mode='draw',drag=false;
+ for(const button of bar.querySelectorAll('[data-mode]'))button.onclick=()=>{mode=button.dataset.mode;eraser=false;eraserButton.setAttribute('aria-pressed','false');eraserButton.classList.remove('active');bar.querySelectorAll('[data-mode]').forEach(v=>v.classList.toggle('active',v===button));};
+ const original=b.renderGlyphBoard.bind(b);b.renderGlyphBoard=()=>{original();const enabled=!!b.connectionsOn(b.getCurrentGlyph());document.querySelector('#join-enabled').checked=enabled;const glyph=b.getCurrentGlyph();if(glyph.connections_disabled)return;const ctx=b.ctx,start=b.getStartX(glyph.width||12);for(const key of ['join_in','join_out']){const anchor=glyph[key];if(!anchor)continue;const p=b.fontToScreen(anchor.point,start),h=b.fontToScreen(anchor.handle||anchor.point,start);ctx.strokeStyle=ctx.fillStyle=key==='join_in'?'#22c55e':'#ef4444';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(h.x,h.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();ctx.strokeRect(h.x-3,h.y-3,6,6);}};
+ const point=e=>{const r=b.canvas.getBoundingClientRect();return b.screenToFont((e.clientX-r.left)*b.canvas.width/r.width,(e.clientY-r.top)*b.canvas.height/r.height,b.getStartX(b.getCurrentGlyph().width||12));};
+ b.canvas.addEventListener('pointerdown',e=>{if(mode==='draw')return;e.preventDefault();e.stopImmediatePropagation();const p=point(e);b.saveUndo();b.beginGlyphEdit();b.getCurrentGlyph().connections_disabled=false;b.getCurrentGlyph().connections_enabled=true;delete b.getCurrentGlyph()[mode==='join_in'?'in_point':'out_point'];b.getCurrentGlyph()[mode]={point:p,handle:[p[0]+(mode==='join_in'?-2:2),p[1]]};drag=true;b.isDirty=true;b.canvas.setPointerCapture(e.pointerId);b.renderGlyphBoard();b.renderTestPreview();},true);
+ b.canvas.addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();e.stopImmediatePropagation();b.beginGlyphEdit();b.getCurrentGlyph()[mode].handle=point(e);b.renderGlyphBoard();b.renderTestPreview();},true);
+ for(const evt of ['pointerup','pointercancel'])b.canvas.addEventListener(evt,e=>{if(!drag)return;e.stopImmediatePropagation();drag=false;b.canvas.releasePointerCapture(e.pointerId);},true);
+ for(const side of ['in','out']) {
+ const btn=document.createElement('button');btn.type='button';btn.className='btn';btn.id='join-clear-'+side;btn.textContent=side==='in'?'× Вход':'× Выход';bar.append(btn);
+ btn.onclick=()=>{const g=b.getCurrentGlyph();b.saveUndo();b.beginGlyphEdit();delete g[side+'_point'];delete g['join_'+side];g.connections_disabled=!(g.in_point||g.out_point||g.join_in||g.join_out);if(g.connections_disabled)g.connections_enabled=false;mode='draw';b.isDirty=true;b.renderGlyphBoard();b.renderTestPreview();};
+}
+ document.querySelector('#join-clear').onclick=()=>{mode='draw';b.saveUndo();b.beginGlyphEdit();b.getCurrentGlyph().connections_disabled=true;delete b.getCurrentGlyph().in_point;delete b.getCurrentGlyph().out_point;delete b.getCurrentGlyph().join_in;delete b.getCurrentGlyph().join_out;b.isDirty=true;b.renderGlyphBoard();b.renderTestPreview();};
+ document.querySelector('#join-enabled').onchange=e=>{b.saveUndo();b.beginGlyphEdit();b.getCurrentGlyph().connections_enabled=e.target.checked;if(e.target.checked)b.getCurrentGlyph().connections_disabled=false;b.isDirty=true;mode='draw';b.renderGlyphBoard();b.renderTestPreview();};
+ document.querySelector('#join-auto').onclick=()=>{b.saveUndo();b.beginGlyphEdit();const g=b.getCurrentGlyph(),st=(g.strokes||[]).filter(s=>s.length);g.connections_disabled=false;delete g.in_point;delete g.out_point;if(st.length){g.connections_enabled=true;const a=st[0][0],z=st[st.length-1].slice(-1)[0];g.join_in={point:[...a],handle:[a[0]-2,a[1]]};g.join_out={point:[...z],handle:[z[0]+2,z[1]]};}b.isDirty=true;b.renderGlyphBoard();b.renderTestPreview();};
+ let eraser=false,erasing=false;
+ const eraserButton=document.querySelector('#glyph-eraser');
+ eraserButton.onclick=()=>{eraser=!eraser;mode='draw';bar.querySelectorAll('[data-mode]').forEach(v=>v.classList.remove('active'));eraserButton.setAttribute('aria-pressed',String(eraser));eraserButton.classList.toggle('active',eraser);b.canvas.style.cursor=eraser?'crosshair':'';};
+ b.canvas.addEventListener('pointerdown',e=>{if(!eraser)return;e.preventDefault();e.stopImmediatePropagation();b.saveUndo();erasing=true;b.canvas.setPointerCapture(e.pointerId);b.eraseAt(point(e));},true);
+ b.canvas.addEventListener('pointermove',e=>{if(!erasing)return;e.preventDefault();e.stopImmediatePropagation();b.eraseAt(point(e));},true);
+ for(const event of ['pointerup','pointercancel'])b.canvas.addEventListener(event,e=>{if(!erasing)return;e.preventDefault();e.stopImmediatePropagation();erasing=false;try{b.canvas.releasePointerCapture(e.pointerId)}catch(_){}},true);
+ b.renderGlyphBoard();
+ }
+ if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',init);else init();
+})();

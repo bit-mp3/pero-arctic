@@ -1,0 +1,17 @@
+name: Предложение
+description: Рассказать, какой задачи пока не удаётся решить
+title: "[Идея] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Что вы хотите сделать
+      description: Опишите задачу без личных документов и ключей.
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Какой результат был бы удобным
+    validations:
+      required: true

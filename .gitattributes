@@ -1,0 +1,12 @@
+* text=auto
+*.py text eol=lf
+*.js text eol=lf
+*.md text eol=lf
+*.ps1 text eol=crlf
+*.rs text eol=lf
+*.webp binary
+*.png binary
+*.ico binary
+*.ttf binary
+source/static/vendor/** linguist-vendored
+source/static/handwriting_studio.html linguist-generated

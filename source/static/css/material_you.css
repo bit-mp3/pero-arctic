@@ -1,0 +1,115 @@
+/* Material You: HCT-derived M3 colour roles, tonal surfaces and rounded controls.
+   Compact desktop density; document/canvas geometry and workshop placement stay fixed. */
+:root{--md-sys-color-primary:#6750a4;--md-sys-color-on-primary:#fff;--md-sys-color-primary-container:#eaddff;--md-sys-color-on-primary-container:#21005d;--md-sys-color-secondary:#625b71;--md-sys-color-on-secondary:#fff;--md-sys-color-secondary-container:#e8def8;--md-sys-color-on-secondary-container:#1d192b;--md-sys-color-tertiary:#7d5260;--md-sys-color-tertiary-container:#ffd8e4;--md-sys-color-on-tertiary-container:#31111d;--md-sys-color-surface:#fef7ff;--md-sys-color-surface-container-lowest:#fff;--md-sys-color-surface-container-low:#f7f2fa;--md-sys-color-surface-container:#f3edf7;--md-sys-color-surface-container-high:#ece6f0;--md-sys-color-surface-container-highest:#e6e0e9;--md-sys-color-on-surface:#1d1b20;--md-sys-color-on-surface-variant:#49454f;--md-sys-color-outline:#79747e;--md-sys-color-outline-variant:#cac4d0;--md-sys-color-error:#b3261e;--md-sys-color-on-error:#fff}
+body.workspace-redesign{color:var(--md-sys-color-on-surface);--command-ink:var(--md-sys-color-on-surface);--command-muted:var(--md-sys-color-on-surface-variant);--command-accent:var(--md-sys-color-primary);--command-line:var(--md-sys-color-outline-variant)}
+body.workspace-redesign #app-container,body.workspace-redesign #studio-shell{background:var(--md-sys-color-surface-container-low)!important}
+body.workspace-redesign #top-bar{background:var(--md-sys-color-surface-container-low)!important;color:var(--md-sys-color-on-surface)}
+body.workspace-redesign #top-bar .logo-title,body.workspace-redesign .workspace-heading strong{color:var(--md-sys-color-on-surface)}
+body.workspace-redesign #top-bar #workspace-description{color:var(--md-sys-color-on-surface-variant)!important}
+body.workspace-redesign #top-bar .logo-group{border-color:var(--md-sys-color-outline-variant)}
+body.workspace-redesign.command-ribbon #top-bar .logo-icon{background:var(--md-sys-color-primary-container)!important;color:var(--md-sys-color-on-primary-container);border-radius:12px}
+body.workspace-redesign #appearance-menu>summary,body.workspace-redesign #top-bar select,body.workspace-redesign #top-bar .btn-icon{background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);border-color:transparent;border-radius:20px}
+body.workspace-redesign #top-bar #btn-connect{background:var(--md-sys-color-secondary-container)!important;border-color:transparent!important;color:var(--md-sys-color-on-secondary-container)!important;border-radius:20px}
+body.workspace-redesign #studio-shell>#main-nav{background:var(--md-sys-color-surface-container-low)}
+body.workspace-redesign #main-nav .nav-tab{color:var(--md-sys-color-on-surface-variant)!important;background:transparent!important;border-radius:20px;gap:4px}
+body.workspace-redesign #main-nav .nav-tab svg{width:24px;height:24px;padding:4px 16px;box-sizing:content-box;border-radius:18px}
+body.workspace-redesign #main-nav .nav-tab:hover{background:color-mix(in srgb,var(--md-sys-color-on-surface) 6%,transparent)!important;color:var(--md-sys-color-on-surface)!important}
+body.workspace-redesign.command-ribbon #main-nav .nav-tab.active{background:transparent!important;color:var(--md-sys-color-on-surface)!important}
+body.workspace-redesign.command-ribbon #main-nav .nav-tab.active svg{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)!important}
+body.workspace-redesign #workspace{background:var(--md-sys-color-surface);border-color:transparent;border-radius:24px}
+body.workspace-redesign #editor-ribbon{background:var(--md-sys-color-surface);border-color:var(--md-sys-color-outline-variant)}
+body.workspace-redesign.command-ribbon #editor-ribbon .ribbon-top{background:var(--md-sys-color-surface);border-color:var(--md-sys-color-outline-variant)}
+body.workspace-redesign #project-file-menu>summary{color:var(--md-sys-color-on-surface)}
+body.workspace-redesign #editor-ribbon .ribbon-tabs button{color:var(--md-sys-color-on-surface-variant);border-radius:20px 20px 0 0}
+body.workspace-redesign.command-ribbon #editor-ribbon .ribbon-tabs button[aria-selected=true]{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);border-bottom-color:var(--md-sys-color-primary)}
+body.workspace-redesign.command-ribbon #editor-ribbon .ribbon-tabs button:hover{background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface)}
+body.workspace-redesign #editor-ribbon .ribbon-print,body.workspace-redesign #btn-start-print{background:var(--md-sys-color-primary)!important;border-color:transparent!important;color:var(--md-sys-color-on-primary)!important;border-radius:24px}
+body.workspace-redesign #editor-ribbon .ribbon-print:hover,body.workspace-redesign #btn-start-print:hover{background:color-mix(in srgb,var(--md-sys-color-primary) 92%,var(--md-sys-color-on-primary))!important}
+body.workspace-redesign #editor-ribbon .split-launch{background:var(--md-sys-color-primary-container)!important;color:var(--md-sys-color-on-primary-container)!important;border-color:transparent!important;border-radius:20px}
+body.workspace-redesign #editor-ribbon .split-launch[aria-pressed=false]{background:transparent!important;border-color:var(--md-sys-color-outline)!important;color:var(--md-sys-color-primary)!important}
+body.workspace-redesign #editor-ribbon #ribbon-panel-home,body.workspace-redesign #editor-ribbon :is(.command-insert,.command-layout,.command-view,.command-check){background:var(--md-sys-color-surface)}
+body.workspace-redesign #editor-ribbon .command-action{border-radius:18px!important;background:transparent!important;color:var(--md-sys-color-on-surface)!important}
+body.workspace-redesign #editor-ribbon .command-action:hover{background:var(--md-sys-color-surface-container-high)!important;border-color:transparent!important}
+body.workspace-redesign #editor-ribbon .command-action>svg{color:var(--md-sys-color-on-surface-variant)}
+body.workspace-redesign #editor-ribbon .command-heading{color:var(--md-sys-color-on-surface-variant)}
+body.workspace-redesign #editor-ribbon .command-action[aria-pressed=true]{background:var(--md-sys-color-secondary-container)!important;color:var(--md-sys-color-on-secondary-container)!important}
+body.workspace-redesign #editor-ribbon .command-chips{background:var(--md-sys-color-surface-container-high);border-radius:18px}
+body.workspace-redesign #editor-ribbon .command-chip{border-radius:16px!important}
+body.workspace-redesign #editor-ribbon .command-chip.active{background:var(--md-sys-color-secondary-container)!important;color:var(--md-sys-color-on-secondary-container)!important;border-color:transparent!important}
+body.workspace-redesign #editor-ribbon .command-number{background:var(--md-sys-color-surface-container-highest);border:0;border-radius:8px}
+body.workspace-redesign #editor-ribbon .command-number input{color:var(--md-sys-color-on-surface)!important}
+body.workspace-redesign #editor-ribbon :is(.command-field,.command-help,.command-subtle,.command-status,.command-number small){color:var(--md-sys-color-on-surface-variant)!important}
+body.workspace-redesign #editor-ribbon .command-compact{background:var(--md-sys-color-secondary-container)!important;color:var(--md-sys-color-on-secondary-container)!important;border-color:transparent!important;border-radius:18px!important}
+body.workspace-redesign #document-workbench,body.workspace-redesign #canvas-viewport,body.workspace-redesign.split-workspace #canvas-viewport{background:var(--md-sys-color-surface-container);scrollbar-color:var(--md-sys-color-outline) var(--md-sys-color-surface-container)}
+body.workspace-redesign.split-workspace #writer-pane>.pane-heading{background:var(--md-sys-color-primary-container);border-color:transparent}
+body.workspace-redesign.split-workspace #writer-pane>.pane-heading strong,body.workspace-redesign.split-workspace #writer-pane>.pane-heading span{color:var(--md-sys-color-on-primary-container)}
+body.workspace-redesign.split-workspace #plotter-pane>.pane-heading{background:var(--md-sys-color-secondary-container);border-color:transparent}
+body.workspace-redesign.split-workspace #plotter-pane>.pane-heading strong,body.workspace-redesign.split-workspace #plotter-pane>.pane-heading span{color:var(--md-sys-color-on-secondary-container)}
+body.workspace-redesign.split-workspace :is(#writer-pane,#plotter-pane)>.pane-heading button{background:color-mix(in srgb,var(--md-sys-color-surface) 50%,transparent);border-color:transparent;color:var(--md-sys-color-primary);border-radius:18px}
+body.workspace-redesign.split-workspace #print-view-caption,.split-text-mode .split-typeface{background:var(--md-sys-color-surface-container-low);border-color:var(--md-sys-color-outline-variant);color:var(--md-sys-color-on-surface-variant)}
+.split-text-mode body.workspace-redesign,.split-text-mode body.workspace-redesign #canvas-viewport{background:var(--md-sys-color-surface-container)!important}
+.split-text-mode .split-typeface select{background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface);border-color:transparent;border-radius:12px}
+.pane-zoom button,.pane-zoom-value{background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface);border-color:transparent;border-radius:16px}
+.pane-zoom button:hover{background:var(--md-sys-color-secondary-container)}.pane-zoom-value input{color:var(--md-sys-color-on-surface)!important}
+body.workspace-redesign.split-workspace #document-splitter{background:var(--md-sys-color-surface-container-highest)}
+body.workspace-redesign.split-workspace #document-splitter::after{background:var(--md-sys-color-outline)}
+body.workspace-redesign.split-workspace #document-splitter:hover{background:var(--md-sys-color-outline-variant)}
+body.workspace-redesign .sheet-carousel-bar{background:var(--md-sys-color-surface-container-low);border-color:var(--md-sys-color-outline-variant)}
+body.workspace-redesign #workspace-zoom .btn-icon{background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface);border-color:transparent;border-radius:16px}
+body.workspace-redesign #tab-editor>.sidebar{background:var(--md-sys-color-surface-container-low);border-color:var(--md-sys-color-outline-variant)}
+body.workspace-redesign .inspector-heading strong{color:var(--md-sys-color-on-surface)}
+body.workspace-redesign .sidebar-categories{background:var(--md-sys-color-surface-container-low);border-color:var(--md-sys-color-outline-variant)}
+body.workspace-redesign .sidebar-categories button[aria-selected=true]{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);border-color:var(--md-sys-color-primary)}
+body.workspace-redesign #pen-dock{color:var(--md-sys-color-on-surface);border-color:var(--md-sys-color-outline-variant)}
+body.workspace-redesign #pen-dock .quick-val-group>span:first-child{color:var(--md-sys-color-on-surface-variant)}
+body.workspace-redesign #pen-dock .quick-val-group>span:nth-child(3){color:var(--md-sys-color-on-surface)}
+body.workspace-redesign #pen-dock :is(.btn-micro,.btn-micro-test){background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);border-color:transparent;border-radius:16px}
+body.workspace-redesign #pen-dock :is(.btn-micro,.btn-micro-test):hover{background:var(--md-sys-color-primary-container)}
+body.workspace-redesign .appearance-panel,body.workspace-redesign #project-file-menu .project-file-actions,.command-more-menu{background:var(--md-sys-color-surface-container-high)!important;color:var(--md-sys-color-on-surface)!important;border-color:transparent!important;border-radius:24px}
+body.workspace-redesign :is(button,summary,input,select,textarea):focus-visible{outline-color:var(--md-sys-color-primary)!important}
+body.workspace-redesign .controller-layout,body.workspace-redesign .visualizer-layout{background:var(--md-sys-color-surface-container)}
+body.workspace-redesign .controller-card,body.workspace-redesign .print-dashboard .card{background:var(--md-sys-color-surface-container-low);border-color:transparent;border-radius:24px}
+body.workspace-redesign .coord-box{background:var(--md-sys-color-secondary-container);border-radius:16px}.workspace-redesign .coord-val{color:var(--md-sys-color-on-secondary-container)}
+body.workspace-redesign .console-output{background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);border-color:var(--md-sys-color-outline-variant);border-radius:16px}
+body.workspace-redesign .controller-card>.card-title,body.workspace-redesign .print-dashboard .card-title{color:var(--md-sys-color-on-surface)}
+body.workspace-redesign #btn-stop-print{background:var(--md-sys-color-error)!important;color:var(--md-sys-color-on-error)!important;border-color:transparent;border-radius:20px}
+body.workspace-redesign .simulation-sheet{background:var(--md-sys-color-surface-container)}
+body.workspace-redesign .btn{border-radius:20px}.btn-primary{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);border-color:transparent}.btn-secondary{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);border-color:transparent}
+/* Gallery is a single task surface; the actual drawing workshop keeps its layout. */
+.font-manager-modal{backdrop-filter:none;-webkit-backdrop-filter:none;background:#0006}
+.font-manager-dialog{background:var(--md-sys-color-surface-container-low);border:0;border-radius:28px;box-shadow:0 16px 40px #0003}
+.font-manager-header{background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);border-color:transparent}
+.font-manager-title{color:var(--md-sys-color-on-surface);font-size:20px;font-weight:600}.font-manager-subtitle{color:var(--md-sys-color-on-surface-variant)}
+.font-manager-sidebar{background:var(--md-sys-color-surface-container);border-color:var(--md-sys-color-outline-variant)}
+.font-list-item{background:transparent;border-color:transparent;border-radius:16px;color:var(--md-sys-color-on-surface)}
+.font-list-item:hover{background:var(--md-sys-color-surface-container-high)}.font-list-item.active{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);border-color:transparent}
+.font-specimen-banner,.font-manager-content{background:var(--md-sys-color-surface-container-low)}
+.font-specimen-meta h2,.font-specimen-meta h3,.specimen-font-name{color:var(--md-sys-color-on-surface)}
+.font-fill-panel{border:0;border-radius:24px;background:var(--md-sys-color-surface);padding:18px}
+.fill-heading h3{color:var(--md-sys-color-on-surface);font-weight:600}.fill-heading p,.fill-footer small,.fill-selection,.fill-filters label{color:var(--md-sys-color-on-surface-variant)}
+.fill-filters input,.fill-filters select{border:1px solid var(--md-sys-color-outline);border-radius:12px;background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface)}
+.fill-categories{gap:6px;margin:12px 0}.fill-categories button{border-color:var(--md-sys-color-outline);border-radius:12px;color:var(--md-sys-color-on-surface-variant);background:transparent;min-height:32px}
+.fill-categories button[aria-selected=true]{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);border-color:transparent}
+.fill-glyph{background:var(--md-sys-color-surface-container-lowest);border-color:var(--md-sys-color-outline-variant);border-radius:16px}.fill-glyph:has(:checked){background:var(--md-sys-color-primary-container);border-color:var(--md-sys-color-primary);box-shadow:none}.fill-glyph small{font-size:11px}
+#font-fill-take-category{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);border:0;border-radius:20px;padding:8px 14px;min-height:36px}
+#font-fill-apply{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);border:0;border-radius:20px}
+@media(pointer:coarse){.fill-categories button,#font-fill-take-category,.fill-selection button{min-height:44px}}
+/* Concentric Material segments: active fill follows the rounded group, no square inset. */
+body.workspace-redesign.command-ribbon #editor-ribbon .command-chips{padding:2px;gap:2px;border-radius:18px;align-items:stretch}
+body.workspace-redesign.command-ribbon #editor-ribbon .command-chip{border-radius:15px!important;border:0!important;min-height:26px;display:inline-flex;align-items:center;justify-content:center;background:transparent!important;color:var(--md-sys-color-on-surface-variant)!important}
+body.workspace-redesign.command-ribbon #editor-ribbon .command-chip.active{background:var(--md-sys-color-secondary-container)!important;color:var(--md-sys-color-on-secondary-container)!important;border:0!important}
+body.workspace-redesign.command-ribbon #editor-ribbon .command-chip:hover{background:var(--md-sys-color-surface-container-highest)!important}
+body.workspace-redesign.command-ribbon #editor-ribbon .command-chip.active:hover{background:var(--md-sys-color-secondary-container)!important}
+/* Menu items share one surface; white rectangles must not cover its rounded corners. */
+body.workspace-redesign.command-ribbon #editor-ribbon .command-more-menu{padding:8px;gap:2px;box-sizing:border-box;border-radius:16px!important;overflow:hidden}
+body.workspace-redesign.command-ribbon #editor-ribbon .command-more-menu .command-action{background:transparent!important;color:var(--md-sys-color-on-surface)!important;border:0!important;border-radius:8px!important;min-height:32px;width:100%;box-sizing:border-box;padding:6px 8px!important}
+body.workspace-redesign.command-ribbon #editor-ribbon .command-more-menu .command-action:hover{background:var(--md-sys-color-secondary-container)!important;color:var(--md-sys-color-on-secondary-container)!important}
+body.workspace-redesign.command-ribbon #editor-ribbon .command-more>summary{border-radius:8px}
+body.workspace-redesign.command-ribbon #editor-ribbon .command-more[open]>summary{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+body.workspace-redesign #project-file-menu .project-file-actions{border-radius:16px!important;padding:8px;overflow:hidden}
+body.workspace-redesign #project-file-menu .project-file-actions .btn{background:transparent!important;color:var(--md-sys-color-on-surface)!important;border-radius:8px;box-sizing:border-box}
+body.workspace-redesign #project-file-menu .project-file-actions .btn:hover{background:var(--md-sys-color-secondary-container)!important;color:var(--md-sys-color-on-secondary-container)!important}
+@media(pointer:coarse){body.workspace-redesign.command-ribbon #editor-ribbon .command-chip{min-height:36px}body.workspace-redesign.command-ribbon #editor-ribbon .command-more-menu .command-action{min-height:44px}}
+
+/* Paper calibration shares the existing dialog components. */
+.paper-skew-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.paper-skew-actions .btn{min-height:36px}.paper-skew-actions .btn:focus-visible{outline:2px solid var(--accent-color,#2768b2);outline-offset:2px}
