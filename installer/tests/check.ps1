@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Package,
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
-    [string]$Version = '1.8.76.113'
+    [string]$Version = '1.0'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,7 +22,7 @@ function Invoke-OfflineCheck {
     $action = Start-Process -FilePath $setup -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
     if ($action.ExitCode -ne $ExitCode) { throw "Unexpected exit code $($action.ExitCode) for $Report" }
     $json = Get-Content -LiteralPath $Report -Raw | ConvertFrom-Json
-    if (!$json.offline -or $json.result -ne $Result -or $json.success -ne ($ExitCode -eq 0)) {
+    if ($json.version -cne $Version -or !$json.offline -or $json.result -ne $Result -or $json.success -ne ($ExitCode -eq 0)) {
         throw "Unexpected verification result in $Report"
     }
     if ($json.sha256 -ne (Get-FileHash -LiteralPath $Archive -Algorithm SHA256).Hash) {
@@ -32,6 +32,10 @@ function Invoke-OfflineCheck {
 }
 
 & $build -Package $source -Output $setup -Version $Version
+$metadata = (Get-Item -LiteralPath $setup).VersionInfo
+if ($metadata.ProductVersion -cne $Version -or $metadata.FileVersion -cne $Version) {
+    throw 'The setup version does not match the release.'
+}
 Invoke-OfflineCheck -Archive $source -Report (Join-Path $output 'verified.json') -Result 'ok' -ExitCode 0
 $changed = Join-Path $output ('changed-' + [Guid]::NewGuid().ToString('N') + '.zip')
 [IO.File]::Copy($source, $changed, $false)

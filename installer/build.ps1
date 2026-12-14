@@ -3,8 +3,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Package,
     [Parameter(Mandatory = $true)][string]$Output,
-    [ValidatePattern('^\d{1,5}\.\d{1,5}\.\d{1,5}\.\d{1,5}$')]
-    [string]$Version = '1.8.76.113',
+    [ValidatePattern('\A[1-9][0-9]{0,4}(?:\.(?:0|[1-9][0-9]{0,4})){1,2}\z')]
+    [string]$Version = '1.0',
     [switch]$TestHarness
 )
 
@@ -16,9 +16,10 @@ $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFrom
 if ([IO.Path]::GetExtension($destination) -ine '.exe' -or $source -ieq $destination) {
     throw 'Select an EXE output file separate from the ZIP.'
 }
-if ([version]$Version -lt [version]'1.0.0.0' -or ($Version.Split('.') | Where-Object { [int]$_ -gt 65534 })) {
+if ($Version.Split('.') | Where-Object { [int]$_ -gt 65534 }) {
     throw 'Invalid version.'
 }
+$binaryVersion = (($Version.Split('.') + @('0', '0'))[0..3] -join '.')
 $parent = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
 $generated = Join-Path $parent.FullName ('build-' + [Guid]::NewGuid().ToString('N') + '.cs')
 Add-Type -AssemblyName System.IO.Compression
@@ -41,6 +42,15 @@ try {
         foreach ($required in 'Pero-Arctic/Pero-Rust.exe','Pero-Arctic/_internal/static/index.html') {
             if (!$archive.GetEntry($required)) { throw "Missing $required" }
         }
+        $info = $archive.GetEntry('Pero-Arctic/_internal/version_info.txt')
+        if (!$info -or $info.Length -gt 16384) { throw 'Missing or invalid package version.' }
+        $reader = [IO.StreamReader]::new($info.Open())
+        try { $metadata = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        foreach ($key in 'FileVersion','ProductVersion') {
+            if (!$metadata.Contains("StringStruct('$key', '$Version')")) {
+                throw 'The packaged app version does not match the setup version.'
+            }
+        }
         if ($count -gt 25000 -or $expanded -gt 2GB -or $packageSize -gt 1GB) {
             throw 'Unexpected release size.'
         }
@@ -50,8 +60,9 @@ try {
 try {
     [IO.File]::WriteAllText($generated, @"
 using System.Reflection;
-[assembly: AssemblyVersion("$Version")]
+[assembly: AssemblyVersion("$binaryVersion")]
 [assembly: AssemblyFileVersion("$Version")]
+[assembly: AssemblyInformationalVersion("$Version")]
 namespace ArcticSetup {
     internal static class Release {
         internal const string Version = "$Version";

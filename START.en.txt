@@ -1,4 +1,4 @@
-Pero Arctic 1.8.76.113
+Pero Arctic 1.0
 Handwritten documents for a pen plotter
 
 Open the editor

@@ -9,7 +9,7 @@ body:
     id: version
     attributes:
       label: Версия программы и Windows
-      placeholder: "1.8.76.111, Windows 11 x64"
+      placeholder: "1.0, Windows 11 x64"
     validations:
       required: true
   - type: dropdown

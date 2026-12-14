@@ -71,7 +71,7 @@ rustc --edition=2021 --crate-name pero_trajectory --crate-type cdylib rust/src/l
 
 ```powershell
 & $python tools/package.py --app-dir .\dist\Pero-Rust --output .\release
-.\installer\build.ps1 -Package .\release\Pero-Arctic-Windows-x64.zip -Output .\release\Pero-Arctic-Setup.exe -Version '1.8.76.113'
+.\installer\build.ps1 -Package .\release\Pero-Arctic-Windows-x64.zip -Output .\release\Pero-Arctic-Setup.exe -Version '1.0'
 & $python tools/package.py --checksums --output .\release
 .\installer\tests\check.ps1 -Package .\release\Pero-Arctic-Windows-x64.zip -OutputDirectory .\setup-tests
 ```
@@ -80,11 +80,11 @@ rustc --edition=2021 --crate-name pero_trajectory --crate-type cdylib rust/src/l
 
 ## Уведомления о выпусках
 
-1. Укажите версию из четырёх чисел в `version_info.txt`, `installer/build.ps1` и `installer/tests/check.ps1`. Метаданные Windows и окно «Обновления» используют один и тот же `FileVersion`. При замене библиотеки Rust обновите эталонный SHA-256 в `tools/compare_release.py`. Если менялись общие файлы конструктора, выполните `python tools/sync_workshop.py` до упаковки.
-2. Соберите приложение и онлайн-установщик для одного тега, например `v1.8.76.113`. Подготовьте черновик GitHub Release. Добавьте в описание раздел «## Что нового» с короткими пунктами, начинающимися с дефиса. Для английского интерфейса добавьте раздел «## What's new» с английскими пунктами. Редактор покажет до четырёх пунктов для выбранного языка как обычный текст.
+1. Укажите один номер вида `1.0` или `1.0.1` в полях `FileVersion` и `ProductVersion` в `version_info.txt`, в `installer/build.ps1`, `installer/tests/check.ps1` и в двух файлах `START`. Для числовых полей Windows `filevers` и `prodvers` дополните его справа нулями до четырёх чисел, например `(1,0,0,0)`. В тег GitHub эти нули не входят. Для следующей версии увеличьте номер, например с `1.0` до `1.0.1` или `1.1`. При замене библиотеки Rust обновите эталонный SHA-256 в `tools/compare_release.py`. Если менялись общие файлы конструктора, выполните `python tools/sync_workshop.py` до упаковки.
+2. Соберите приложение и онлайн-установщик для одного тега, например `v1.0`. Подготовьте черновик GitHub Release. Добавьте в описание раздел «## Что нового» с короткими пунктами, начинающимися с дефиса. Для английского интерфейса добавьте раздел «## What's new» с английскими пунктами. Редактор покажет до четырёх пунктов для выбранного языка как обычный текст.
 3. Приложите все пять файлов выпуска и проверьте контрольные суммы. Для уведомления обязательны полностью загруженные `Pero-Arctic-Setup.exe` и `Pero-Arctic-Windows-x64.zip` на том же теге. Только после проверки публикуйте стабильный выпуск с отметкой Latest. Одна отправка кода в main или тега уведомление не вызывает.
 4. Открытая Windows-версия сверяет числовые компоненты тега с установленной версией через [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release). Повторные запросы используют [ETag](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api). Состояние хранится в `updates.json` внутри профиля. При ошибке связи программа повторит попытку позже. При запуске с `--self-test` сети и внешней навигации нет.
-5. Проверяйте обновление из предыдущей версии с поддержкой уведомлений через «Обновления» и «Проверить сейчас». Загрузка открывает системный браузер с адресом EXE конкретного тега. Установщик запускает сам пользователь.
+5. Для будущих выпусков проверяйте обновление из версии 1.0 или более новой через «Обновления» и «Проверить сейчас». Загрузка открывает системный браузер с адресом EXE конкретного тега. Установщик запускает сам пользователь.
 
 При переносе проекта в свой репозиторий поменяйте также `REPO` в `source/release_updates.py`, проверочные адреса в тестах и ссылки в документации. Служб Windows или отдельного сервера рассылки у приложения нет.
 

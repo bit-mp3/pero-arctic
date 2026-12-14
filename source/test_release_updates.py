@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import release_updates as u
 
 
-def metadata(number='1.8.76.112'):
+def metadata(number='1.1'):
     return {'tag_name': 'v' + number, 'draft': False, 'prerelease': False,
             'html_url': f'{u.RELEASES}/tag/v{number}',
             'body': '## Что нового\n\n- Выбор языка\n- [Схема](https://example.invalid)\n## Установка\n- EXE',
@@ -29,28 +29,60 @@ class Checks(unittest.TestCase):
         self.open_url = Mock()
         self.s = self.start()
 
-    def start(self, current='1.8.76.99', **kw):
+    def start(self, current='1.0', **kw):
         return u.UpdateService(self.path, current, busy=lambda: self.printing, open_url=self.open_url,
                                fetch=self.fetch, now=lambda: self.clock, **kw)
 
     def test_numeric_version_order_and_resource(self):
         root = Path(__file__).resolve().parents[1]
         num = u.file_version(root/'version_info.txt')
-        self.assertIn("filevers=(" + num.replace('.', ',') + ')', (root/'version_info.txt').read_text('utf-8'))
-        self.assertIn("'" + num + "'", (root/'installer/build.ps1').read_text('utf-8'))
-        for value in (None, '', '2.0', '1.8.76.112rc', 'v1.8.76.112', '1.8.76.0112', '1.8.76.65535',
-                      '1.8.76.123/other', '1.8.76.123\n', '1.8.76.１２３'):
+        info = (root/'version_info.txt').read_text('utf-8')
+        numeric = ','.join(map(str, u.version(num)))
+        for key in ('filevers', 'prodvers'):
+            self.assertIn(f'{key}=({numeric})', info)
+        self.assertIn(f"StringStruct('ProductVersion', '{num}')", info)
+        for script in ('installer/build.ps1', 'installer/tests/check.ps1'):
+            self.assertIn(f"$Version = '{num}'", (root/script).read_text('utf-8'))
+        for value in (None, '', '2', '1.', '.1', '01.0', '1.00', '2.0.01', 'v1.0', '1.0rc', '1.0.0.0',
+                      '1.65535', '1.8.76.113', '1.0/other', '1.0\n', '1.０', '1.0.99999'):
             with self.assertRaises(ValueError):
                 u.version(value)
-        self.assertGreater(u.version('1.8.76.112'), u.version('1.8.76.99'))
-        self.assertGreater(u.version('1.9.0.0'), u.version('1.8.76.112'))
-        for current in ('1.8.76.112', '1.8.77.0', '2.0.0.0'):
+        self.assertEqual(u.version('1.0'), (1, 0, 0, 0))
+        self.assertEqual(u.version('1.0.0'), u.version('1.0'))
+        self.assertGreater(u.version('1.0.1'), u.version('1.0'))
+        self.assertGreater(u.version('1.10'), u.version('1.9.9'))
+        self.assertGreater(u.version('2.0'), u.version('1.10'))
+        for current in ('1.1', '1.1.0', '1.1.1', '2.0'):
             self.assertIsNone(self.start(current).request('manual')['latest'])
+
+    def test_first_public_release_and_patch(self):
+        for name in (u.SETUP, u.PACKAGE):
+            self.assertEqual(u.download_url('1.0', name), f'{u.RELEASES}/download/v1.0/{name}')
+        self.fetch.return_value = u.parse_release(metadata('1.0')), '"first"'
+        self.assertIsNone(self.start('1.0').request('manual')['latest'])
+        self.assertTrue(self.start('0.9').request('manual')['notify'])
+        self.fetch.return_value = u.parse_release(metadata('1.0.1')), '"patch"'
+        self.assertTrue(self.start('1.0').request('manual')['notify'])
+        self.assertIsNone(self.start('1.0.1').request('state')['latest'])
+
+    def test_legacy_cache_never_offers_retired_releases(self):
+        for number in ('1.8.76.111', '1.8.76.112', '1.8.76.113'):
+            cached = dict(u.parse_release(metadata()), version=number)
+            self.path.write_text(json.dumps(dict(release=cached, etag='"old"', checked=self.clock, enabled=False)))
+            client = self.start('1.0')
+            self.assertFalse(client.request('state')['enabled'])
+            self.assertIsNone(client.request('state')['latest'])
+            self.assertEqual(client.request('download', number)['error'], 'changed')
+            self.open_url.assert_not_called()
+            self.fetch.reset_mock()
+            client.request('enable')
+            self.assertEqual(client.request('auto')['latest']['version'], '1.1')
+            self.fetch.assert_called_once_with('')
 
     def test_release_is_complete_stable_and_uses_fixed_repository(self):
         self.assertEqual(u.parse_release(metadata())['notes'], ['Выбор языка', 'Схема'])
         for changes in ({'draft': True}, {'prerelease': True}, {'draft': None}, {'assets': []},
-                        {'tag_name': 'v1.8.76.113'}, {'html_url':'https://example.invalid/'},
+                        {'tag_name': 'v1.2'}, {'html_url':'https://example.invalid/'},
                         {'assets': metadata()['assets'][:1]}, {'assets':metadata()['assets']*2}):
             with self.assertRaises(ValueError):
                 u.parse_release({**metadata(), **changes})
@@ -68,7 +100,7 @@ class Checks(unittest.TestCase):
             response.getheader.return_value = 'W/"v1"'
             response.read.return_value = json.dumps(metadata()).encode()
             latest, tag = u.fetch_release('unsafe\r\nheader')
-            self.assertEqual(latest['version'], '1.8.76.112')
+            self.assertEqual(latest['version'], '1.1')
             self.assertEqual(tag, 'W/"v1"')
             conn.assert_called_once_with('api.github.com', timeout=7)
             request = conn.return_value.request.call_args
@@ -119,22 +151,22 @@ class Checks(unittest.TestCase):
         self.clock += u.DAY*2
         self.assertFalse(self.start().request('auto')['notify'])
         self.assertEqual(self.start().request('manual')['latest']['version'], number)
-        self.fetch.return_value = u.parse_release(metadata('1.8.76.113')), '"next"'
+        self.fetch.return_value = u.parse_release(metadata('1.2')), '"next"'
         self.assertTrue(self.start().request('manual')['notify'])
 
     def test_explicit_download_and_no_arbitrary_links(self):
         self.assertTrue(self.s.request('auto')['notify'])
-        for value in (None, '../alternative', '1.8.76.99', 'https://example.invalid'):
+        for value in (None, '../alternative', '1.0', 'https://example.invalid'):
             self.assertEqual(self.s.request('download',value)['error'],'changed')
         self.open_url.assert_not_called()
-        self.s.request('details', '1.8.76.112')
-        self.open_url.assert_called_once_with(u.RELEASES + '/tag/v1.8.76.112')
-        result = self.s.request('download','1.8.76.112')
-        self.open_url.assert_called_with(u.RELEASES + '/download/v1.8.76.112/Pero-Arctic-Setup.exe')
+        self.s.request('details', '1.1')
+        self.open_url.assert_called_once_with(u.RELEASES + '/tag/v1.1')
+        result = self.s.request('download','1.1')
+        self.open_url.assert_called_with(u.RELEASES + '/download/v1.1/Pero-Arctic-Setup.exe')
         self.assertTrue(result['opened'])
         self.assertFalse(result['notify'])
         self.open_url.side_effect = OSError()
-        self.assertEqual(self.s.request('details', '1.8.76.112')['error'], 'browser')
+        self.assertEqual(self.s.request('details', '1.1')['error'], 'browser')
 
     def test_offline_and_disabled(self):
         self.s.request('disable')
@@ -163,7 +195,7 @@ class Checks(unittest.TestCase):
         self.s.request('auto')
         self.printing = True
         self.assertFalse(self.s.request('state')['notify'])
-        self.assertEqual(self.s.request('download', '1.8.76.112')['error'], 'busy')
+        self.assertEqual(self.s.request('download', '1.1')['error'], 'busy')
         self.open_url.assert_not_called()
 
     def test_race_no_duplicate_requests_or_popups(self):

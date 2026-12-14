@@ -302,6 +302,22 @@ namespace ArcticSetup
         internal static readonly string Root = Path.Combine(Programs, "PeroArctic");
         internal static readonly string Executable = Path.Combine(Root, Package.Executable);
 
+        internal static bool IsDowngrade(Version previous, Version next)
+        {
+            // These are the only three published preview receipts. A future
+            // public 1.8.76 has no revision and must still be protected.
+            if (previous.Major == 1 && previous.Minor == 8 && previous.Build == 76 &&
+                previous.Revision >= 111 && previous.Revision <= 113 &&
+                next.Major >= 1 && next.Revision < 0)
+                return false;
+            return Normalized(previous) > Normalized(next);
+        }
+
+        private static Version Normalized(Version number)
+        {
+            return new Version(number.Major, number.Minor, Math.Max(0, number.Build), Math.Max(0, number.Revision));
+        }
+
         private static Mutex AppLock()
         {
             bool available;
@@ -410,7 +426,7 @@ namespace ArcticSetup
                 {
                     Receipt previous = Receipt.Read(Root, token);
                     if (remove && previous == null) throw new SetupFailure("Программа уже удалена.");
-                    if (!remove && previous != null && previous.Version > next.Version)
+                    if (!remove && previous != null && IsDowngrade(previous.Version, next.Version))
                         throw new SetupFailure("У вас уже установлена более новая версия «Перо Arctic».");
                     token.ThrowIfCancellationRequested();
                     progress.Report(new ProgressInfo(remove ? "Удаление приложения" : "Создание ярлыков", 98, ""));

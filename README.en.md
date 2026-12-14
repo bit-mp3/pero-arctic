@@ -13,7 +13,7 @@
   <a href="BUILD.md">Build from source</a>
 </p>
 
-# Pero Arctic
+# Pero Arctic 1.0
 
 Type on the left and see your handwriting on the right. Pick one of ten styles or draw your own letters. You can edit and preview the pen paths before connecting a plotter.
 
@@ -54,18 +54,20 @@ Save your work, close the editor and run the new installer to update. To remove 
 
 Choose **Updates** beside the logo. In a narrow window, look for the two arrows. You can check manually or turn automatic checks off.
 
-Starting with **1.8.76.112**, Pero checks stable GitHub releases at startup and once an hour while open. It reuses checks made within the last hour. The prompt waits while a print is running or paused. You can review changes and download the installer, defer the reminder for a day or skip a release. Save the project and close the editor before running setup.
+Pero checks stable GitHub releases at startup and once an hour while open. It reuses checks made within the last hour. The prompt waits while a print is running or paused. You can review changes and download the installer, defer the reminder for a day or skip a release. Save the project and close the editor before running setup.
 
-For earlier builds, [download the installer manually](https://github.com/bit-mp3/pero-arctic/releases/latest/download/Pero-Arctic-Setup.exe). To update the offline workshop, download the new ZIP and transfer your letters using JSON.
+**Moving from a preview build.** If the version in Updates has four numbers, [download the installer manually](https://github.com/bit-mp3/pero-arctic/releases/latest/download/Pero-Arctic-Setup.exe) once and run it over your existing installation. This keeps your handwriting and settings. Version 1.0 and later recognize the new release numbers.
+
+To update the offline workshop, download the new ZIP and transfer your letters using JSON.
 
 <details>
-<summary><b>What an update looks like</b></summary>
+<summary><b>Where to find the installed version</b></summary>
 
 **Download EXE** opens the installer for the displayed release in your browser. Choose **Remind me tomorrow** to see it again in 24 hours. **Skip this version** hides the prompt until a newer release. You can still open **Updates** to review it.
 
-![Release details, download button and reminder options](docs/images/en/updates.png)
+The installed version number appears below the Updates heading.
 
-The example uses a test profile with the preceding version number.
+![Pero Arctic 1.0 with automatic checks enabled](docs/images/en/updates.png)
 
 </details>
 

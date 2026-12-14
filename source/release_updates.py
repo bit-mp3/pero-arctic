@@ -15,7 +15,9 @@ HOST = 'api.github.com'
 ENDPOINT = f'/repos/{REPO}/releases/latest'
 RELEASES = f'https://github.com/{REPO}/releases'
 SETUP, PACKAGE = 'Pero-Arctic-Setup.exe', 'Pero-Arctic-Windows-x64.zip'
-VERSION = re.compile(r'(?:0|[1-9][0-9]{0,4})(?:\.(?:0|[1-9][0-9]{0,4})){3}')
+# Public tags are vMAJOR.MINOR or vMAJOR.MINOR.PATCH. Retired four-part
+# preview releases must not reappear as available updates from the old cache.
+VERSION = re.compile(r'(?:0|[1-9][0-9]{0,4})(?:\.(?:0|[1-9][0-9]{0,4})){1,2}')
 MAX_RESPONSE = 512 * 1024
 CHECK_INTERVAL = 3600
 DAY = 86400
@@ -27,7 +29,7 @@ def version(value):
     parts = tuple(map(int, value.split('.')))
     if max(parts) > 65534:
         raise ValueError('Version out of range')
-    return parts
+    return parts + (0,) * (4 - len(parts))
 
 
 def file_version(path):

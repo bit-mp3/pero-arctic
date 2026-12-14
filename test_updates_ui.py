@@ -6,12 +6,12 @@ from playwright.sync_api import sync_playwright
 
 BRIDGE = """() => {
     window.eventsFromUpdates = [];
-    const release = {version:'1.8.76.112',setup:80896,package:73850000,notes:[
+    const release = {version:'1.1',setup:80896,package:73850000,notes:[
       'В конструкторе появился выбор алфавита для 52 языков.',
       'Схема «ма» показывает, как соединить буквы через вход и выход.',
       'Сохранённые варианты букв остаются на месте при смене языка.'
     ]};
-    let data = {current:'1.8.76.111', enabled:true, latest:null, checked:0, notify:false,
+    let data = {current:'1.0', enabled:true, latest:null, checked:0, notify:false,
                 suppressed:false, checking:false, error:'', personal:false};
     window.pywebview = {api:{
       workshop_language:async(code)=>code||'tr',
@@ -77,7 +77,7 @@ def exercise(browser, folder, wide=True):
     page.locator('#updates-review').click()
     dialog = page.locator('#updates-dialog')
     assert dialog.is_visible() and not page.locator('#updates-notice').is_visible()
-    assert '1.8.76.112' in page.locator('#updates-summary').inner_text()
+    assert '1.1' in page.locator('#updates-summary').inner_text()
     assert page.locator('#updates-notes li').count() == 3
     assert page.evaluate("""() => [...document.querySelectorAll('#updates-dialog,#updates-dialog .updates-actions,.updates-scroll')]
         .every(x=>x.scrollWidth<=x.clientWidth+1)""")
@@ -87,12 +87,12 @@ def exercise(browser, folder, wide=True):
         page.locator('#updates-details').click()
         page.locator('#updates-download').click()
         assert 'браузер' in page.locator('#updates-status').inner_text()
-        assert page.evaluate('eventsFromUpdates.slice(-2)') == [['details','1.8.76.112'],['download','1.8.76.112']]
+        assert page.evaluate('eventsFromUpdates.slice(-2)') == [['details','1.1'],['download','1.1']]
         page.keyboard.press('Escape')
         page.wait_for_function("document.activeElement?.id==='updates-open'")
     else:
         page.locator('#updates-skip').click()
-        assert page.evaluate('eventsFromUpdates.at(-1)') == ['skip','1.8.76.112']
+        assert page.evaluate('eventsFromUpdates.at(-1)') == ['skip','1.1']
     assert not dialog.is_visible()
     page.locator('#updates-open').click()
     page.locator('#updates-enabled').uncheck()

@@ -116,6 +116,18 @@ namespace ArcticSetup
                 "https://anything@github.com/x", "https://github.com:444/x", "file:///C:/test" })
                 Require(!Package.Trusted(new Uri(url)), "Disallowed host");
             Require(Package.Trusted(new Uri(Package.AssetUrl)), "Release URL");
+            Require(Package.AssetUrl == "https://github.com/bit-mp3/pero-arctic/releases/download/v" +
+                Release.Version + "/Pero-Arctic-Windows-x64.zip", "Download uses the exact public tag");
+            var stable = new Version("1.0");
+            foreach (string preview in new [] { "1.8.76.111", "1.8.76.112", "1.8.76.113" })
+            {
+                Require(!Deployment.IsDowngrade(new Version(preview), stable), "Migrate preview " + preview);
+                Require(!Deployment.IsDowngrade(new Version(preview), new Version("1.1.1")), "Skip first stable " + preview);
+            }
+            foreach (string newer in new [] { "1.0.1", "1.1", "1.8.76", "1.8.76.114", "2.0" })
+                Require(Deployment.IsDowngrade(new Version(newer), stable), "Reject downgrade from " + newer);
+            Require(!Deployment.IsDowngrade(new Version("1.0.0"), stable), "Equivalent public version");
+            Require(!Deployment.IsDowngrade(new Version("1.9"), new Version("1.10")), "Compare numbers");
             Require(Package.Trusted(new Uri("https://release-assets.githubusercontent.com/payload")), "Release CDN");
 
             string root = Path.Combine(stage, "mock");
