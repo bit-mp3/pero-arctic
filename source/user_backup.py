@@ -13,11 +13,16 @@ from aiohttp import web
 
 FILES = ('autosave_project.json', 'appearance.json', 'editor_preferences.json',
          'text-editor-draft.json', 'timing.json',
-         'paper_profiles.json', 'work_templates.json', 'font-library.json', 'prepared_jobs.json')
-DIRECTORIES = ('projects', 'document-history', 'prepared-jobs')
+         'paper_profiles.json', 'work_templates.json', 'font-library.json', 'prepared_jobs.json',
+         'pen_profiles.json', 'pen_counts.json', 'device-presets.json')
+DIRECTORIES = ('projects', 'document-history', 'prepared-jobs', 'notes-library')
 SECRET = re.compile(r'(api.?key|secret|token|password|credential|private.?key|authorization)', re.I)
 NON_DATA = re.compile(r'(^|[._-])(logs?|debug|cache|crash|telemetry)([._-]|$)', re.I)
 MAX_BYTES = 256 * 1024 * 1024
+PORTABLE_BUDGET = 40 * 1024 * 1024
+PORTABLE_FONT = 16 * 1024 * 1024
+PORTABLE_SETTINGS = 512 * 1024
+PORTABLE_ZIP = 60 * 1024 * 1024
 
 
 def redact(value):
@@ -28,12 +33,15 @@ def redact(value):
     return value
 
 
-def build_backup(data_dir, user_fonts_dir):
+def build_backup(data_dir, user_fonts_dir, *, preferences_only=False):
     root, fonts = Path(data_dir).resolve(), Path(user_fonts_dir).resolve()
     candidates = [(root / name, root, name) for name in FILES]
     if fonts.parent != root:
         candidates.append((fonts.parent / 'font-library.json', fonts.parent, 'user_fonts/font-library.json'))
-    for name, folder in [(name, root / name) for name in DIRECTORIES] + [('user_fonts', fonts)]:
+    if preferences_only:
+        candidates.append((root/'document-history'/'studio-settings.json',root,'document-history/studio-settings.json'))
+    sources=() if preferences_only else DIRECTORIES
+    for name, folder in [(name, root / name) for name in sources] + [('user_fonts', fonts)]:
         if name != 'user_fonts' and not folder.resolve().is_relative_to(root):
             continue
         if folder.is_dir() and not folder.is_symlink():
@@ -41,8 +49,14 @@ def build_backup(data_dir, user_fonts_dir):
                 if path.is_file():
                     candidates.append((path, folder, name + '/' + path.relative_to(folder).as_posix()))
     output, manifest, skipped, total, expanded = io.BytesIO(), [], [], 0, 0
+    portable = {'paper_profiles.json','work_templates.json','pen_profiles.json','device-presets.json',
+                'document-history/studio-settings.json'}
+    transfer_bytes = 0
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
         for path, boundary, archive_name in candidates:
+            if preferences_only and archive_name not in portable and not (
+                    re.fullmatch(r'user_fonts/[\w-]+\.json',archive_name) and path.name!='font-library.json'):
+                continue
             if not path.exists():
                 continue
             # Resolve junctions/symlinks too: nothing outside the selected data root.
@@ -66,7 +80,12 @@ def build_backup(data_dir, user_fonts_dir):
                     content = gzip.compress(json.dumps(redact(json.loads(raw)), ensure_ascii=False).encode('utf-8'))
                 elif path.suffix == '.json':
                     expanded += len(content)
-                    content = json.dumps(redact(json.loads(content)), ensure_ascii=False).encode('utf-8')
+                    data=redact(json.loads(content))
+                    if preferences_only and archive_name=='device-presets.json':
+                        from device_profiles import preset
+                        if not isinstance(data,dict):raise ValueError()
+                        data={key:preset(v) for key,v in data.items()}
+                    content = json.dumps(data, ensure_ascii=False).encode('utf-8')
                 else:
                     expanded += len(content)
             except (ValueError, OSError, UnicodeError):
@@ -74,19 +93,30 @@ def build_backup(data_dir, user_fonts_dir):
                 continue
             if expanded > MAX_BYTES:
                 raise ValueError('Распакованные данные превышают предел 256 МБ')
+            if preferences_only:
+                transfer_bytes += len(content)
+                limit = PORTABLE_FONT if archive_name.startswith('user_fonts/') else PORTABLE_SETTINGS
+                if len(content)>limit or transfer_bytes>PORTABLE_BUDGET or len(manifest)>=11998:
+                    raise ValueError('Разделите большую коллекцию или создайте полную резервную копию.')
             archive.writestr(archive_name, content)
             manifest.append({'path': archive_name, 'bytes': len(content), 'sha256': hashlib.sha256(content).hexdigest()})
-        archive.writestr('manifest.json', json.dumps({'format': 'pero-user-backup', 'version': 1,
+        metadata=json.dumps({'format': 'pero-user-backup', 'version': 1,
             'created_at': datetime.now(timezone.utc).isoformat(), 'files': manifest,
-            'skipped': skipped, 'restore_supported': False}, ensure_ascii=False, indent=2))
+            'skipped': skipped, 'restore_supported': False}, ensure_ascii=False, indent=2)
+        if preferences_only and (len(metadata.encode('utf-8'))>3*1024*1024 or skipped):
+            raise ValueError('Не все файлы можно перенести. Проверьте коллекцию или создайте полную резервную копию.')
+        archive.writestr('manifest.json', metadata)
         archive.writestr('README.txt', 'Резервная копия данных Pero\n\n'
-            'Автоматическое восстановление пока не поддерживается.\n'
+            'Для переноса почерков и наборов откройте «Инструменты Arctic», затем «Перенос настроек». '
+            'Полное автоматическое восстановление документов и заданий не выполняется.\n'
             'Для ручного переноса закройте Pero, сохраните копию текущей папки данных, '
             'затем перенесите нужные файлы в соответствующие папки данных той же версии Pero. '
             'Папка user_fonts содержит пользовательские почерки.\n'
             'manifest.json содержит список, размеры и SHA-256 файлов; skipped перечисляет '
             'пропущенные файлы. Секретные поля исключены. Проекты вне папки приложения '
             'нужно копировать отдельно.\n')
+    if preferences_only and output.tell()>PORTABLE_ZIP:
+        raise ValueError('Архив переноса слишком большой. Создайте полную резервную копию.')
     return output.getvalue()
 
 

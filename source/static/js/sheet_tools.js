@@ -36,6 +36,7 @@
     function sync() {
       const cell = Number(ed.gridSettings?.cellMm);
       snap.disabled = !ed.getSelectedImage() || ed.gridType !== 'squared' || ed.regularTextMode || !Number.isFinite(cell) || cell <= 0;
+      snap.hidden = snap.disabled;
       snap.title = snap.disabled ? 'Выберите картинку и включите клетку листа' : `К ближайшему узлу клетки ${mm(cell)} мм; размер картинки сохранится`;
       if (!active) return;
       if (page !== ed.activePageIdx) { page = ed.activePageIdx; first = last = null; complete = false; status.textContent = hint; }

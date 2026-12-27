@@ -1,0 +1,195 @@
+/* Four groups share two rows of controls. Whole groups wrap on narrower devices. */
+#editor-ribbon #ribbon-panel-layout.compact-paper {
+  --paper-row: 32px;
+  --paper-head: 24px;
+  --paper-gap: 4px;
+  padding: 4px;
+  column-gap: 0;
+  row-gap: 10px;
+  max-height: min(50dvh, 340px);
+  height: auto;
+  flex-wrap: wrap;
+  align-content: start;
+  overflow: auto;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper > .command-section {
+  box-sizing: border-box;
+  flex: 1 1 var(--paper-width);
+  min-width: min(100%, var(--paper-width));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: var(--paper-head) auto;
+  padding-inline: clamp(5px, calc(3vw - 26px), 16px);
+  gap: var(--paper-gap) 0;
+}
+#ribbon-panel-layout.compact-paper > [data-section=format] { --paper-width: 184px; }
+#ribbon-panel-layout.compact-paper > .grid-guide-section { --paper-width: 218px; }
+#ribbon-panel-layout.compact-paper > [data-section=margins] { --paper-width: 218px; }
+#ribbon-panel-layout.compact-paper > [data-section=spacing] { --paper-width: 252px; }
+
+#editor-ribbon #ribbon-panel-layout.compact-paper .command-heading {
+  font-size: 12px;
+  font-weight: 600;
+  align-self: center;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper :is(.command-controls,.grid-guide-controls) {
+  grid-area: 2 / 1 / 3 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, var(--paper-row));
+  grid-auto-flow: row;
+  align-content: center;
+  gap: var(--paper-gap) 6px;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper [data-section=format] .command-controls {
+  grid-template-columns: minmax(0, 1fr);
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper :is(.command-chip-row,.command-chips) {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper .command-chip {
+  flex: 1 1 auto;
+  font-size: 11px !important;
+  padding: 2px !important;
+  min-height: 0;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper .grid-guide-controls button {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 2px !important;
+  font-size: 11px !important;
+  white-space: nowrap;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper #write-on-lines-section {
+  display: flex;
+  padding: 0;
+  gap: 0;
+  min-width: 0;
+  border: none;
+  align-self: center;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper #write-on-lines-section label {
+  margin: 0;
+  font-size: 11px;
+  white-space: nowrap;
+  min-height: var(--paper-head);
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper #write-on-lines-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper .command-number small,
+#editor-ribbon #ribbon-panel-layout.compact-paper #toolbar-remove-bottom-margin {
+  display: none !important;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper [data-section=margins] .command-field {
+  flex-direction: row;
+  align-items: center !important;
+  justify-content: space-between;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper [data-section=margins] .command-number {
+  width: 53%;
+  height: 100%;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper [data-section=spacing] .command-controls {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper [data-section=spacing] .command-field {
+  grid-column: span 2;
+  gap: 1px !important;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper .command-compact {
+  grid-column: span 3;
+  font-size: 11px !important;
+  min-height: 24px;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper #compact-lines-status:not(:empty) {
+  display: block !important;
+  align-self: center;
+  font-size: 11px;
+}
+
+#print-origin-slot #start-point-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0 !important;
+  max-width: none !important;
+  gap: 6px;
+  padding: 0;
+  border: none;
+}
+#print-origin-slot #start-point-section .command-heading { font-weight: 600; }
+#print-origin-slot #start-point-section :is(button,select) {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-height: 32px !important;
+  font-size: 12px !important;
+  margin: 0 !important;
+}
+#print-origin-slot #start-point-section label {
+  white-space: normal !important;
+  min-height: 28px !important;
+  font-size: 12px !important;
+}
+@media (pointer:coarse) {
+  #editor-ribbon #ribbon-panel-layout.compact-paper {
+    --paper-head: 32px;
+    --paper-row: 44px;
+  }
+  #editor-ribbon #ribbon-panel-layout.compact-paper :is(.command-compact,.command-number) {
+    min-height: 36px;
+  }
+}
+
+/* The upper row shows physical paper pitch and the independent writing stride. */
+#editor-ribbon #ribbon-panel-layout.compact-paper [hidden] {display:none!important}
+#editor-ribbon #ribbon-panel-layout.compact-paper :is(#paper-pitch-field,#write-on-lines-section:has(#paper-stride:not([hidden]))) {
+  grid-column:1/-1;
+  display:flex;
+  flex-flow:row nowrap;
+  width:100%;
+  height:var(--paper-head);
+  align-items:center;
+  justify-content:space-between;
+  gap:4px;
+  min-width:0;
+  margin:0;
+  font-size:12px;
+  font-weight:550;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper :is(#paper-pitch,#paper-stride) {
+  min-width:0;
+  min-height:0!important;
+  height:var(--paper-head)!important;
+  font-size:11px!important;
+  border:1px solid var(--border-color);
+  background:var(--bg-input);
+  color:var(--text-main);
+  border-radius:5px;
+  padding:0 4px!important;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper #paper-pitch {width:72px}
+#editor-ribbon #ribbon-panel-layout.compact-paper #paper-stride {width:116px;cursor:pointer}
+#editor-ribbon #ribbon-panel-layout.compact-paper #paper-pitch:read-only {background:transparent}
+#editor-ribbon #ribbon-panel-layout.compact-paper [data-section=margins] .command-field>span:first-child {
+  white-space:normal;
+  line-height:1.15;
+  min-width:0;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper :is(#paper-pitch,#paper-stride):focus-visible {
+  outline:2px solid var(--accent-blue);
+  outline-offset:1px;
+}
+#editor-ribbon #ribbon-panel-layout.compact-paper :is(#toolbar-line-spacing,#compact-lines-gap):disabled {
+  background:color-mix(in srgb,var(--text-muted) 9%,var(--bg-input))!important;
+  color:var(--text-muted)!important;
+  cursor:not-allowed;
+}

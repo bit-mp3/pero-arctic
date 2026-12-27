@@ -2,14 +2,13 @@
 (()=>{async function init(){
  while(!window.documentToolsReady)await new Promise(resolve=>setTimeout(resolve,30));
  const ed=window.editor,tools=window.documentTools;
- const parent=document.querySelector('#editor-ribbon .ribbon-top')||document.getElementById('open-text-editor')?.parentElement;
+ const parent=document.querySelector('#editor-ribbon .ribbon-top');
  if(!ed||!parent)return;
  const fields=['fontSize','lineSpacing','marginTop','marginBottom','marginLeft','marginRight'];
  const clone=value=>JSON.parse(JSON.stringify(value));
  function fingerprint(){const state=ed.exportProjectState();delete state.timestamp;delete state.uiSettings;return JSON.stringify(state);}
  const launch=tools.button(parent,'ai-assistant-open','ИИ-помощник',open);
  launch.title='Подготовить конспект из текста или Word и проверить перед применением';
- const textEditor=document.getElementById('open-text-editor');if(textEditor?.parentElement===parent)textEditor.after(launch);
  const style=document.createElement('style');style.textContent=`
  #ai-assistant-dialog{width:min(840px,calc(100vw - 24px))}
  #ai-assistant-dialog .ai-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}

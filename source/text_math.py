@@ -12,15 +12,26 @@ def formula_key(latex,occurrence=0):return latex+'␟'+str(occurrence)
 
 def split_math(latex):
     depth=0;cuts=[0];i=0
+    # A matrix/case block is one indivisible atom even when its rows contain
+    # operators. Ignore escaped braces and delimiters around a whole system.
+    blocks=fences=0
     while i<len(latex):
         c=latex[i]
+        if c=='\\':
+            command=re.match(r'\\([A-Za-z]+|.)',latex[i:])
+            if command:
+                name=command[1]
+                if name=='begin':blocks+=1
+                elif name=='end':blocks=max(0,blocks-1)
+                elif name=='left':fences+=1
+                elif name=='right':fences=max(0,fences-1)
+                elif not (depth or blocks or fences) and i and name in ('approx','pm','mp','le','leq','ge','geq','neq'):
+                    cuts.append(i)
+                i+=len(command[0])
+                continue
         if c in '{([':depth+=1
         elif c in '})]':depth=max(0,depth-1)
-        if not depth and i>0:
-            if c in '=+-':cuts.append(i)
-            elif c=='\\':
-                command=re.match(r'\\(?:approx|pm|mp|leq?|geq?|neq)\b',latex[i:])
-                if command:cuts.append(i)
+        if not (depth or blocks or fences) and i>0 and c in '=+-':cuts.append(i)
         i+=1
     cuts.append(len(latex))
     cuts=sorted(set(cuts))

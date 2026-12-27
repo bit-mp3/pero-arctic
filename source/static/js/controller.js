@@ -26,7 +26,7 @@ class MachineController {
       const response = await fetch('/api/' + path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({link:window.visualizer?.link??null,...payload})
       });
       const result = await response.json();
       if (!response.ok || !result.success) {
@@ -49,7 +49,12 @@ class MachineController {
 
   penDown() { return this.sendManual('pen', {action: 'down'}); }
 
-  setZero() { return this.sendManual('zero', {axes: 'XYZ'}); }
+  async setZero() {
+    const link=window.visualizer?.link;
+    const result=await this.sendManual('zero', {axes: 'XYZ'});
+    if(result?.success)window.arcticOrigin?.acknowledge(link);
+    return result;
+  }
 
   returnZero() {
     const feed = parseFloat(document.getElementById('cfg-travel')?.value || 10000);
@@ -188,7 +193,7 @@ class MachineController {
         const res = await fetch('/api/command', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ cmd })
+          body: JSON.stringify({cmd,link:window.visualizer?.link??null})
         });
         const data = await res.json();
         if (!res.ok || data.success === false) throw Error(data.error || 'Команда отклонена');

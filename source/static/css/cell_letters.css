@@ -1,0 +1,30 @@
+#ast-cell-block .ast-panes {align-items:start;gap:22px}
+#ast-cell-block :is(.cl-form,.cl-view) {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#ast-cell-block .ast-grid {align-items:end;gap:9px 12px}
+#ast-cell-block .ast-field textarea {min-height:84px;max-height:160px;line-height:1.55;tab-size:4}
+#ast-cell-block .cl-examples {display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+#ast-cell-block .cl-examples span {margin-inline-end:4px}
+#ast-cell-block .cl-examples button.btn {min-height:30px!important;padding:4px 10px!important}
+#ast-cell-block .ast-field.ast-check {min-height:26px}
+#ast-cell-block .cl-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:3px;
+  background:var(--ast-tint);border:1px solid var(--ast-line);border-radius:11px}
+#ast-cell-block .cl-tabs button {font:550 13px/1.3 "Golos Text",system-ui,sans-serif;cursor:pointer;min-height:34px;
+  background:transparent;color:inherit;border:1px solid transparent;border-radius:8px;touch-action:manipulation}
+#ast-cell-block .cl-tabs button:hover {background:var(--ast-tint)}
+#ast-cell-block .cl-tabs button[aria-pressed=true] {color:var(--md-sys-color-on-primary,#fff);background:var(--ast-accent)}
+#ast-cell-block .ast-summary {padding:0;font-size:16px;line-height:1.3}
+#ast-cell-block :is(.cl-hint,.ast-note) {font-size:13px;line-height:1.5;margin:0;text-wrap:pretty}
+#cl-proof.is-paper {cursor:crosshair;touch-action:manipulation}
+@media(max-width:680px){
+  #ast-cell-block .ast-panes {grid-template-columns:minmax(0,1fr);gap:9px}
+  #ast-cell-block :is(.cl-form,.cl-view) {display:contents}
+  #ast-cell-block .cl-form>:is(:first-child,.cl-examples) {order:-2}
+  #ast-cell-block .cl-view>:is(.cl-tabs,.ast-plot,.ast-summary,.cl-hint) {order:-1}
+  #ast-cell-block footer :is(.tools-error,.ast-notice){flex-basis:100%}
+}
+@media(pointer:coarse){
+  #ast-cell-block .cl-tabs button,#ast-cell-block .cl-examples button.btn {min-height:40px!important}
+}
+@media(forced-colors:active){
+  #ast-cell-block .cl-tabs button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-2px}
+}

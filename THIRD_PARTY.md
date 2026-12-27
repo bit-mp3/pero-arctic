@@ -4,6 +4,8 @@
 
 ## Почерки и интерфейс
 
+* Для автономного каталога использованы исходные файлы Caveat, Neucha, Pangolin, Shantell Sans, Playpen Sans, Yomogi, Klee One, Great Vibes, Marck Script и Bad Script из [Google Fonts](https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl). Лицензия SIL Open Font License 1.1. Уведомления и оригиналы находятся в `_internal/static/ofl`, контрольные суммы записаны в manifest.json.
+
 * Авторские почерки с номерами от 1 до 5 предоставил владелец проекта. В файлах остались геометрия, варианты символов и параметры соединений.
 * В почерках с номерами от 6 до 10 сохранена атрибуция исходной коллекции KX-02. Отдельная лицензия на эти данные в комплекте отсутствует. Перед самостоятельным распространением проверьте разрешение правообладателей.
 * Для интерфейса и сайта используется Golos Text. Условия SIL Open Font License 1.1 находятся в `source/static/fonts/GolosText-OFL.txt`. В Windows-версии путь начинается с `_internal/static/`.

@@ -69,20 +69,13 @@ class FontBuilder {
   }
 
   getCurrentGlyphKey() {
-    if (this.currentVariant === 2) return `${this.currentChar}_v2`;
-    if (this.currentVariant === 3) return `${this.currentChar}_v3`;
-    return this.currentChar;
+    return ArcticGlyphs.key(this.currentChar,this.currentVariant);
   }
 
       getCurrentGlyph() {
-        const key = this.getCurrentGlyphKey();
-        if (!this.fontData.glyphs[key]) {
-          const base = this.fontData.glyphs[this.currentChar] || { width: 12.0, strokes: [] };
-          this.fontData.glyphs[key] = JSON.parse(JSON.stringify(base));
-          if (this.currentVariant !== 1) this.fontData.glyphs[key]._inheritsFirst = true;
-        }
-        this.normalizeAnchors(this.fontData.glyphs[key]);
-        return this.fontData.glyphs[key];
+        const glyph=ArcticGlyphs.get(this);
+        this.normalizeAnchors(glyph);
+        return glyph;
       }
 
       beginGlyphEdit() {
@@ -102,8 +95,7 @@ class FontBuilder {
           const variant = this.fontData.glyphs[key];
           // Existing fonts without inheritance metadata remain independent.
           if (!variant || variant._inheritsFirst === true) {
-            this.fontData.glyphs[key] = JSON.parse(JSON.stringify(base));
-            this.fontData.glyphs[key]._inheritsFirst = true;
+            this.fontData.glyphs[key] = ArcticGlyphs.inherit(base);
           }
         }
       }
@@ -201,6 +193,7 @@ class FontBuilder {
 
   useTemplate() {
     const base = this.baseFontData;
+    window.PeroCapture?.copyCredits(this.fontData,base,true);
     this.fontData.id = 'user_font_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
     this.fontData.cursive_enabled = base.cursive_enabled === true;
     this.fontData.glyphs = JSON.parse(JSON.stringify(base.glyphs));
@@ -251,7 +244,7 @@ class FontBuilder {
     this.currentChar = ch;
     if(changed || variant !== undefined){
       this.undoStack=[];
-      this.currentVariant=[1,2,3].includes(Number(variant))?Number(variant):1;
+      this.currentVariant=Number.isInteger(variant)&&variant>0&&variant<=ArcticGlyphs.entries(this.fontData.glyphs,ch).length?variant:1;
       document.querySelectorAll('.btn-glyph-variant').forEach(btn=>btn.classList.toggle('active',Number(btn.dataset.variant)===this.currentVariant));
     }
     const charDisplay = document.getElementById('current-char-display');
@@ -365,7 +358,7 @@ class FontBuilder {
   }
 
   saveUndo() {
-    this.undoStack.push({key:this.getCurrentGlyphKey(),glyph:JSON.parse(JSON.stringify(this.getCurrentGlyph()))});
+    this.undoStack.push({key:this.getCurrentGlyphKey(),glyph:ArcticGlyphs.single(this.getCurrentGlyph())});
     if(this.undoStack.length>50)this.undoStack.shift();
   }
 
@@ -393,19 +386,16 @@ class FontBuilder {
     this.saveUndo();
     this.beginGlyphEdit();
     this.isDirty = true;
-    const key = this.getCurrentGlyphKey();
-    if (this.fontData.glyphs[key]) {
-      this.fontData.glyphs[key].strokes = [];
-      this.renderGlyphBoard();
-      this.renderGlyphGrid();
-      this.renderTestPreview();
-    }
+    this.getCurrentGlyph().strokes=[];
+    this.renderGlyphBoard();
+    this.renderGlyphGrid();
+    this.renderTestPreview();
   }
 
   undoStroke() {
     const saved=this.undoStack.pop();
     if(!saved||saved.key!==this.getCurrentGlyphKey())return;
-    this.fontData.glyphs[saved.key]=saved.glyph;
+    ArcticGlyphs.replace(this,saved.glyph);
     if(this.currentVariant===1)this.pendingGlyphEdit=this.currentChar;
     this.isDirty=true;this.renderGlyphBoard();this.renderGlyphGrid();this.renderTestPreview();
   }
@@ -415,11 +405,12 @@ class FontBuilder {
       alert("Базовый шрифт ещё не загружен!");
       return;
     }
-    const baseGlyph = this.baseFontData.glyphs[this.currentChar];
+    const baseGlyph = ArcticGlyphs.lookup(this.baseFontData.glyphs,this.currentChar,this.currentVariant) || this.baseFontData.glyphs[this.currentChar];
     if (baseGlyph) {
-      const key = this.getCurrentGlyphKey();
+      window.PeroCapture?.copyCredits(this.fontData,this.baseFontData);
       this.saveUndo();
-      this.fontData.glyphs[key] = JSON.parse(JSON.stringify(baseGlyph));
+      const current=this.getCurrentGlyph();
+      ArcticGlyphs.replace(this,{...ArcticGlyphs.single(baseGlyph),word_positions:current.word_positions,position:current.position,context:current.context});
       this.beginGlyphEdit();
       this.isDirty = true;
       const slider = document.getElementById('glyph-width-slider');
@@ -488,7 +479,8 @@ class FontBuilder {
 
     for (let ci = 0; ci < sampleChars.length; ci++) {
       const ch = sampleChars[ci];
-      const estimatedGlyph=ch===this.currentChar?this.getCurrentGlyph():this.fontData.glyphs[ch]||this.baseFontData?.glyphs?.[ch];
+      let estimatedGlyph=ch===this.currentChar?this.getCurrentGlyph():this.fontData.glyphs[ch]||this.baseFontData?.glyphs?.[ch];
+      estimatedGlyph=window.inkStudio?.previewGlyph?.(this,ch,sampleChars,ci,estimatedGlyph)||estimatedGlyph;
       const estimatedWidth=(/\s/.test(ch)?8:(estimatedGlyph?.width||12))*scale+.8;
       if(ch!=='\n'&&curX+estimatedWidth>w-20&&curX>14){curX=14;baseY+=52;previousJoin=null;}
       caretStops.push({index:utfIndex,x:curX,y:baseY});utfIndex+=ch.length;
@@ -513,6 +505,7 @@ class FontBuilder {
       }
 
       if(ch===this.currentChar)glyph=this.getCurrentGlyph();
+      glyph=window.inkStudio?.previewGlyph?.(this,ch,sampleChars,ci,glyph)||glyph;
       if (!glyph) {
         previousJoin = null;
         curX += 8.0 * scale;

@@ -1,0 +1,201 @@
+/* Arctic table editor. All dimensions below are scoped to this native dialog. */
+dialog#table-studio {
+  --ts-ink:var(--text-main,#152f46);
+  --ts-accent:var(--md-sys-color-primary,var(--accent-blue,#155d66));
+  --ts-panel:var(--bg-panel,#fff);
+  --ts-line:var(--border-color,#bacbd7);
+  --ts-wash:color-mix(in srgb,var(--ts-accent) 6%,var(--ts-panel));
+  --ts-muted:color-mix(in srgb,var(--ts-ink) 76%,var(--ts-panel));
+  width:min(1220px,calc(100vw - 32px))!important;
+  max-width:100vw;
+  max-height:calc(100dvh - 28px);
+  border-radius:16px;
+  padding:0;
+  overflow:hidden;
+  color:var(--ts-ink);
+  background:var(--ts-panel);
+  border:1px solid var(--ts-line);
+  box-shadow:0 12px 70px #12253536;
+  font:14px/1.45 "Golos Text",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+#table-studio[open] {display:flex;flex-direction:column}
+#table-studio *, #table-studio {box-sizing:border-box}
+#table-studio [hidden] {display:none!important}
+#table-studio::backdrop {background:#14233368}
+#table-studio :is(header,footer) {
+  padding:12px 20px;
+  flex:none;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  background:var(--ts-panel);
+}
+#table-studio header {border-bottom:1px solid var(--ts-line);font-size:18px;letter-spacing:-.03em}
+#table-studio header button {font-size:20px;min-width:34px;padding:2px 6px;border-color:transparent;background:transparent}
+#table-studio footer {border-top:1px solid var(--ts-line)}
+#table-studio .tools-body {
+  display:block;
+  min-height:0;
+  max-height:none;
+  overflow:auto;
+  padding:0;
+  overscroll-behavior:contain;
+}
+#table-studio .tools-error {flex:1 0 100%;max-height:62px;overflow:auto;margin:0;padding:6px 10px;border-radius:6px;font-size:13px}
+#table-studio :is(button,input,select,textarea) {
+  font:inherit;
+  letter-spacing:normal;
+  color:var(--ts-ink);
+  background:var(--ts-panel);
+  border:1px solid var(--ts-line);
+  box-shadow:none;
+  border-radius:7px;
+  min-height:34px;
+  max-width:100%;
+  width:auto;
+  margin:0;
+  padding:5px 9px;
+}
+#table-studio :is(button,select) {cursor:pointer;font-size:13px}
+#table-studio button {line-height:1.25;font-weight:550;white-space:normal;min-width:0;height:auto}
+#table-studio select {min-width:0;max-width:min(100%,220px);padding-right:22px;text-overflow:ellipsis}
+#table-studio :is(button,select,input):disabled {cursor:default;opacity:.5}
+#table-studio button:hover:enabled {background:var(--ts-wash);border-color:var(--ts-accent)}
+#table-studio :focus-visible {outline:2px solid var(--ts-accent)!important;outline-offset:2px}
+#table-studio button.ts-primary {background:var(--ts-accent);color:var(--md-sys-color-on-primary,#fff);padding:8px 18px;border-color:transparent}
+#table-studio button.ts-primary:hover:enabled {background:color-mix(in srgb,var(--ts-accent) 85%,#001f33)}
+#table-studio .ts-accent {background:var(--ts-wash);color:var(--ts-accent);border-color:color-mix(in srgb,var(--ts-accent) 46%,var(--ts-panel))}
+#table-studio .ts-status {margin-right:auto;flex:1 1 152px;font-size:13px;overflow-wrap:anywhere}
+#table-studio .ts-bar {display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+#table-studio .ts-sources {padding:10px 20px;border-bottom:1px solid var(--ts-line)}
+#table-studio .ts-sources .ts-muted {flex:1 1 140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#table-studio .ts-layout {display:grid;grid-template-columns:minmax(0,1.66fr) minmax(338px,1fr)}
+#table-studio .ts-data,#table-studio .ts-preview {display:flex;flex-direction:column;gap:12px;padding:16px 20px;min-width:0}
+#table-studio .ts-data {padding-right:18px}
+#table-studio .ts-preview {background:var(--ts-wash);border-left:1px solid var(--ts-line);gap:10px}
+#table-studio .ts-preview strong {margin-right:auto;font-size:15px}
+#table-studio .ts-preview .ts-bar select {max-width:145px}
+#table-studio .ts-muted,#table-studio .ts-size,#table-studio .ts-warning {font-size:13px;line-height:1.45;color:var(--ts-muted);margin:0;overflow-wrap:anywhere}
+#table-studio .ts-size {color:var(--ts-ink);font-weight:550}
+#table-studio .ts-warning {background:#fff3d4;color:#744508;border-left:3px solid #b66b08;padding:6px 10px}
+#table-studio .ts-sizing {display:flex;flex-wrap:wrap;gap:8px}
+#table-studio .ts-sizing button {flex:1 1 124px;min-height:38px;text-wrap:balance}
+#table-studio .ts-sizing button[aria-busy=true] {cursor:progress;color:var(--ts-muted)}
+#table-studio .ts-sizing button:last-child {flex-grow:1.55;flex-basis:160px}
+#table-studio .ts-fit-summary {margin:0;font:inherit;font-size:13px;color:var(--ts-ink);padding-left:9px;border-left:3px solid var(--ts-accent)}
+#table-studio .ts-marker {color:var(--ts-accent);font-weight:650;font-size:13px;min-width:42px;overflow-wrap:anywhere;border-color:transparent;background:var(--ts-wash)}
+#table-studio .ts-marker[aria-pressed="true"] {border-color:var(--ts-accent);box-shadow:inset 0 0 0 1px var(--ts-accent)}
+#table-studio .ts-cell-options, #table-studio .ts-fields {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#table-studio .ts-cell-options {grid-template-columns:1fr 1fr 1.25fr 1fr}
+#table-studio .ts-field {display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;color:var(--ts-muted);font-size:12px}
+#table-studio .ts-field :is(input,select) {min-width:0;width:100%;font-size:14px}
+#table-studio .ts-check {display:flex;align-items:center;gap:9px;min-height:32px;cursor:pointer;font-size:13px}
+#table-studio .ts-check input {width:17px;height:17px;flex:0 0 17px;min-height:0;padding:0;accent-color:var(--ts-accent);cursor:pointer}
+#table-studio .ts-toggles {display:grid;gap:2px}
+#table-studio .ts-geometry {border-top:1px solid var(--ts-line)}
+#table-studio .ts-geometry summary {padding:10px 0 6px;cursor:pointer;color:var(--ts-accent);font-weight:550}
+#table-studio .ts-geometry .ts-bar {margin-top:10px}
+#table-studio .ts-grid-box {
+  overflow:auto;
+  max-height:clamp(210px,35dvh,460px);
+  min-height:125px;
+  border-radius:9px;
+  border:1px solid var(--ts-line);
+  scroll-padding:40px 10px 10px 50px;
+  overscroll-behavior:contain;
+}
+#table-studio .ts-grid {width:100%;border-spacing:0;border-collapse:separate;table-layout:auto;background:var(--ts-panel);color:var(--ts-ink)}
+#table-studio .ts-grid :is(th,td) {border:0;border-right:1px solid var(--ts-line);border-bottom:1px solid var(--ts-line);padding:0;text-align:center}
+#table-studio .ts-grid td {min-width:96px;vertical-align:middle}
+#table-studio .ts-grid :is(th,td):last-child {border-right:none}
+#table-studio .ts-grid tr:last-child td {border-bottom:none}
+#table-studio .ts-grid th {background:var(--ts-wash);position:sticky;left:0;z-index:1;min-width:38px}
+#table-studio .ts-grid thead th {top:0;left:auto;z-index:2;min-width:96px}
+#table-studio .ts-grid th:first-child {left:0;min-width:38px;width:42px}
+#table-studio .ts-grid thead th:first-child {z-index:3}
+#table-studio .ts-grid th button {width:100%;font-size:12px;color:var(--ts-muted);min-height:29px;background:transparent;border:0;border-radius:0;padding:4px}
+#table-studio .ts-grid th button:hover:enabled {color:var(--ts-ink);background:color-mix(in srgb,var(--ts-accent) 16%,var(--ts-panel))}
+#table-studio .ts-grid textarea {
+  display:block;
+  resize:none;
+  font:inherit;
+  width:100%;
+  min-width:90px;
+  height:auto;
+  min-height:38px;
+  border:0;
+  border-radius:0;
+  padding:8px 9px;
+  line-height:21px;
+  background:transparent;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  field-sizing:content;
+  max-height:105px;
+  overflow:auto;
+  scrollbar-width:thin;
+}
+#table-studio .ts-grid .ts-heading td {background:var(--ts-wash);font-weight:600}
+#table-studio .ts-grid td.ts-selected {background:color-mix(in srgb,var(--ts-accent) 14%,var(--ts-panel))}
+#table-studio .ts-grid td:focus-within {box-shadow:inset 0 0 0 2px var(--ts-accent);background:var(--ts-panel)}
+#table-studio .ts-grid :is(textarea,button):focus-visible {outline-offset:-2px}
+#table-studio .ts-paper {display:flex;align-items:center;justify-content:center;overflow:auto;background:white;border:1px solid var(--ts-line);min-height:142px;max-height:clamp(220px,32dvh,440px);padding:9px;border-radius:7px}
+#table-studio .ts-paper[aria-busy="true"] {opacity:.65}
+#table-studio .ts-paper canvas {display:block;max-width:100%;max-height:clamp(200px,29dvh,420px);height:auto;width:auto;object-fit:contain;touch-action:pan-y pan-x}
+#table-studio.ts-zoom .ts-layout {display:block}
+#table-studio.ts-zoom .ts-data, #table-studio.ts-zoom .ts-sources {display:none}
+#table-studio.ts-zoom .ts-paper {display:block;max-height:58dvh}
+#table-studio.ts-zoom .ts-paper canvas {width:100%;max-height:none;object-fit:initial}
+@media (max-width:950px) {
+  #table-studio .ts-layout {grid-template-columns:minmax(0,1.3fr) minmax(292px,1fr)}
+  #table-studio .ts-data,#table-studio .ts-preview {padding:12px 14px}
+  #table-studio .ts-cell-options,#table-studio .ts-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:740px) {
+  dialog#table-studio {width:calc(100vw - 12px)!important;max-height:calc(100dvh - 12px);border-radius:11px}
+  #table-studio .ts-layout {display:block}
+  #table-studio .ts-preview {border-left:0;border-top:1px solid var(--ts-line)}
+  #table-studio :is(header,footer),#table-studio .ts-sources {padding:9px 12px;gap:6px}
+  #table-studio .ts-sources .ts-muted {flex-basis:110px}
+  #table-studio .ts-grid-box {max-height:260px}
+  #table-studio .ts-grid-bar {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+  #table-studio .ts-grid-bar :is(button,select) {padding:5px 3px;text-align:center;width:100%;font-size:12px}
+  #table-studio .ts-grid-bar select {padding-right:14px}
+  #table-studio .ts-status {font-size:12px;flex-basis:100px}
+  #table-studio :is(button,input,select) {min-height:37px}
+  #table-studio .ts-sizing button {min-height:44px}
+}
+
+/* Floats over the paper, never changes the scrollable canvas geometry. */
+#ts-sheet-controls {
+  position:absolute; box-sizing:border-box; z-index:4; display:grid;
+  grid-template-columns:minmax(43px,1fr) minmax(46px,.88fr) auto minmax(34px,1fr) 25px;
+  align-items:center; gap:3px; height:28px; padding:1px 3px; overflow:hidden;
+  background:var(--bg-panel,#fff); color:var(--text-main,#1f3549);
+  border:1px solid var(--border-color,#b9ccdb); border-radius:7px;
+  box-shadow:0 2px 6px #19344a26; font:500 12px/1.2 "Golos Text",system-ui,sans-serif;
+}
+#ts-sheet-controls[hidden]{display:none}
+#ts-sheet-controls :is(input,select,button) {
+  min-width:0; width:100%; min-height:0; height:24px; box-sizing:border-box;
+  border:0; border-radius:4px; padding:1px 4px; margin:0;
+  color:inherit; background:transparent; font:inherit; font-variant-numeric:tabular-nums;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#ts-sheet-controls :is(input,select){background:var(--bg-input,#eef4f8)}
+#ts-sheet-controls button,#ts-sheet-controls select{cursor:pointer}
+#ts-sheet-controls button{font-weight:600;color:var(--accent-blue,#075985)}
+#ts-sheet-controls .ts-sheet-remove{color:var(--md-sys-color-error,#a22c35);font-size:19px}
+#ts-sheet-controls :is(select,button):hover{background:var(--bg-hover,#dfeef7)}
+#ts-sheet-controls :focus-visible{outline:2px solid var(--accent-blue,#075985);outline-offset:-2px}
+#ts-sheet-controls .ts-sheet-access{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#ts-sheet-controls.ts-narrow{grid-template-columns:32px minmax(0,1fr) 24px 24px;gap:1px;padding:0 1px;height:24px;font-size:11px}
+#ts-sheet-controls.ts-narrow :is(input,select,button){padding:0 1px;height:22px;text-overflow:clip}
+#ts-sheet-controls.ts-narrow #ts-sheet-edit{font-size:15px}
+#ts-sheet-controls.ts-narrow input{appearance:textfield;text-align:center}
+#ts-sheet-controls.ts-narrow input::-webkit-inner-spin-button{appearance:none}
+#ts-sheet-controls.ts-narrow>span:not(.ts-sheet-access){display:none}
+#document-canvas[tabindex="0"]:focus-visible{outline:2px solid var(--accent-blue,#075985);outline-offset:-2px}
+@media print{#ts-sheet-controls{display:none!important}}

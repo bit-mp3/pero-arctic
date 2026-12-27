@@ -1,0 +1,138 @@
+/* A precision inspector for one handwriting variant. */
+#glyph-nodes-open { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+#glyph-nodes {
+  --gn-blue:var(--ui-primary,#135fa0);
+  --gn-ink:var(--text-main,#1b3047);
+  --gn-muted:var(--text-muted,#4f6173);
+  --gn-line:var(--border-color,#cdd8e1);
+  --gn-wash:color-mix(in srgb,var(--gn-blue) 9%,white);
+  font:14px/1.45 var(--ui-font,'Segoe UI',sans-serif);
+  color:var(--gn-ink);
+  background:var(--bg-panel,white);
+  box-sizing:border-box;
+  overflow:hidden;
+  margin:auto;
+  padding:0;
+  border:1px solid var(--gn-line);
+  border-radius:17px;
+  box-shadow:0 12px 64px #16263733;
+  width:min(1020px,96vw);
+  max-width:96vw;
+  height:min(812px,94dvh);
+  max-height:94dvh;
+}
+#glyph-nodes[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
+#glyph-nodes:not([open]), #glyph-nodes [hidden] {display:none!important}
+#glyph-nodes::backdrop {background:#13263c65}
+#glyph-nodes * { box-sizing:border-box; min-width:0; }
+#glyph-nodes :is(header,footer,.gn-toolbar,.gn-nav,.gn-snap) {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  background:transparent;
+}
+#glyph-nodes header, #glyph-nodes footer { padding:12px 18px; }
+#glyph-nodes header { border-bottom:1px solid var(--gn-line); }
+#glyph-nodes footer { border-top:1px solid var(--gn-line); }
+#glyph-nodes h2 { font-size:20px; margin:0; line-height:1.35; }
+#glyph-nodes #gn-letter { font-size:24px; color:var(--gn-blue); margin-left:6px; }
+#glyph-nodes :is(#gn-status,#gn-variant,.gn-space) { flex:1; font-size:13px; color:var(--gn-muted); }
+#glyph-nodes button, #glyph-nodes input[type=number], #glyph-nodes select {
+  border-radius:9px;
+  border:1px solid var(--gn-line);
+  padding:8px;
+  margin:0;
+  background:var(--bg-input,white);
+  color:var(--gn-ink);
+  box-shadow:none;
+  font:inherit;
+  font-size:13px;
+  line-height:1.36;
+  height:auto;
+  min-height:38px;
+  max-width:100%;
+  width:100%;
+}
+#glyph-nodes button { width:auto; font-weight:550; white-space:normal; cursor:pointer; padding-inline:12px; }
+#glyph-nodes button:hover:enabled, #glyph-nodes button[aria-pressed=true] {
+  background:var(--gn-wash);
+  border-color:var(--gn-blue);
+  color:var(--gn-blue);
+}
+#glyph-nodes #gn-close { font-size:25px; padding:4px; width:40px; border:none; }
+#glyph-nodes #gn-delete, #glyph-nodes #gn-clear { color:#983312; }
+#glyph-nodes #gn-apply { background:var(--gn-blue); border-color:var(--gn-blue); color:white; }
+#glyph-nodes #gn-apply:hover:enabled { background:color-mix(in srgb,var(--gn-blue) 88%,black); }
+#glyph-nodes button:disabled, #glyph-nodes input:disabled, #glyph-nodes select:disabled { opacity:.5; cursor:not-allowed; }
+#glyph-nodes :is(button,input,select,canvas):focus-visible { outline:3px solid var(--gn-blue); outline-offset:2px; }
+#glyph-nodes .gn-body { display:grid; grid-template-columns:minmax(0,1fr) 294px; min-height:0; }
+#glyph-nodes .gn-work {
+  background:var(--ui-ground,#edf1f5);
+  padding:15px 18px 10px;
+  display:grid;
+  min-height:0;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  gap:12px;
+}
+#glyph-nodes .gn-board { position:relative; min-height:0; }
+#glyph-nodes #gn-canvas { position:absolute; inset:0; width:100%; height:100%; min-height:0; border:none; border-radius:8px; touch-action:none; }
+#glyph-nodes .gn-caption, #glyph-nodes .gn-inspector p {
+  margin:0;
+  font-size:12px;
+  line-height:1.45;
+  color:var(--gn-muted);
+}
+#glyph-nodes .gn-toolbar button { min-width:38px; }
+#glyph-nodes #gn-fit { width:68px; font-variant-numeric:tabular-nums; }
+#glyph-nodes .gn-inspector {
+  padding:16px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  border-left:1px solid var(--gn-line);
+  scrollbar-width:thin;
+}
+#glyph-nodes .gn-inspector label { display:grid; gap:4px; font-size:13px; font-weight:550; }
+#glyph-nodes .gn-inspector label input, #glyph-nodes .gn-inspector label select { font-weight:400; }
+#glyph-nodes .gn-inspector label.gn-snap {
+  display:flex;
+  cursor:pointer;
+  font-weight:400;
+  margin-bottom:12px;
+  gap:7px;
+  min-height:27px;
+}
+#glyph-nodes #gn-snap { width:18px; height:18px; margin:0; accent-color:var(--gn-blue); }
+#glyph-nodes .gn-pair, #glyph-nodes .gn-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-bottom:10px; }
+#glyph-nodes .gn-tools { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#glyph-nodes .gn-inspector button { padding-inline:6px; }
+#glyph-nodes .gn-nav { margin-block:8px 10px; gap:7px; }
+#glyph-nodes .gn-nav button { flex:none; width:38px; }
+#glyph-nodes #gn-length { min-width:42px; white-space:nowrap; }
+#glyph-nodes .gn-merge { display:grid; grid-template-columns:1fr; gap:6px; }
+#glyph-nodes :is(#gn-actions,#gn-link-actions) { padding-top:12px; border-top:1px solid var(--gn-line); }
+#glyph-nodes .gn-inspector p { margin-block:9px; }
+#glyph-nodes #gn-delete, #glyph-nodes #gn-clear { width:100%; }
+@media (min-width:761px) and (max-height:810px) {
+  #glyph-nodes .gn-inspector { padding:12px 14px; }
+  #glyph-nodes .gn-pair, #glyph-nodes .gn-tools { margin-bottom:7px; }
+  #glyph-nodes .gn-nav { margin-block:7px; }
+  #glyph-nodes .gn-inspector .gn-snap { margin-bottom:7px; }
+  #glyph-nodes .gn-inspector p { margin-block:6px; }
+  #glyph-nodes .gn-merge { grid-template-columns:1fr auto; align-items:end; }
+  #glyph-nodes .gn-merge label { grid-template-columns:1fr; }
+}
+@media (max-width:760px), (max-height:510px) {
+  #glyph-nodes { height:100dvh; max-height:100dvh; max-width:100vw; width:100vw; border:0; border-radius:0; }
+  #glyph-nodes header, #glyph-nodes footer { padding:7px 12px; gap:6px; }
+  #glyph-nodes h2 { font-size:17px; }
+  #glyph-nodes .gn-body { display:block; overflow:auto; overscroll-behavior:contain; }
+  #glyph-nodes .gn-work { height:clamp(355px,56dvh,520px); padding:10px; }
+  #glyph-nodes .gn-toolbar { gap:3px; }
+  #glyph-nodes .gn-toolbar button { padding-inline:6px; }
+  #glyph-nodes .gn-inspector { padding:12px; overflow:visible; border:0; }
+  #glyph-nodes .gn-merge { grid-template-columns:1fr auto; align-items:end; }
+  #glyph-nodes :is(#gn-status,#gn-variant) { font-size:12px; }
+}
+@media (pointer:coarse) {
+  #glyph-nodes button, #glyph-nodes .gn-snap { min-height:44px; }
+}

@@ -6,4 +6,4 @@ for(const c of result.candidates){const row=document.createElement('section');ro
 t.paragraph(host,'Повторы сравниваются по форме реально отрисованных букв, без сдвига по листу. Это не номера вариантов; наклон и дрожание могут скрывать сходство.');if(!result.repetitions.length)t.paragraph(host,'Точных повторов соседних появлений одной буквы не найдено.');for(const r of result.repetitions)t.paragraph(host,`«${r.char}»: одинаковая форма повторилась ${r.repeats} раз. Дополнительных вариантов в почерке: ${r.alternatives}.`);
 t.button(v.footer,'font-fit-refresh','Обновить варианты на листе',()=>{v.d.close();document.getElementById('refresh-letter-variants')?.click();});
 }catch(e){v.error.hidden=false;v.error.textContent=e.message;}t.button(v.footer,'','Закрыть',()=>v.d.close());}
-t.button(document.getElementById('font-diagnostics').parentElement,'font-fit-open','Размер и варианты…',open);window.fontFitReady=true;}init();})();
+t.button(document.getElementById('review-secondary') || document.getElementById('font-diagnostics').parentElement,'font-fit-open','Размер и варианты…',open);window.fontFitReady=true;}init();})();

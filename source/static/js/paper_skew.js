@@ -5,6 +5,7 @@
   const parent=document.getElementById('btn-alignment-test')?.parentElement;
   if(!parent)return;
   const opener=t.button(parent,'paper-skew-open','Компенсация перекоса…',async()=>{
+    const link=window.visualizer?.link;
     const v=t.dialog('Компенсация перекоса листа');v.d.classList.add('paper-tools-dialog');
     v.d.setAttribute('aria-label','Компенсация перекоса листа');v.d.querySelector('header button').setAttribute('aria-label','Закрыть');
     t.paragraph(v.body,'Поднимите ручку. Подведите её кнопками к точке на линии тетради и запомните первую точку. Затем подведите правее по той же линии минимум на 20 мм и запомните вторую.');
@@ -15,9 +16,9 @@
     for(const value of [0.1,1,5,10])step.add(new Option(value+' мм',value));step.value='5';label.append(step);v.body.append(label);
     const actions=document.createElement('div');actions.className='paper-skew-actions';v.body.append(actions);
     for(const [text,dx,dy] of [['X −',-1,0],['X +',1,0],['Y −',0,-1],['Y +',0,1]]){
-      t.button(actions,'',text,()=>t.api('/api/paper-skew/jog',{dx:dx*Number(step.value),dy:dy*Number(step.value)}));
+      t.button(actions,'',text,()=>t.api('/api/paper-skew/jog',{dx:dx*Number(step.value),dy:dy*Number(step.value),link}));
     }
-    t.button(actions,'','Поднять ручку',()=>t.api('/api/pen',{action:'up'}));
+    t.button(actions,'','Поднять ручку',()=>t.api('/api/pen',{action:'up',link:link??null}));
     const marks=document.createElement('div');marks.className='paper-skew-actions';v.body.append(marks);
     t.button(marks,'paper-skew-first','Запомнить первую точку',()=>change('first'));
     const second=t.button(marks,'paper-skew-second','Запомнить вторую точку',()=>change('second'));second.disabled=true;

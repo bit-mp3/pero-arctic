@@ -1,0 +1,58 @@
+/* Paper and handwriting belong to the document, never to the glyph workshop. */
+#tab-editor .sidebar-categories {padding-inline:6px!important}
+#tab-editor .sidebar-categories button {flex:1 1 auto!important;padding-inline:4px!important;white-space:normal;overflow-wrap:anywhere}
+#sidebar-panel-hand :is(.form-row:has(#font-select),.form-grid-2:has(#font-size),.form-row:has(#chk-indent),#group-indent-slider),
+#sidebar-panel-hand .accordion-body[hidden] {display:none!important}
+#sidebar-panel-hand .accordion-item {padding:0;margin:6px 0;border:none;border-top:1px solid var(--border-color);border-radius:0;background:transparent}
+#sidebar-panel-hand .accordion-header {display:flex;align-items:center;justify-content:space-between;font:600 13px/1.35 var(--ui-font,sans-serif);text-align:left;background:transparent;color:var(--text-main);min-height:40px;padding:8px 0;cursor:pointer;width:100%}
+#sidebar-panel-hand .accordion-header:hover {color:var(--accent-blue)}
+#sidebar-panel-hand .accordion-header .chevron {transform:rotate(-90deg)}
+#sidebar-panel-hand .accordion-header[aria-expanded=true] .chevron {transform:none}
+#sidebar-panel-hand .accordion-body {padding:0 0 8px;max-height:none;overflow:visible}
+#sidebar-panel-hand .accordion-body:not([hidden]) {display:block}
+#sidebar-panel-hand .accordion-body .range-field {margin:8px 0;min-width:0}
+#sidebar-panel-hand .handwriting-value label {min-width:0;font-size:12px;line-height:1.28}
+#sidebar-panel-hand .handwriting-arrows button {background:var(--bg-input);color:var(--text-main);border:1px solid var(--border-color);border-radius:5px}
+#sidebar-panel-hand .handwriting-arrows button:hover {border-color:var(--accent-blue);cursor:pointer}
+#sidebar-panel-hand .handwriting-guide-hint {margin:6px 0;padding:8px 10px;border-left:3px solid var(--accent-blue);background:color-mix(in srgb,var(--accent-blue) 6%,transparent)}
+#sidebar-panel-hand .guide-holds-value label {color:var(--text-muted)}
+#sidebar-panel-hand #ink-studio-open {margin:0 0 8px;min-height:36px;font-size:12px}
+#tab-editor #editor-ribbon #toolbar-ink-trial {color:var(--accent-blue);font-weight:550;white-space:nowrap;padding:5px 9px!important}
+#tab-editor #editor-ribbon #paragraph-toolbar label:has(#paragraph-first-indent) {white-space:nowrap}
+#tab-editor #editor-ribbon label:has(#show-red-margins) {white-space:normal;width:max-content;max-width:210px}
+#tab-editor #editor-ribbon #paragraph-first-indent {width:50px!important}
+@container editor-bar (max-width:1110px) {
+  #tab-editor #editor-ribbon #toolbar-font-select {width:90px!important}
+  #tab-editor #editor-ribbon #paragraph-toolbar,#tab-editor #editor-ribbon #text-font-toolbar {gap:4px!important}
+  #tab-editor #editor-ribbon #paragraph-toolbar label {font-size:11px!important}
+}
+@container editor-bar (max-width:540px) {
+  #tab-editor #editor-ribbon #toolbar-font-select {width:55px!important}
+  #tab-editor #editor-ribbon #text-font-toolbar>label {font-size:0!important;gap:0!important}
+  #tab-editor #editor-ribbon #paragraph-first-indent {width:38px!important}
+  #tab-editor #editor-ribbon #text-font-toolbar :is(#toolbar-ink-trial,#toolbar-font-gallery) {font-size:11px!important;padding-inline:5px!important}
+}
+#ink-trial {width:min(720px,calc(100vw - 24px))}
+#ink-trial .ink-body {padding:16px 20px;gap:16px;display:block}
+#ink-trial .trial-controls {display:grid;gap:12px}
+#ink-trial label {display:grid;gap:5px;min-width:0;font-size:13px;font-weight:550}
+#ink-trial .trial-fields {display:grid;grid-template-columns:1.2fr 1fr 1fr 1.4fr;align-items:end;gap:10px}
+#ink-trial .trial-controls :is(input,select) {width:100%;min-width:0;min-height:36px;font-size:14px;font-weight:400}
+#ink-trial .trial-sheets {margin-top:16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#ink-trial .trial-row {min-width:0}
+#ink-trial .trial-caption {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;font-size:13px}
+#ink-trial .trial-caption span {font-variant-numeric:tabular-nums;color:var(--ink-quiet);overflow-wrap:anywhere}
+#ink-trial .trial-sheets .ink-preview {margin-top:5px;max-height:min(20vh,170px)}
+#ink-trial .trial-sheets .trial-row:nth-child(2) .ink-preview {border-color:var(--ink-accent)}
+#ink-trial .trial-sheets .ink-note {margin:0}
+#ink-trial .trial-sheets[aria-busy=true] canvas {opacity:.55}
+#ink-trial footer {flex-wrap:wrap}
+#ink-trial #trial-reset {margin-right:auto}
+#ink-trial .ink-action:disabled {opacity:.55;cursor:default}
+@media (max-width:630px) {
+  #ink-trial .trial-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ink-trial .ink-body {padding:12px}
+  #ink-trial footer {padding:10px;gap:6px}
+  #ink-trial footer button {padding:6px 8px;min-height:36px;font-size:12px}
+  #ink-trial #trial-reset {margin:0 auto 0 0}
+}

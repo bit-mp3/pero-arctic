@@ -49,8 +49,16 @@ function init(){
   try{
    const id=selected(),source=await get(id);if(!source)throw Error('Выберите почерк');
    const keys=(variant?[ch+(variant>1?'_v'+variant:'')]:[ch,ch+'_v2',ch+'_v3']).filter(k=>height(source.glyphs[k])>=.001);
+   if(!variant&&source.glyphs[ch]?.variants?.some(g=>height(g)>=.001)&&!keys.includes(ch))keys.push(ch);
    if(!keys.length)throw Error('У буквы нет штрихов для изменения высоты');
-   const font=clone(source),before={};for(const key of keys){before[key]=clone(source.glyphs[key]);font.glyphs[key]=resized(source.glyphs[key],value);}
+   const font=clone(source),before={};
+   for(const key of keys){
+    before[key]=clone(source.glyphs[key]);
+    if(height(source.glyphs[key])>=.001)font.glyphs[key]=resized(source.glyphs[key],value);
+   }
+   if(!variant&&Array.isArray(font.glyphs[ch]?.variants)){
+    font.glyphs[ch].variants=font.glyphs[ch].variants.map(g=>height(g)>=.001?resized(g,value):g);
+   }
    const builtin=!font.is_user;if(builtin){font.id='user_height_'+Date.now().toString(36);font.name+=' '+(window.peroT?.('(размеры)')??'(размеры)');font.is_user=true;}
    const saved=await persist(font,keys);if(builtin){if(offline)studio.selectManagerFont(saved.id);else await manager.selectFont(saved.id);}
    undo={id:saved.id,before,after:Object.fromEntries(keys.map(k=>[k,clone(saved.glyphs[k])]))};
@@ -82,8 +90,10 @@ function init(){
   const result=originalRender.apply(this,args),font=offline?studio.embeddedFonts[selected()]:manager.fonts[selected()];
   for(const cluster of document.querySelectorAll('#specimen-alphabet-container .specimen-variant-cluster')){
    const ch=cluster.querySelector('[data-glyph-char]')?.dataset.glyphChar;if(!ch||!font)continue;
-   const keys=[ch,ch+'_v2',ch+'_v3'].filter(k=>height(font.glyphs[k])>=.001),g=font.glyphs[keys[0]];
-   cluster.dataset.glyphFamily=ch;cluster.querySelector('.variant-cluster-header').append(control(ch,0,g,keys.length));
+   const forms=ArcticGlyphs.entries(font.glyphs,ch).filter(g=>height(g)>=.001);
+   const family=control(ch,0,forms[0],forms.length);
+   if(forms.length>3)family.querySelector('button').textContent=(document.documentElement.lang==='en'?'All variants':'Все варианты')+' ('+forms.length+')';
+   cluster.dataset.glyphFamily=ch;cluster.querySelector('.variant-cluster-header').append(family);
   }
   for(const card of document.querySelectorAll('#specimen-alphabet-container .specimen-card'))if(!card.closest('.specimen-variant-cluster')){card.classList.add('glyph-single');card.querySelector('.glyph-variant-size').open=true;}
   if(busy)lock(true);return result;

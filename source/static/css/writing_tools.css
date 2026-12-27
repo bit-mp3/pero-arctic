@@ -1,0 +1,180 @@
+/* Keep the document available while searching or copying its formatting. */
+:is(.writing-search,.writing-painter,.writing-mini) {
+  --w-surface:var(--bg-panel,#fff);
+  --w-ink:var(--text-main,#182534);
+  --w-muted:var(--text-muted,#506075);
+  --w-line:var(--border-color,#ccd6e2);
+  --w-focus:var(--accent-blue,#0f6cbd);
+  --w-soft:color-mix(in srgb,var(--w-focus) 10%,var(--w-surface));
+  position:fixed;z-index:140;
+  background:var(--w-surface);
+  color:var(--w-ink);
+  box-shadow:0 12px 32px #10283824;
+  border:1px solid var(--w-line);
+  border-radius:12px;
+  font-size:14px;
+  line-height:1.4;
+  font-family:inherit;
+  font-variant-numeric:tabular-nums;
+}
+html[data-interface=material] :is(.writing-search,.writing-painter,.writing-mini) {
+  --w-surface:var(--md-sys-color-surface-container-high,#f1f3f5);
+  --w-ink:var(--md-sys-color-on-surface,#182534);
+  --w-muted:var(--md-sys-color-on-surface-variant,#506075);
+  --w-line:var(--md-sys-color-outline-variant,#c5cbd6);
+  --w-focus:var(--md-sys-color-primary,#125b9d);
+  --w-soft:var(--md-sys-color-secondary-container,#d8e6f4);
+  border-radius:18px;
+}
+:is(.writing-search,.writing-painter,.writing-mini) button {
+  box-sizing:border-box;cursor:pointer;min-height:34px;
+  min-width:34px;padding:5px 9px;
+  font:inherit;font-weight:550;line-height:1.3;
+  color:var(--w-ink);background:transparent;
+  border:1px solid transparent;border-radius:8px;
+  touch-action:manipulation;
+}
+:is(.writing-search,.writing-painter,.writing-mini) button:is(:hover,[aria-pressed=true],[aria-current=true]):not(:disabled) {
+  color:var(--w-focus);background:var(--w-soft);
+}
+:is(.writing-search,.writing-painter,.writing-mini) button:disabled {opacity:.48;cursor:default;}
+:is(.writing-search,.writing-painter,.writing-mini) :is(input,summary,button):focus-visible {
+  outline:2px solid var(--w-focus);outline-offset:1px;
+}
+.writing-search {
+  display:flex;
+  flex-direction:column;
+  width:min(340px,calc(100vw - 24px));
+  max-height:calc(100dvh - 100px);
+  top:72px;
+  right:18px;
+  overflow:auto;overscroll-behavior:contain;
+  box-sizing:border-box;
+}
+.writing-search.writing-left {left:16px;right:auto;}
+.writing-search :is(header,.writing-nav,.writing-actions) {
+  display:flex;align-items:center;gap:4px;
+}
+.writing-search header {flex-shrink:0;padding:10px 12px 8px;border-bottom:1px solid var(--w-line);}
+.writing-search header h2 {margin:0 auto 0 0;font-size:17px;font-weight:650;}
+.writing-search header button,.writing-search .writing-nav button,.writing-painter button {font-size:20px;line-height:1;padding:2px;}
+.writing-search .writing-fields {
+  flex-shrink:0;display:grid;grid-template-columns:minmax(0,1fr);
+  padding:12px 14px;gap:9px;
+}
+.writing-search label,.writing-painter label,.writing-diff label {font-size:13px;font-weight:500;line-height:1.4;}
+.writing-search .ast-field:not(.ast-check) {display:grid;gap:5px;line-height:1.4;}
+.writing-search input:not([type=checkbox]) {
+  min-height:38px;min-width:0;width:100%;padding:7px 10px;
+  box-sizing:border-box;
+  border:1px solid var(--w-line);border-radius:8px;
+  background:var(--bg-input,#fff);color:var(--w-ink);font:inherit;
+}
+.writing-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:5px 10px;}
+.writing-search .ast-check,.writing-painter label {
+  display:flex;align-items:center;gap:7px;min-height:24px;
+  cursor:pointer;
+}
+.writing-search input[type=checkbox],.writing-painter input {
+  height:16px;width:16px;margin:0;order:-1;
+  accent-color:var(--w-focus);flex-shrink:0;
+}
+.writing-search summary {cursor:pointer;font-weight:600;color:var(--w-focus);padding:3px 0;}
+.writing-search details[open] summary {margin-bottom:5px;}
+.writing-search .writing-actions {margin-top:8px;}
+.writing-search .writing-actions button {flex-grow:1;background:var(--w-soft);font-size:13px;}
+.writing-search .writing-nav {padding:5px 12px;border-top:1px solid var(--w-line);flex-shrink:0;}
+.writing-search output {font-size:13px;flex:1;min-width:0;color:var(--w-muted);padding-left:3px;}
+.writing-search .writing-results {
+  display:grid;grid-template-columns:minmax(0,1fr);
+  gap:4px;overflow:auto;overscroll-behavior:contain;
+  max-height:38vh;min-height:84px;
+  padding:2px 8px 10px;
+}
+.writing-search .writing-results:empty,.writing-search .writing-notice:empty {display:none;}
+.writing-search .writing-results button {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);align-items:baseline;
+  gap:10px;
+  text-align:left;padding:9px 8px;
+  font-size:13px;font-weight:400;
+}
+.writing-search .writing-results small {font-size:12px;color:var(--w-muted);}
+.writing-search .writing-results span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.writing-search .writing-results mark {background:#ffe5a0;color:#3b2502;}
+.writing-search .writing-results [aria-current=true] mark {background:var(--w-focus);color:#fff;}
+.writing-search .writing-list-hint,.writing-search .writing-notice {margin:0;padding:4px 12px 10px;color:var(--w-muted);font-size:13px;}
+.writing-mini:not([hidden]),.writing-painter {
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  gap:3px;
+  padding:5px 6px;max-width:calc(100vw - 14px);box-sizing:border-box;
+}
+.writing-mini[hidden] {display:none;}
+.writing-mini button {min-width:30px;padding:5px 7px;font-size:14px;}
+#writing-bold {font-weight:800;}
+#writing-italic {font-style:italic;}
+#writing-underline {text-decoration:underline;}
+#writing-wavy {text-decoration:underline wavy;text-underline-offset:2px;}
+#writing-quote-line {font-size:17px;line-height:1;}
+#writing-strike {text-decoration:line-through;}
+#writing-copy-format {font-size:13px;color:var(--w-focus);}
+.writing-painter {left:50%;bottom:42px;transform:translateX(-50%);gap:10px 16px;padding:8px 12px;}
+.writing-painter span {font-size:13px;overflow-wrap:anywhere;}
+.writing-diff {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.writing-diff>label,.writing-diff>div {display:grid;grid-template-rows:auto 1fr;gap:6px;min-width:0;font-size:13px;font-weight:500;line-height:1.4}
+#writing-rendered{box-sizing:border-box;overflow:auto;overscroll-behavior:contain;height:196px;padding:10px 12px;border:1px solid var(--ast-line);border-radius:6px;background:var(--bg-input,#fff);font:400 14px/1.5 "Golos Text",system-ui;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+#writing-rendered .writing-para{min-height:1.55em}
+#writing-convert .writing-md-options {grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:6px 12px;}
+#writing-convert .writing-md-tip {margin:0;font-size:13px;line-height:1.45;}
+#writing-rendered .writing-quote{border-inline-start:2px dashed var(--ast-accent);padding-inline-start:9px}
+#writing-rendered .writing-quote-line{border-inline-start:2px solid var(--ast-accent);padding-inline-start:1.1em}
+#writing-rendered .writing-break{font-size:12px;color:var(--ast-accent);margin:8px 0;display:flex;align-items:center;gap:8px}
+#writing-rendered .writing-break::after{content:"";flex:1;border-top:1px dashed var(--ast-line)}
+#writing-rendered hr{border:0;border-top:1px solid currentColor;margin:8px 0}
+#writing-rendered .writing-item{font-size:13px;color:var(--ast-accent);padding:4px 8px;border-radius:4px;margin:6px 0;background:var(--ast-tint)}
+#writing-convert .writing-diff textarea {
+  width:100%;min-width:0;resize:vertical;min-height:130px;
+  font:inherit;font-size:14px;line-height:1.55;white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.writing-guide{margin:0 0 16px}
+.writing-guide summary{color:var(--ast-accent);font-weight:550;cursor:pointer;padding:7px 0}
+.writing-guide pre{display:block;margin:0 0 10px;padding:12px 14px;border-radius:8px;background:var(--ast-tint);user-select:text;white-space:pre-wrap}
+.writing-figures{margin:0 0 16px}
+.writing-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.writing-figure{display:flex;flex-direction:column;gap:8px;padding:12px 14px;min-width:0;border:1px solid var(--ast-line);border-radius:11px}
+.writing-figure:has(input:checked){border-color:var(--ast-accent);background:var(--ast-tint)}
+.writing-figure code{font:13px/1.45 Consolas,monospace;white-space:pre-wrap;min-height:2.9em;overflow-wrap:anywhere;user-select:text}
+.writing-figure :is(canvas,img){width:100%;height:auto;max-height:180px;object-fit:contain;background:white;border-radius:6px}
+.writing-figure .btn{overflow-wrap:anywhere}
+.writing-figure output{font-size:13px;overflow-wrap:anywhere;color:var(--ast-accent)}
+.writing-figure output:empty{display:none}
+.writing-figure output.invalid{color:var(--md-sys-color-error,#9c2c24)}
+.writing-figure-actions{margin-top:auto;display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:4px 8px;flex-wrap:wrap}
+dialog.ast-tool .writing-figure-actions button.btn{background:var(--ast-tint);color:var(--ast-accent)}
+@media(max-width:600px){
+  .writing-search {top:12px;right:12px;max-height:calc(100dvh - 24px);}
+  .writing-search.writing-left {left:12px;}
+  .writing-diff {grid-template-columns:1fr;}
+  #writing-convert:has(.writing-md-options) .writing-diff :is(textarea,#writing-rendered) {height:clamp(130px,19vh,196px);}
+  .writing-painter {width:calc(100vw - 24px);bottom:14px;}
+}
+@media(pointer:coarse){
+  .writing-mini button,.writing-search button,.writing-search summary,.writing-search .ast-check {min-height:42px;}
+}
+@media(prefers-color-scheme:dark){
+  dialog#writing-convert.ast-tool,#writing-mini,#writing-painter {
+    color-scheme:dark;--text-main:#eef4fa;--bg-input:#141b21;--bg-panel:#1d252c;
+    --border-color:#718393;--md-sys-color-error:#ffb4a9;
+    --ast-accent:color-mix(in srgb,var(--md-sys-color-primary,#0f6cbd) 46%,#fff);
+    --w-surface:var(--bg-panel);--w-ink:var(--text-main);--w-line:var(--border-color);
+    --w-focus:var(--ast-accent);--w-soft:color-mix(in srgb,var(--w-focus) 15%,var(--w-surface));
+    background:var(--bg-panel)!important;color:var(--text-main)!important;
+  }
+  #writing-convert :is(header,footer) {background-color:inherit;color:inherit;}
+  #writing-convert :is(label,textarea,.ast-notice) {color:var(--text-main);}
+  #writing-convert :is(select,textarea) {background:var(--bg-input);border-color:var(--border-color);}
+  #writing-convert .btn:not(.ast-primary) {color:var(--text-main)!important;}
+  #writing-convert .btn.ast-primary {background:var(--ast-accent)!important;color:#0a1a28!important;}
+  #writing-convert :focus-visible {outline-color:var(--ast-accent)!important;}
+}

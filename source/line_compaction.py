@@ -32,7 +32,12 @@ def inspect_spacing(pages,lines,clearance):
     groups={};top=0.;bottom=0.
     for line in lines:
         page=line['page']
-        strokes=pages[page][line.get('stroke_start',0):line.get('stroke_end',0)] if page<len(pages) else []
+        start,end=line.get('stroke_start',0),line.get('stroke_end',0)
+        # A continuous quote rail spans all wrapped rows in its own reserved
+        # margin. Keep every other path, including vertical ink and drawings.
+        if line.get('quote_line') is True and (line.get('fixed_rules') or [None])[-1]==end-1:
+            end-=1
+        strokes=pages[page][start:end] if page<len(pages) else []
         ink=profile(strokes,clearance/2)
         if ink:
             top=min(top,min(v[0]-line['y'] for v in ink.values()))

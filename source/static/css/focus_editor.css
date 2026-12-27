@@ -1,0 +1,85 @@
+/* Compact document controls. Keep the existing theme tokens and native keyboard support. */
+#editor-ribbon {
+  --view-link:var(--md-sys-color-primary,var(--accent-blue));
+  --view-tint:var(--md-sys-color-secondary-container,color-mix(in srgb,var(--accent-blue) 10%,var(--bg-panel)));
+  --view-ink:var(--md-sys-color-on-secondary-container,var(--text-main));
+  --view-line:var(--md-sys-color-outline-variant,var(--border-color));
+}
+#editor-ribbon .document-view-switch {position:relative;display:flex;align-items:center;margin:0;flex:none;color:var(--view-ink)}
+#editor-ribbon .document-view-switch svg {position:absolute;left:10px;z-index:1;pointer-events:none}
+#editor-ribbon #document-view-mode {
+  min-height:32px;height:32px;max-width:none;width:auto;font:550 12px var(--ui-font,sans-serif);
+  padding:0 6px 0 32px;border-radius:var(--radius-sm,7px);border:1px solid transparent;
+  cursor:pointer;background:var(--view-tint);color:var(--view-ink);appearance:auto;
+}
+#editor-ribbon #document-view-mode:hover {border-color:var(--view-link)}
+#editor-ribbon #document-view-mode option {background:var(--bg-panel);color:var(--text-main)}
+#editor-ribbon #document-view-mode:focus-visible,#source-text-panel summary:focus-visible {outline:2px solid var(--accent-blue);outline-offset:1px}
+#editor-ribbon #project-file-menu .project-file-actions {min-width:245px;max-width:calc(100vw - 36px);max-height:min(65vh,420px);overflow:auto}
+#editor-ribbon #project-file-menu .project-file-actions button {display:flex;align-items:center;justify-content:flex-start;gap:8px;white-space:normal;text-align:left;min-height:36px;font-size:13px}
+#editor-ribbon #project-file-menu .project-file-actions svg {width:17px;height:17px;flex:none;margin:0}
+#editor-ribbon #project-file-menu #btn-clear-all {margin-top:5px;color:var(--md-sys-color-error,var(--accent-red))!important}
+#editor-ribbon #ribbon-panel-insert [hidden],body.split-workspace #editor-ribbon #btn-toggle-word-mode {display:none!important}
+#editor-ribbon #ribbon-panel-insert [data-section="art"] .command-controls {grid-template-columns:none}
+#editor-ribbon #ribbon-panel-insert :is(#open-image-properties,#image-snap-grid) {font-size:12px;min-width:0;max-width:180px;padding:4px 8px;white-space:normal;line-height:1.15}
+#sidebar-panel-text #source-text-panel {margin:8px 0;min-width:0}
+#source-text-panel summary {font-weight:550;cursor:pointer;font-size:13px;line-height:1.3;padding:10px 0}
+#sidebar-panel-text .doc-text-tools-bar {display:flex;flex-flow:row wrap;gap:6px;margin:12px 0}
+#sidebar-panel-text .doc-action-btn {width:auto;display:inline-flex;flex:1 1 auto;align-items:center;gap:5px;min-height:32px;font-size:12px;padding:5px 8px}
+#sidebar-panel-text .doc-action-btn span:last-child {display:inline}
+#source-text-panel #document-text-input {width:100%;height:clamp(150px,30vh,380px);font-size:13px;line-height:1.55}
+#tab-editor #editor-ribbon {container-name:editor-bar;container-type:inline-size}
+@container editor-bar (max-width:1010px) {
+  #tab-editor #editor-ribbon .ribbon-top {padding-inline:6px;gap:6px}
+  #tab-editor #editor-ribbon .ribbon-tabs {gap:2px}
+  #tab-editor #editor-ribbon .ribbon-tabs button {font-size:12px;padding-inline:5px}
+}
+@container editor-bar (max-width:885px) {
+  #tab-editor #editor-ribbon .ribbon-top {height:auto;max-height:none;min-height:0;flex-wrap:wrap;row-gap:2px;padding:4px 6px 0}
+  #tab-editor #editor-ribbon .ribbon-tabs {order:10;min-width:0;flex:1 0 100%;max-width:100%;overflow:auto}
+  #tab-editor #editor-ribbon .ribbon-tabs button {padding:6px 8px;flex:none}
+  #tab-editor #editor-ribbon .ribbon-history {margin-right:0}
+  #tab-editor #editor-ribbon .ribbon-print {margin-left:auto}
+  #tab-editor #editor-ribbon #ribbon-panel-insert:not([hidden]) {flex-wrap:wrap;height:auto;max-height:36vh;overflow:auto}
+}
+@container editor-bar (max-width:540px) {
+  #tab-editor #editor-ribbon #document-view-mode {font-size:11px;padding-left:6px;max-width:155px}
+  #tab-editor #editor-ribbon .document-view-switch svg {display:none}
+  #tab-editor #editor-ribbon .ribbon-tabs button {font-size:11px;padding-inline:4px}
+}
+
+#tab-editor #editor-ribbon #document-view-mode {background-color:var(--view-tint)!important;color:var(--view-ink)!important;border-color:transparent!important;border-radius:9px!important}
+#tab-editor #editor-ribbon #document-view-mode:hover {border-color:var(--view-link)!important}
+#tab-editor #editor-ribbon #ribbon-panel-insert .command-section {width:auto;min-width:0}
+#tab-editor #editor-ribbon #ribbon-panel-insert .command-controls {grid-template-columns:none;grid-auto-columns:auto}
+#tab-editor #editor-ribbon #ribbon-panel-insert .command-action {min-width:0}
+#tab-editor #editor-ribbon #ribbon-panel-insert .command-action svg {flex:none}
+#tab-editor #editor-ribbon #ribbon-panel-insert .command-action strong {white-space:normal}
+#tab-editor #source-text-panel .doc-text-tools-bar {margin:8px 0}
+#tab-editor #sidebar-panel-text .sidebar-section-header {display:none}
+#tab-editor .pane-heading>div {min-width:0}
+#tab-editor .pane-heading strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#tab-editor #split-settings[aria-expanded=true] {outline:1px solid var(--accent-blue);outline-offset:-1px}
+@container editor-bar (min-width:1020px) {
+  #tab-editor #editor-ribbon #ribbon-panel-insert:not([hidden]) {height:auto;min-height:72px;padding-block:6px;max-height:none;flex-wrap:wrap}
+  #tab-editor #editor-ribbon #ribbon-panel-insert .command-controls {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  #tab-editor #editor-ribbon #ribbon-panel-insert .command-section {flex-shrink:0;max-width:100%}
+}
+@media (max-width:800px) {
+  #tab-editor #split-settings,#tab-editor #btn-toggle-word-mode {display:none!important}
+  #tab-editor #document-workbench .pane-heading {min-height:32px;padding:6px 8px}
+  #tab-editor #document-workbench .pane-heading strong {font-size:12px}
+  #tab-editor #document-workbench .pane-heading span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@container editor-bar (max-width:540px) {
+  #tab-editor #editor-ribbon #ribbon-panel-home .ribbon-group {min-width:0;max-width:100%;margin:0;padding:0;border:0}
+  #tab-editor #editor-ribbon #ribbon-panel-home .ribbon-group-controls {min-width:0;max-width:100%}
+  #tab-editor #editor-ribbon #ribbon-panel-home :is(#text-font-toolbar,#paragraph-toolbar) {gap:4px!important;padding:0;margin:0;font-size:11px;min-width:0}
+  #tab-editor #editor-ribbon #toolbar-font-select {width:68px!important;min-width:0}
+  #tab-editor #editor-ribbon #toolbar-font-size {width:40px!important}
+  #tab-editor #editor-ribbon #text-font-toolbar label {font-size:11px!important;gap:3px!important}
+  #tab-editor #editor-ribbon #paragraph-toolbar button {min-width:26px!important;width:26px!important;height:30px;padding:3px!important}
+  #tab-editor #editor-ribbon #paragraph-toolbar input {width:34px!important}
+  #tab-editor #editor-ribbon #paragraph-toolbar label {font-size:11px!important;gap:2px!important}
+  #tab-editor #editor-ribbon #ribbon-panel-insert .command-section {flex-shrink:0;max-width:100%;padding-inline:6px}
+}

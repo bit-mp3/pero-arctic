@@ -1,4 +1,4 @@
-Перо Arctic 1.0
+Перо Arctic 1.1
 Рукописные документы для перьевого плоттера
 
 English instructions are in START.en.txt.

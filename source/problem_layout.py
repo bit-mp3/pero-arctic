@@ -20,7 +20,7 @@ def render_problem_layout(config, engine, font_id, size, spacing, width, height,
             raise ValueError('Слишком длинный текст перед шаблоном задачи.')
         intro_pages, intro_lines = engine.layout_text_pages(intro,font_id,intro_size,intro_spacing,
             usable,height-top-bottom-25,0,0,0,0,False,[],humanize or {},
-            {'_layout_seed':1777,'paragraph_indent':0,'standalone_math_alignment':'left',**{k:v for k,v in (realism or {}).items() if k in ('variant_cycle','compact_lines','compact_seed','compact_gap_mm','compact_formula_spacing','line_start_drift_mm','line_waviness','left_jitter','spacing_variation','_guide_step','_guide_origin')},'_guide_origin':float((realism or {}).get('_guide_origin',0))-top,'compact_lines':config.get('intro_compact',(realism or {}).get('compact_lines',False))},return_lines=True)
+            {'_layout_seed':1777,'paragraph_indent':0,'standalone_math_alignment':'left',**{k:v for k,v in (realism or {}).items() if k in ('variant_cycle','ink_studio','compact_lines','compact_seed','compact_gap_mm','compact_formula_spacing','line_start_drift_mm','line_waviness','left_jitter','spacing_variation','_guide_step','_guide_origin')},'_guide_origin':float((realism or {}).get('_guide_origin',0))-top,'compact_lines':config.get('intro_compact',(realism or {}).get('compact_lines',False))},return_lines=True)
         if len(intro_pages)>1:
             raise ValueError('Текст перед задачей не помещается на первом листе.')
         ink_bottom=max((p[1] for st in intro_pages[0] for p in st),default=size)
@@ -44,7 +44,7 @@ def render_problem_layout(config, engine, font_id, size, spacing, width, height,
     line_height = spacing
     pages, lines = engine.layout_text_pages(text, font_id, size, line_height, sidebar - 4,
         height - top - bottom - 4, 0, 0, 0, 0, False, [], humanize or {},
-        {'_layout_seed':1777,'paragraph_indent':0,'hyphenation':True,'standalone_math_alignment':'left',**{k:v for k,v in (realism or {}).items() if k in ('variant_cycle','compact_lines','compact_seed','compact_gap_mm','compact_formula_spacing','line_start_drift_mm','line_waviness','left_jitter','spacing_variation','_guide_step','_guide_origin')},'_guide_origin':float((realism or {}).get('_guide_origin',0))-top,'compact_lines':config.get('given_compact',(realism or {}).get('compact_lines',False))},return_lines=True)
+        {'_layout_seed':1777,'paragraph_indent':0,'hyphenation':True,'standalone_math_alignment':'left',**{k:v for k,v in (realism or {}).items() if k in ('variant_cycle','ink_studio','compact_lines','compact_seed','compact_gap_mm','compact_formula_spacing','line_start_drift_mm','line_waviness','left_jitter','spacing_variation','_guide_step','_guide_origin')},'_guide_origin':float((realism or {}).get('_guide_origin',0))-top,'compact_lines':config.get('given_compact',(realism or {}).get('compact_lines',False))},return_lines=True)
     if len(pages) > 1:
         raise ValueError('Блок «Дано» не помещается. Сократите текст или уменьшите размер почерка.')
     block_h = max(20, max((line['y'] for line in lines), default=size) + 3)

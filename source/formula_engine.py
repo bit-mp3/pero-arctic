@@ -23,6 +23,9 @@ from matplotlib.textpath import TextPath
 import matplotlib.pyplot as plt
 import numpy as np
 import cv2
+from functools import lru_cache
+from formula_notation import ARROW_SYMBOLS, FormulaLimit, MARKS, MAX_INPUT, MAX_POINTS, Reader, readable
+from formula_blocks import block, symbol_paths
 
 GREEK_MAP = {
     'alpha': 'α', 'beta': 'β', 'gamma': 'γ', 'delta': 'δ', 'epsilon': 'ε',
@@ -38,6 +41,22 @@ SYMBOL_MAP = {
     'neq': '≠', 'ne': '≠', 'approx': '≈', 'infty': '∞',
     'partial': '∂', 'int': '∫', 'sum': '∑', 'prod': '∏', 'circ': '°', 'degree': '°'
 }
+GREEK_MAP.update(zip('zeta eta iota kappa nu xi omicron upsilon chi'.split(), 'ζηικνξουχ'))
+GREEK_MAP.update({name.capitalize(): ch.upper() for name, ch in list(GREEK_MAP.items())})
+GREEK_MAP.update(varepsilon='ϵ', vartheta='ϑ', varphi='ϕ', varrho='ϱ', varpi='ϖ', varsigma='ς')
+SYMBOL_MAP.update(ARROW_SYMBOLS)
+SYMBOL_MAP.update({'mp': '∓', 'equiv': '≡', 'nabla': '∇', 'propto': '∝', 'sim': '∼',
+                   'simeq': '≃', 'cong': '≅', 'll': '≪', 'gg': '≫', 'prime': '′',
+                   'angle': '∠', 'perp': '⊥', 'parallel': '∥', 'neg': '¬', 'land': '∧',
+                   'lor': '∨', 'forall': '∀', 'exists': '∃', 'emptyset': '∅', 'in': '∈',
+                   'notin': '∉', 'subset': '⊂', 'supset': '⊃', 'subseteq': '⊆', 'supseteq': '⊇',
+                   'cup': '∪', 'cap': '∩', 'oplus': '⊕', 'otimes': '⊗', 'setminus': '∖',
+                   'dots': '…', 'ldots': '…', 'cdots': '⋯', 'vdots': '⋮', 'ddots': '⋱',
+                   'iint': '∬', 'iiint': '∭', 'oint': '∮', 'bullet': '•', 'ast': '*'})
+_SYMBOLS = {**GREEK_MAP, **SYMBOL_MAP}
+_MATH_GLYPHS = frozenset(_SYMBOLS.values()) | set('‖⟨⟩⌊⌋⌈⌉{}')
+_COMPLEX = re.compile(r'\\(?:' + '|'.join(sorted(MARKS)) +
+                       r'|begin|end|left|right|limits|binom|dbinom|tbinom|overset|underset|stackrel|boxed)(?![a-zA-Z])')
 
 SCRIPT_SUPER_MAP = {'0':'⁰', '1':'¹', '2':'²', '3':'³', '4':'⁴', '5':'⁵', '6':'⁶', '7':'⁷', '8':'⁸', '9':'⁹'}
 SCRIPT_SUB_MAP   = {'0':'₀', '1':'₁', '2':'₂', '3':'₃', '4':'₄', '5':'₅', '6':'₆', '7':'₇', '8':'₈', '9':'₉'}
@@ -65,7 +84,7 @@ UNICODE_SYMBOL_TO_LATEX = {
 }
 
 
-def unicode_to_latex(s: str) -> str:
+def unicode_to_latex(s: str, _depth=0) -> str:
     """
     Преобразует дружелюбную для человека Юникод-математику в стандартный LaTeX.
     Примеры:
@@ -76,6 +95,8 @@ def unicode_to_latex(s: str) -> str:
     """
     if not s:
         return ""
+    if _depth > 36 or len(s) > MAX_INPUT:
+        raise FormulaLimit()
     text = s.strip()
     
     while text.startswith("$") and text.endswith("$") and len(text) >= 2:
@@ -100,7 +121,7 @@ def unicode_to_latex(s: str) -> str:
                     return i
         return None
 
-    root_pattern = r'([⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]*)[√∛∜]'
+    root_pattern = r'(?<![⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ])([⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]*)[√∛∜]'
     pos = 0
     while True:
         m = re.search(root_pattern, text[pos:])
@@ -126,12 +147,14 @@ def unicode_to_latex(s: str) -> str:
                 continue
             finish = arg + len(atom.group())
             inner = atom.group()
-        replacement = r'\sqrt' + ('[' + degree + ']' if degree else '') + '{' + unicode_to_latex(inner) + '}'
+        replacement = r'\sqrt' + ('[' + degree + ']' if degree else '') + '{' + unicode_to_latex(inner, _depth+1) + '}'
         text = text[:start] + replacement + text[finish:]
         pos = start + len(replacement)
 
     # Parenthesized numerator/denominator may themselves contain groups.
     pos = 0
+    if not re.search(r'\)\s*/\s*\(', text):
+        pos = len(text)
     while pos < len(text):
         if text[pos] != '(':
             pos += 1
@@ -149,7 +172,7 @@ def unicode_to_latex(s: str) -> str:
         if den_end is None:
             pos += 1
             continue
-        replacement = r'\frac{' + unicode_to_latex(text[pos + 1:end]) + '}{' + unicode_to_latex(text[den_start + 1:den_end]) + '}'
+        replacement = r'\frac{' + unicode_to_latex(text[pos + 1:end], _depth+1) + '}{' + unicode_to_latex(text[den_start + 1:den_end], _depth+1) + '}'
         text = text[:pos] + replacement + text[den_end + 1:]
         pos += len(replacement)
 
@@ -169,7 +192,10 @@ def unicode_to_latex(s: str) -> str:
 
     # Символы и греческий алфавит
     for u_sym, l_sym in UNICODE_SYMBOL_TO_LATEX.items():
-        text = text.replace(u_sym, l_sym + ' ')
+        if u_sym == 'П':
+            text = re.sub('(?<![А-Яа-яЁё])П(?![А-Яа-яЁё])', lambda _: l_sym + ' ', text)
+        else:
+            text = text.replace(u_sym, l_sym + ' ')
 
     return text.strip()
 
@@ -185,10 +211,14 @@ def latex_to_unicode(latex_str: str) -> str:
     if not latex_str:
         return ""
     s = latex_str.strip()
+    if len(s) > MAX_INPUT:
+        raise FormulaLimit()
+    if _COMPLEX.search(s) or s.count('{') > 36:
+        return readable(parse_latex(s), SUPER_FROM_ASCII, SUB_FROM_ASCII)
     while s.startswith("$") and s.endswith("$") and len(s) >= 2:
         s = s[1:-1].strip()
 
-    s = re.sub(r'\\(left|right)\s*', '', s)
+    s = re.sub(r'\\(left|right)(?![A-Za-z])\s*', '', s)
 
     def extract_braced(text: str, idx: int) -> Tuple[str, int]:
         while idx < len(text) and text[idx].isspace():
@@ -209,6 +239,17 @@ def latex_to_unicode(latex_str: str) -> str:
                 out.append(text[j])
             j += 1
         return "".join(out), j
+
+    for command, left, right in (('boxed','⟦','⟧'), ('overline','','\u0305'),
+                                  ('underline','','\u0332'), ('bar','','\u0305')):
+        while (match:=re.search(r'\\'+command+r'\s*(?=\{)',s)):
+            raw, after = extract_braced(s,match.end())
+            text = latex_to_unicode(raw)
+            if not left:
+                text = ''.join(ch+right for ch in text)
+            else:
+                text = left+text+right
+            s = s[:match.start()]+text+s[after:]
 
     # Обработка \frac с балансировкой фигурных скобок
     while r'\frac' in s:
@@ -278,7 +319,9 @@ def latex_to_unicode(latex_str: str) -> str:
     return s
 
 
-def parse_latex(s: str) -> List[Dict[str, Any]]:
+def _parse(s):
+    if len(s or '') > MAX_INPUT:
+        raise FormulaLimit()
     s = (s or "").strip()
     while s.startswith("$") and s.endswith("$") and len(s) >= 2:
         s = s[1:-1].strip()
@@ -295,104 +338,52 @@ def parse_latex(s: str) -> List[Dict[str, Any]]:
     if has_unicode_math:
         s = unicode_to_latex(s)
 
-        
-    tokens: List[Dict[str, Any]] = []
-    i = 0
-    n = len(s)
-    
-    def extract_grp(start_idx: int) -> Tuple[str, int]:
-        idx = start_idx
-        while idx < n and s[idx].isspace():
-            idx += 1
-        if idx >= n:
-            return "", idx
-        if s[idx] == '{':
-            depth = 1
-            j = idx + 1
-            chars = []
-            while j < n and depth > 0:
-                if s[j] == '{': depth += 1
-                elif s[j] == '}':
-                    depth -= 1
-                    if depth == 0: return "".join(chars), j + 1
-                if depth > 0: chars.append(s[j])
-                j += 1
-            return "".join(chars), j
-        elif s[idx] == '\\':
-            m = re.match(r'\\([a-zA-Z]+)', s[idx:])
-            if m:
-                return "\\" + m.group(1), idx + len(m.group(0))
-            return s[idx], idx + 1
-        else:
-            return s[idx], idx + 1
+    reader = Reader(s, _SYMBOLS)
+    return reader.sequence(), reader.warnings
 
-    while i < n:
-        c = s[i]
-        if c.isspace():
-            i += 1
+
+def parse_latex(s: str) -> List[Dict[str, Any]]:
+    return _parse(s)[0]
+
+
+def formula_warnings(latex_str: str) -> List[str]:
+    """Unique unsupported commands or syntax/limit flags, in order of appearance."""
+    if not isinstance(latex_str, str):
+        return ['syntax']
+    try:
+        return _parse(latex_str)[1]
+    except (FormulaLimit, RecursionError):
+        return ['limit']
+
+
+@lru_cache(maxsize=384)
+def _outline(ch):
+    """Vector fallback shared by printed drafts and rare mathematical symbols."""
+    poly = TextPath((0, 0), ch, size=27.43, usetex=False).to_polygons()
+    paths = []
+    for shape in poly:
+        if len(shape) < 2:
             continue
-            
-        if c == '\\':
-            m = re.match(r'\\([a-zA-Z]+)', s[i:])
-            if m:
-                cmd = m.group(1)
-                i += len(m.group(0))
-                if cmd in ('quad', 'qquad', 'enspace', 'thinspace'):
-                    tokens.append({'type':'space','width':8 if cmd=='quad' else 16 if cmd=='qquad' else 2})
-                elif cmd == 'frac':
-                    num_str, i = extract_grp(i)
-                    den_str, i = extract_grp(i)
-                    tokens.append({
-                        'type': 'frac',
-                        'num': parse_latex(num_str),
-                        'den': parse_latex(den_str)
-                    })
-                elif cmd == 'sqrt':
-                    while i < n and s[i].isspace():
-                        i += 1
-                    degree = ''
-                    if i < n and s[i] == '[':
-                        end = s.find(']', i + 1)
-                        if end != -1:
-                            degree, i = s[i + 1:end], end + 1
-                    rad_str, i = extract_grp(i)
-                    tokens.append({
-                        'type': 'sqrt',
-                        'inner': parse_latex(rad_str),
-                        'degree': parse_latex(degree)
-                    })
-                elif cmd in GREEK_MAP:
-                    tokens.append({'type': 'char', 'char': GREEK_MAP[cmd]})
-                elif cmd in SYMBOL_MAP:
-                    tokens.append({'type': 'char', 'char': SYMBOL_MAP[cmd]})
-                elif cmd in ('sin', 'cos', 'tan', 'cot', 'ln', 'log', 'lim', 'exp'):
-                    for ch in cmd:
-                        tokens.append({'type': 'char', 'char': ch})
-                elif cmd in ('left', 'right'):
-                    pass
-                else:
-                    for ch in cmd:
-                        tokens.append({'type': 'char', 'char': ch})
-            else:
-                if i+1<n and s[i+1] in ',;:':
-                    tokens.append({'type':'space','width':2.0 if s[i+1]==',' else 3.0})
-                    i += 2
-                else:
-                    i += 1
-        elif c == '^':
-            grp_str, i = extract_grp(i + 1)
-            tokens.append({'type': 'sup', 'inner': parse_latex(grp_str)})
-        elif c == '_':
-            grp_str, i = extract_grp(i + 1)
-            tokens.append({'type': 'sub', 'inner': parse_latex(grp_str)})
-        elif c == '{':
-            grp_str, i = extract_grp(i)
-            tokens.append({'type': 'group', 'inner': parse_latex(grp_str)})
-        else:
-            tokens.append({'type': 'char', 'char': c})
-            i += 1
-            
-    return tokens
+        approx = cv2.approxPolyDP(np.ascontiguousarray(shape, dtype=np.float32), .06, True).reshape((-1, 2))
+        points = [[round(float(x), 3), round(float(y), 3)] for x, y in approx]
+        if len(points) > 1:
+            if points[-1] != points[0]:
+                points.append(points[0][:])
+            paths.append(points)
+    width = max((x for stroke in paths for x, _ in stroke), default=8.) + 1.5
+    return {'width': width, 'strokes': paths}
+
+
+def _literal_chars(tokens):
+    for token in tokens:
+        if token['type'] == 'char':
+            yield token['char']
+        for key in ('inner', 'note', 'num', 'den', 'degree'):
+            if key in token:
+                yield from _literal_chars(token[key])
+        for row in token.get('rows', ()):
+            for cell in row:
+                yield from _literal_chars(cell)
 
 
 def ink_x_bounds(layout):
@@ -461,21 +452,49 @@ class HandwrittenFormulaLayout:
         self.effect_index=0
         self.variant_seed=variant_seed
         self.variant_counts={}
+        self.variant_choices={}
         self.cap_height = max(5.0, float(cap_height))
+        from ink_studio import InkStudio
+        studio = self.humanize.get('_ink_schedule')
+        self.ink = studio if isinstance(studio, InkStudio) else None
+        self.ink_counts = {}
+        self.source_points = 0
 
     def get_glyph(self,ch):
         from handwriting_effects import glyph
         self.effect_index+=1
-        return glyph(self._get_glyph(ch),self.humanize,self.variant_seed+ch+str(self.effect_index),self.cap_height)
+        if self.ink and len(ch) == 1:
+            occurrence = self.ink_counts.get(ch, 0)
+            self.ink_counts[ch] = occurrence + 1
+            shape = self.ink.formula(ch, occurrence, self._get_glyph, self.effect_index-1)
+        else:
+            shape = self._get_glyph(ch)
+        return glyph(shape,self.humanize,self.variant_seed+ch+str(self.effect_index),self.cap_height)
 
     def _get_glyph(self, ch: str) -> Dict[str, Any]:
-        if ch in self.glyphs and self.glyphs[ch].get('strokes'):
-            base=self.glyphs[ch]
-            variants=[base]+[v for v in (base.get('variants') or []) if isinstance(v,dict) and v.get('strokes')]+[self.glyphs[ch+'_v'+str(i)] for i in (2,3) if self.glyphs.get(ch+'_v'+str(i),{}).get('strokes')]
-            offset=int.from_bytes(hashlib.sha256((self.variant_seed+ch).encode('utf-8')).digest()[:4],'big') if self.variant_seed else 0
-            count=self.variant_counts.get(ch,0);self.variant_counts[ch]=count+1
-            return {**base,**variants[(offset+count+int(self.humanize.get('variant_cycle',0)))%len(variants)]}
-            
+        if ch not in self.variant_choices:
+            from ink_studio import glyph_options
+            options = glyph_options(self.glyphs, ch, self.cap_height)
+            slots, _ = options.allowed(ch, role='single')
+            variants = tuple(options.slots[k] for k in slots)
+            base = self.glyphs.get(ch) or {}
+            offset = 0
+            if self.variant_seed and len(variants) > 1:
+                digest = hashlib.sha256((self.variant_seed+ch).encode('utf-8')).digest()
+                offset = int.from_bytes(digest[:4], 'big')
+            self.variant_choices[ch] = base, variants, offset
+        base, variants, offset = self.variant_choices[ch]
+        if variants:
+            count = self.variant_counts.get(ch, 0)
+            self.variant_counts[ch] = count + 1
+            index = (offset + count + int(self.humanize.get('variant_cycle',0))) % len(variants)
+            return {**base, **variants[index]}
+
+        if ch in _MATH_GLYPHS:
+            fallback = symbol_paths(ch, self.cap_height)
+            if fallback:
+                return fallback
+
         # Standard Single-Line Centerline Math Glyphs
         if ch == '-':
             return {'width': 12.0, 'strokes': [[[1.5, 7.5], [10.5, 7.5]]]}
@@ -572,6 +591,12 @@ class HandwrittenFormulaLayout:
                 [[3.0, 17.0], [1.5, 15.5], [3.0, 14.0], [4.5, 15.5], [3.0, 17.0]]
             ]}
             
+        if ch in _MATH_GLYPHS:
+            outline = _outline(ch)
+            k = self.cap_height / 20
+            return {'width': outline['width'] * k, 'strokes': [
+                [[x * k, y * k] for x, y in path] for path in outline['strokes']]}
+
         # If font has '?'
         if '?' in self.glyphs:
             return self.glyphs['?']
@@ -596,14 +621,26 @@ class HandwrittenFormulaLayout:
 
             if tt == 'space':
                 cur_x += t.get('width',2.0)*scale
+            elif tt in ('grid', 'delimited', 'accent', 'label'):
+                if tt == 'accent' and t['name'] in ('overbrace', 'underbrace') and i + 1 < len(tokens):
+                    under = t['name'] == 'underbrace'
+                    if tokens[i + 1]['type'] == ('sub' if under else 'sup'):
+                        i += 1
+                        t = {'type': 'label', 'under': under, 'note': tokens[i]['inner'], 'inner': [t]}
+                width, strokes = block(self, t, scale)
+                all_strokes.extend([[[round(x + cur_x, 3), y] for x, y in path] for path in strokes])
+                cur_x += width
             elif tt == 'char':
                 ch = t['char']
                 g = self.get_glyph(ch)
                 gw = g.get('width', 12.0) * scale
-                if gw > 35.0 * scale: # clamp outlier
+                if gw > max(35.0, self.cap_height*1.72) * scale: # clamp outlier
                     gw = 14.0 * scale
                 
                 strokes = g.get('strokes', [])
+                self.source_points += sum(map(len, strokes))
+                if self.source_points > MAX_POINTS:
+                    raise FormulaLimit()
                 for st in strokes:
                     t_st = [[round(cur_x + pt[0] * scale, 3), round(pt[1] * scale, 3)] for pt in st]
                     all_strokes.append(t_st)
@@ -710,6 +747,31 @@ class HandwrittenFormulaLayout:
                         
                 cur_x += f_w + (2.0 * scale)
                 
+            elif tt in ('boxed','overline','underline'):
+                content = self.layout_tokens(t['inner'], scale=scale)
+                ink = [p for st in content['strokes'] for p in st]
+                if ink:
+                    left, right = ink_x_bounds(content)
+                    low, high = min(p[1] for p in ink), max(p[1] for p in ink)
+                    pad = max(1.5, self.cap_height*.15) * scale
+                    x1 = cur_x + .5*scale
+                    gap = pad if tt == 'boxed' else pad*.4
+                    x2 = x1 + right-left + gap*2
+                    dx = x1 + gap-left
+                    for st in content['strokes']:
+                        all_strokes.append([[round(x+dx,3),y] for x,y in st])
+                    if tt == 'boxed':
+                        # A single closed path avoids four unnecessary pen cycles.
+                        shape = [[x1,high+pad],[x2,high+pad],[x2,low-pad],[x1,low-pad],[x1,high+pad]]
+                        rule = [[round(x,3),round(y,3)] for x,y in shape]
+                    else:
+                        z = high+pad*.8 if tt == 'overline' else low-pad*.8
+                        rule = handwritten_bar(x1,z,x2-x1,scale)
+                    all_strokes.append(rule)
+                    min_y = min(min_y,low,min(y for x,y in rule))
+                    max_y = max(max_y,high,max(y for x,y in rule))
+                    cur_x = x2 + scale*1.5
+
             elif tt == 'sqrt':
                 inner_res = self.layout_tokens(t['inner'], scale=scale)
                 inner_left, inner_right = ink_x_bounds(inner_res)
@@ -864,12 +926,14 @@ class FormulaEngine:
             return {"success": False, "error": "Пустая формула"}
 
         try:
-            tokens = parse_latex(raw_code)
+            tokens, warnings = _parse(raw_code)
             if not tokens:
                 return {"success": False, "error": "Не удалось разобрать формулу"}
 
             layout_engine = HandwrittenFormulaLayout(font_glyphs, cap_height=cap_height,variant_seed=raw_code,humanize=humanize)
             layout = layout_engine.layout_tokens(tokens, scale=1.0)
+            if sum(map(len, layout['strokes'])) > MAX_POINTS:
+                raise FormulaLimit()
             
             ink_x=[p[0] for st in layout['strokes'] for p in st]
             origin_x=min(ink_x) if glyph_size_mm and ink_x else 0.0
@@ -953,8 +1017,11 @@ class FormulaEngine:
                 "svg": svg_str,
                 "baseline_offset_mm": round(layout["max_y"]*scale,3),
                 "glyph_size_mm": glyph_size_mm,
-                "is_handwritten": True
+                "is_handwritten": True,
+                "warnings": warnings
             }
+        except FormulaLimit as e:
+            return {"success": False, "error": str(e), "warnings": ["limit"]}
         except Exception as e:
             return {"success": False, "error": f"Ошибка рукописной формулы: {e}"}
 
@@ -977,6 +1044,27 @@ class FormulaEngine:
 
         while raw_code.startswith("$") and raw_code.endswith("$") and len(raw_code) >= 2:
             raw_code = raw_code[1:-1].strip()
+
+        if len(raw_code) > MAX_INPUT:
+            return {"success": False, "error": str(FormulaLimit()), "warnings": ["limit"]}
+        if _COMPLEX.search(raw_code):
+            # The plain-text editor needs the same multi-line geometry. Use
+            # outlines for the glyphs and keep all row/column rules identical.
+            try:
+                tokens = parse_latex(raw_code)
+                chars = set(_literal_chars(tokens))
+                if len(chars) > 512:
+                    raise FormulaLimit()
+                outlines = {ch: _outline(ch) for ch in chars}
+                size = None if target_height_mm or target_width_mm else font_size * .35 * 20 / 27.43
+                result = self.render_handwritten(
+                    raw_code, outlines, 20., target_height_mm, target_width_mm,
+                    x_mm, y_mm, stroke_width_mm, size)
+                if result.get("success"):
+                    result.update(is_handwritten=False, em_mm=font_size * .35)
+                return result
+            except FormulaLimit as exc:
+                return {"success": False, "error": str(exc), "warnings": ["limit"]}
 
         formula_expr = f"${raw_code}$"
 
@@ -1100,7 +1188,7 @@ class FormulaEngine:
                 stroke_width_mm=stroke_width_mm,
                 glyph_size_mm=glyph_size_mm,humanize=humanize
             )
-            if hw_res.get("success") and hw_res.get("stroke_count", 0) > 0:
+            if hw_res.get('warnings') == ['limit'] or hw_res.get("success") and hw_res.get("stroke_count", 0) > 0:
                 return hw_res
 
         # Fallback to classic Matplotlib TextPath
@@ -1124,6 +1212,8 @@ class FormulaEngine:
 
         if not raw_code:
             return {"success": False, "svg": "", "error": "Пустая формула"}
+        if _COMPLEX.search(raw_code):
+            return self.render_classic_latex(raw_code, font_size=font_size_pt)
 
         formula_expr = f"${raw_code}$"
 

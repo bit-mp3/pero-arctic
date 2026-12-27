@@ -3,6 +3,7 @@ import copy,json,math,time,uuid
 from aiohttp import web
 from page_geometry import rotate_page
 from gcode_engine import calculate
+from font_engine import paper_guides
 
 def number(value, low, high):
     v=float(value)
@@ -30,10 +31,13 @@ async def create_sample(backend, body):
     for key,default in [('pen_up_z',0),('pen_down_z',5)]:machine[key]=number(machine.get(key,default),-100,100)
     if machine['pen_up_z']==machine['pen_down_z']:raise ValueError('Задайте разные положения поднятого и опущенного пера.')
     realism=copy.deepcopy(original.get('realism') or {})
-    guide=number(realism.get('_guide_step',0) or 0,0,500)
-    guide_origin=number(realism.get('_guide_origin',0) or 0,0,1200)
+    guides=paper_guides(page,realism,top,h-bottom)
+    guide=guides.step if guides else 0
     realism.update(compact_lines=False,natural_typos=False,paragraph_indent=0,line_start_drift_mm=0)
-    realism.pop('_guide_step',None);realism.pop('_guide_origin',None)
+    # Measure ink without guides. Snap the three placements afterwards.
+    for key in ('_guide_step','_guide_origin','_guide_pitch'):
+        realism.pop(key,None)
+    page.pop('first_rule',None)
     page.update(preset='A4',is_double_page=False,rotation=0,zero_on_baseline=False,zero_at_first_line_x=False)
     payload={'page':page,'text':text,'machine':machine,'realism':realism,'active_page_idx':0,'view_only':True}
     class Request:
@@ -50,7 +54,8 @@ async def create_sample(backend, body):
     base=lines[0]['y'];ascent=base-ymin;descent=ymax-base;ink_width=xmax-xmin
     lo=top+max(0,ascent)+1;hi=h-bottom-max(0,descent)-1
     if guide:
-        lo=guide_origin+math.ceil((lo-guide_origin)/guide)*guide
+        guide_origin=guides.resume if guides.resume is not None else guides.start
+        lo=guide_origin+math.ceil(max(0,lo-guide_origin)/guide)*guide
         hi=guide_origin+math.floor((hi-guide_origin)/guide)*guide
     mid=(lo+hi)/2
     if guide:mid=guide_origin+round((mid-guide_origin)/guide)*guide
@@ -64,12 +69,16 @@ async def create_sample(backend, body):
     physical,pw,ph=rotate_page(strokes,w,h,angle)
     anchors,_,_=rotate_page([[list(p) for p in positions]],w,h,angle)
     anchor=anchors[0][0]
+    cal=getattr(backend,'paper_skew',None)
     relative, gcode, stats = calculate(
         [[[x-anchor[0], y-anchor[1]] for x, y in st] for st in physical],
         backend.gcode_engine,
+        calibration=cal, sheet_size=(pw,ph), sheet_origin=anchor,
         **{k: machine[k] for k in ('feed_rate', 'travel_speed', 'pen_up_z', 'pen_down_z')},
     )
     stats['source_points'] = stats['prepared_points']
+    if cal and cal.active:
+        stats['paper_skew_degrees']=cal.angle
     # End at the last word with pen lifted; never park automatically after a probe.
     if len(gcode)>=2 and gcode[-2].startswith('G1 X0 Y0 '):gcode.pop(-2)
     stats.update(print_width=pw,print_height=ph,print_origin_x=anchor[0],print_origin_y=anchor[1],rotation=angle,total_lines=len(gcode))

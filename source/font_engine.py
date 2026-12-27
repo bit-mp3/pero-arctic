@@ -11,9 +11,99 @@ import math
 import random
 import re
 import unicodedata
+from bisect import bisect_right
 from functools import lru_cache
+from ink_studio import InkStudio, LineFlow, StrokeFinish, group as ink_group, _slots, ARROWS, arrow_glyph
+from handwriting_breaks import hard_wrap_units, has_ideographs, protected_marks, text_tokens, word_lexicon
+from ink_identity import decode_ids, ink_noise
+from writing_styles import PLAIN, WritingStyles, append_rules, extend_rules
 from page_geometry import NOTEBOOK_FOLD_MARGIN_MM
-from typing import List, Dict, Any, Tuple, Optional
+from typing import List, Dict, Any, Tuple, Optional, NamedTuple
+
+
+class PaperGuides(NamedTuple):
+    step: float
+    start: float
+    resume: Optional[float]
+
+
+def paper_guides(page, realism, top, bottom):
+    """Count physical rules before applying a writing stride, including at Y0."""
+    row=page.get('first_rule',0)
+    if type(row) is not int or not 0<=row<=2000:
+        raise ValueError('Укажите номер линии на первом листе.')
+    step=float(realism.get('_guide_step') or 0)
+    if not step and not row:
+        return None
+    edge=float(realism.get('_guide_origin') or 0)
+    # Older clients sent no pitch. For squared paper the origin is the cell size.
+    pitch=float(realism.get('_guide_pitch',edge if page.get('squared') else step))
+    if (not .001<=step<=500 or not .001<=pitch<=500 or not math.isfinite(edge)
+            or min(abs(step-pitch),abs(step-2*pitch))>=.001
+            or (page.get('squared') and abs(edge-pitch)>=.001)):
+        raise ValueError('Шаг письма не совпадает с разметкой.')
+    first=edge or pitch  # The top border at Y=0 is not a writing line.
+    start=first+math.ceil((max(top,first)-first)/pitch-1e-8)*pitch
+    resume=first+(row-1)*pitch if row else None
+    if row and not top-.001<=resume<=bottom+.001:
+        raise ValueError('Начальная строка выходит за поля или не совпадает с разметкой.')
+    return PaperGuides(step,start,resume)
+
+
+class _SpaceStop(NamedTuple):
+    """Word boundary before the following ink and its first caret."""
+    x: float
+    stroke: int
+    caret: int
+    formula: int
+
+
+def _spread_spaces(strokes, carets, regions, glyphs, rules, gaps, content_end, right):
+    """Translate whole words after wrapping. Leave trailing spaces out of the measure."""
+    gaps = [gap for gap in gaps if gap.x <= content_end and gap.stroke < len(strokes)]
+    if not gaps:
+        return None
+    # Slanted letters and corrections can extend past the last advance width.
+    ink_end = max((p[0] for i in range(gaps[0].stroke, len(strokes))
+                   for p in strokes[i]), default=content_end)
+    free = right-max(content_end, ink_end)
+    if free < 0:
+        # A selected variant can be slightly wider than the estimate used
+        # by a soft hyphen. Recover that overhang from the spaces only.
+        narrowest = min(gap.x-carets[gap.caret-1]['x'] for gap in gaps)
+        if -free > len(gaps)*narrowest*.55:
+            return None
+    if abs(free) < .001:
+        return 0.
+    step = free/len(gaps)
+    # The comparison view can share individual points with the finished glyph.
+    # Make the translated copy before touching the physical paths.
+    boundaries = None
+    for glyph in glyphs:
+        if 'original' in glyph:
+            if boundaries is None:
+                boundaries = [gap.stroke for gap in gaps]
+            dx = step*bisect_right(boundaries,glyph['stroke_start'])
+            glyph['original'] = [[[round(x+dx,3),y] for x,y in stroke] for stroke in glyph['original']]
+    end = _SpaceStop(content_end,len(strokes),len(carets),len(regions))
+    for i, gap in enumerate(gaps):
+        stop = gaps[i+1] if i+1 < len(gaps) else end
+        dx = step*(i+1)
+        for index in range(gap.stroke,stop.stroke):
+            for point in strokes[index]:
+                point[0] = round(point[0]+dx,3)
+        for pos in carets[gap.caret:stop.caret]:
+            pos['x'] = round(min(right,pos['x']+dx),3)
+        for region in regions[gap.formula:stop.formula]:
+            region['x'] = round(region['x']+dx,3)
+    # Rules are still spans here. Extend the actual underline or wave instead
+    # of scaling its pitch, leaving holes or drawing extra strokes per word.
+    ends = [gap.x for gap in gaps]
+    for spans in rules.values():
+        for span in spans:
+            for i in (0,1):
+                span[i] += step*bisect_right(ends,span[i])
+    return free
 
 
 def hyphenate_word_ru(word: str) -> List[str]:
@@ -216,9 +306,11 @@ class FontEngine:
         obstacles: List[Dict[str, float]],
         humanize_params: Dict[str, float],
         realism_params: Optional[Dict[str, Any]] = None,
-        return_lines: bool = False
+        return_lines: bool = False,
+        *, reuse=None
     ) -> Any:
         options = dict(realism_params or {}) if isinstance(realism_params,dict) else {}
+        options['_ink_origins'] = decode_ids(text,options.get('ink_ids'))
         options.setdefault('_layout_seed',int(options.get('layout_seed',1777)))
         guide_step=float(options.get('_guide_step',0) or 0)
         if not math.isfinite(guide_step) or not .001<=guide_step<=500:guide_step=0
@@ -229,7 +321,7 @@ class FontEngine:
         def layout(step):
             return self._layout_text_pages(text,font_id,font_size_mm,step,page_width_mm,page_height_mm,
                 margin_left_mm,margin_top_mm,margin_right_mm,margin_bottom_mm,is_double_page,
-                obstacles,humanize_params,options,return_lines=True)
+                obstacles,humanize_params,options,return_lines=True,reuse=reuse)
         if options.get('compact_lines'):
             from line_compaction import compact
             options['_layout_seed']=int(options.get('compact_seed',1777))
@@ -248,6 +340,8 @@ class FontEngine:
                     for key in ('source_start','source_end'):run[key]=utf16(run[key])
                 for region in line.get('formula_regions',[]):
                     for key in ('source_start','source_end','expr_start','expr_end'):region[key]=utf16(region[key])
+                    if 'missing_ranges' in region:
+                        region['missing_ranges'] = [[utf16(a),utf16(b)] for a,b in region['missing_ranges']]
         return (pages,lines) if return_lines else pages
 
     def _layout_text_pages(
@@ -266,7 +360,8 @@ class FontEngine:
         obstacles: List[Dict[str, float]],
         humanize_params: Dict[str, float],
         realism_params: Optional[Dict[str, Any]] = None,
-        return_lines: bool = False
+        return_lines: bool = False,
+        *, reuse=None
     ) -> Any:
         """
         Word-like Realistic Layout Engine with:
@@ -308,6 +403,16 @@ class FontEngine:
         from rust_trajectory import GlyphStrokes, GlyphTransform, glyph_transform
         transform_glyph = glyph_transform()
         prepared_glyphs = {}
+        raw_joins = {}
+
+        def glyph_joins(glyph):
+            # Validate unplaced connection handles once per actual variant.
+            # Their final transform still belongs to the individual letter.
+            key=id(glyph)
+            if key not in raw_joins:
+                raw_joins[key]=(anchor(glyph,'join_in',tuple),anchor(glyph,'join_out',tuple))
+            return raw_joins[key]
+
         slant = math.tan(math.radians(max(-45, min(45, float(humanize_params.get('slant_degrees', 0))))))
         amplitude = max(0, float(humanize_params.get('waviness', 0))) * cap_h * .012
         
@@ -315,6 +420,42 @@ class FontEngine:
         if not isinstance(realism_params, dict):
             realism_params = {}
         humanize_params={**humanize_params,'variant_cycle':int(realism_params.get('variant_cycle',0))}
+        faces = WritingStyles(text, realism_params.get('paragraph_styles'))
+        cjk = has_ideographs(text)
+        lexicon = word_lexicon(realism_params.get('ink_studio')) if cjk else {}
+        identities = realism_params.get('_ink_origins')
+        studio = InkStudio(font, self.fonts, text, realism_params, bool(faces.faces or cjk),identities)
+        flow = LineFlow.create(realism_params)
+        finish = StrokeFinish.create(realism_params)
+        if studio.active:
+            humanize_params['_ink_schedule'] = studio
+        paragraphs = text.split("\n")
+        paragraph_styles = realism_params.get('paragraph_styles', [])
+        compact_mode = bool(realism_params.get('compact_lines'))
+        # A continuation after a page/column break needs the same headroom
+        # as the first line. Reserve it once, also across consecutive headings.
+        heights = {}
+        if faces.heights or any(ratio > 1 for ratio in studio.sizes.values()):
+            at = 0
+            for idx, part in enumerate(paragraphs):
+                factor = max((studio.sizes[ink_group(c)] * faces.at(at+j).scale
+                              for j,c in enumerate(part) if not c.isspace()),default=1.)
+                if factor > 1:
+                    heights[idx] = font_size_mm * factor
+                at += len(part)+1
+            if compact_mode:
+                # Skipped blank paragraphs consume no advance.
+                for idx in range(len(paragraphs)-2,-1,-1):
+                    if idx+1 not in heights or paragraphs[idx].strip():
+                        continue
+                    style = paragraph_styles[idx] if isinstance(paragraph_styles,list) and idx<len(paragraph_styles) else {}
+                    if not isinstance(style,dict) or not style.get('horizontal_rule'):
+                        heights[idx] = heights[idx+1]
+        italic_params = {**humanize_params, 'slant_degrees':min(45.,float(humanize_params.get('slant_degrees',0))+13.)}
+        italic_slant = math.tan(math.radians(max(-45.,italic_params['slant_degrees'])))
+        line_rules = {'underline':[], 'strike':[], 'wavy':[]}
+        fixed_rules = []
+        row_size = font_size_mm
         rng = random.Random(realism_params['_layout_seed']) if '_layout_seed' in realism_params else random
         paragraph_indent = float(realism_params.get("paragraph_indent", 15.0))
         hyphenation_enabled = bool(realism_params.get("hyphenation", True))
@@ -331,10 +472,14 @@ class FontEngine:
         if not math.isfinite(guide_step) or not .001<=guide_step<=500:guide_step=0
         guide_origin=float(realism_params.get('_guide_origin',0) or 0)
         if not math.isfinite(guide_origin):guide_origin=0
+        first_rule=realism_params.get('_first_rule_mm')
         def guide_y(value):
-            return guide_origin+math.ceil((max(value,guide_origin)-guide_origin)/guide_step-1e-8)*guide_step if guide_step else value
-        def first_baseline():
-            if not guide_step:return margin_top_mm+font_size_mm
+            # A partly written notebook may start at an even cell even when
+            # writing every other row. Resume the normal phase on the next leaf.
+            origin=first_rule if first_rule and not pages and not cur_col_idx else guide_origin
+            return origin+math.ceil((max(value,origin)-origin)/guide_step-1e-8)*guide_step if guide_step else value
+        def first_baseline(size=font_size_mm):
+            if not guide_step:return margin_top_mm+size
             y=guide_y(margin_top_mm)
             # At paper coordinate zero the border is not a usable writing rule.
             return guide_y(guide_step) if y<=0 else y
@@ -355,13 +500,17 @@ class FontEngine:
             columns = [
                 {"min_x": margin_left_mm, "max_x": page_width_mm - margin_right_mm}
             ]
+        normal_columns = columns
+        quote_columns = [dict(col,min_x=col['min_x']+min(5.,max(0.,col['max_x']-col['min_x'])*.22))
+                         for col in columns]
+        quote_path = None
             
         pages: List[List[List[List[float]]]] = []
         cur_page_strokes: List[List[List[float]]] = []
         
         cur_col_idx = 0
         cur_x = columns[cur_col_idx]["min_x"]
-        cur_y = first_baseline()
+        cur_y = first_baseline(heights.get(0,font_size_mm))
         max_y = page_height_mm - margin_bottom_mm
         
         last_char = ""
@@ -373,24 +522,26 @@ class FontEngine:
         cur_line_char_start = 0
         cur_line_char_end = 0
 
-        paragraph_styles = realism_params.get('paragraph_styles', [])
         active_style = {}
         line_stroke_start = 0
         caret_positions = []
         line_align_enabled = True
         line_content_end = cur_x
+        line_spaces = []
         line_glyph_ranges=[]
         line_formula_regions=[]
         line_missing_glyphs = {}
         line_font_height=font_size_mm
 
         def drift_start(base, col, indented=False):
-            if not start_drift or active_style.get('align','left')!='left':
+            if not (start_drift or flow) or active_style.get('align','left')!='left':
                 return base
             # Slow, repeatable drift across rows; never alter a glyph or its size.
             row=len(lines_info)
             wave=.5+.34*math.sin(row*.57+.9)+.16*math.sin(row*.19+1.7)
             shift=start_drift*(wave-(.5 if indented else 0))
+            if flow:
+                shift += flow.start(row,font_size_mm,indented)
             return max(col['min_x'],min(col['max_x']-1,base+shift))
 
         def mark_caret(index):
@@ -400,18 +551,55 @@ class FontEngine:
             caret_positions.append({'index': index, 'x': round(cur_x, 3)})
             cur_line_char_end = index
 
-        def advance_line(min_step=0, rendered_alignment=None):
+        def advance_line(min_step=0, rendered_alignment=None, *, paragraph_end=False, wrapped_hyphen=False):
             nonlocal cur_x, cur_y, cur_col_idx, cur_page_strokes
             nonlocal cur_line_start_x, cur_line_words, cur_line_char_start, cur_line_char_end
+            nonlocal quote_path
             
             nonlocal line_stroke_start, caret_positions, line_align_enabled, line_content_end, line_formula_regions, line_font_height, line_glyph_ranges, line_missing_glyphs
+            if cjk and line_formula_regions:
+                # Math has synthetic operators but no fallback Han alphabet.
+                # A font's '?' must never make a missing ideograph printable.
+                for region in line_formula_regions:
+                    first = max(region['expr_start'],cur_line_char_start)
+                    last = min(region['expr_end'],cur_line_char_end)
+                    for i in range(first,last):
+                        ch=text[i]
+                        if has_ideographs(ch) and not studio.choose(ch,i).drawn:
+                            line_missing_glyphs[ch] = None
+                            region.setdefault('missing_ranges',[]).append([i,i+1])
             alignment = active_style.get('align', 'left') if line_align_enabled else 'left'
+            justified = False
+            if (alignment=='justify' and line_spaces and not paragraph_end and
+                    cur_line_char_end < visible_end):
+                # Respect the printable part of the row. If ink is already
+                # split around an object, keep both existing segments intact.
+                edge = columns[cur_col_idx]['max_x']
+                block = get_collision(cur_line_start_x,cur_y,edge-cur_line_start_x,row_size)
+                if block:
+                    edge = min(edge,block['x']-block.get('wrap_margin',3.)-.2)
+                    block = get_collision(cur_line_start_x,cur_y,edge-cur_line_start_x,row_size)
+                if not block and (edge==columns[cur_col_idx]['max_x'] or edge>=line_content_end):
+                    extra = _spread_spaces(cur_page_strokes,caret_positions,line_formula_regions,
+                                            line_glyph_ranges,line_rules,line_spaces,line_content_end,edge)
+                    if extra is not None:
+                        line_content_end += extra
+                        cur_x = min(edge,cur_x+extra)
+                        justified = True
+            line_spaces.clear()
+            if line_rules['underline'] or line_rules['strike'] or line_rules['wavy']:
+                append_rules(cur_page_strokes, line_rules, cur_y, page_height_mm,
+                             line_content_end if justified or alignment in ('center','right') else None)
+            if active_style.get('quote') and columns is normal_columns and cur_line_words:
+                rail = max(columns[cur_col_idx]['min_x'], cur_line_start_x-2)
+                fixed_rules.append(len(cur_page_strokes))
+                cur_page_strokes.append([[rail,cur_y-line_font_height*.87],[rail,cur_y+line_font_height*.1]])
             if alignment in ('center', 'right') and cur_line_words:
                 col = columns[cur_col_idx]
                 width = max(0, line_content_end - cur_line_start_x)
                 desired = col['min_x'] + max(0, col['max_x']-col['min_x']-width) * (0.5 if alignment == 'center' else 1.0)
                 shift = desired - cur_line_start_x
-                if not get_collision(desired, cur_y, width, font_size_mm):
+                if not get_collision(desired, cur_y, width, row_size):
                     for stroke in cur_page_strokes[line_stroke_start:]:
                         for point in stroke:
                             point[0] = round(point[0] + shift, 3)
@@ -441,6 +629,26 @@ class FontEngine:
                     for point in cur_page_strokes[index]:
                         point[1] = round(point[1] + (curve_offset(point[0]) if offset is None else offset), 3)
             line_txt = ''.join(cur_line_words)
+            new_rail = False
+            if columns is quote_columns and line_txt.strip():
+                # The rail belongs to the margin. It must not move when ink
+                # is centered, indented, slanted, or moved around an image.
+                left = normal_columns[cur_col_idx]['min_x']
+                x = round(left+min(.9,(columns[cur_col_idx]['min_x']-left)*.18),3)
+                top = round(max(0.,cur_y-line_font_height*.87),3)
+                bottom = round(min(page_height_mm,cur_y+line_font_height*.10),3)
+                key = len(pages),cur_col_idx
+                if bottom<=top or get_collision(x,bottom,0,bottom-top):
+                    quote_path = None
+                elif (quote_path and quote_path[0]==key and
+                      not get_collision(x,bottom,0,max(0.,bottom-quote_path[1][-1][1]))):
+                    quote_path[1][-1][1] = max(bottom,quote_path[1][-1][1])
+                else:
+                    fixed_rules.append(len(cur_page_strokes))
+                    rail = [[x,top],[x,bottom]]
+                    cur_page_strokes.append(rail)
+                    quote_path = key,rail
+                    new_rail = True
             lines_info.append({
                 "page": len(pages),
                 "col": cur_col_idx,
@@ -460,31 +668,44 @@ class FontEngine:
                 "stroke_end": len(cur_page_strokes),
                 "alignment": rendered_alignment or alignment
             })
+            if justified:
+                lines_info[-1]['justified'] = True
+            if wrapped_hyphen and alignment=='justify':
+                lines_info[-1]['wrap_hyphen'] = True
             if line_missing_glyphs:
                 lines_info[-1]["missing_glyphs"] = list(line_missing_glyphs)
+            if fixed_rules:
+                lines_info[-1]["fixed_rules"] = list(fixed_rules)
+                if new_rail:
+                    lines_info[-1]["quote_line"] = True
+                fixed_rules.clear()
             cur_line_words = []
             
+            next_size = heights.get(para_index+1,font_size_mm) if paragraph_end else row_size
+            if not guide_step and (row_size > font_size_mm or next_size > font_size_mm):
+                min_step = max(min_step,next_size + row_size*.12)
             cur_y = guide_y(cur_y + max(line_spacing_mm,min_step))
             if cur_y > max_y:
                 cur_col_idx += 1
                 if cur_col_idx < len(columns):
                     cur_x = columns[cur_col_idx]["min_x"]
-                    cur_y = first_baseline()
+                    cur_y = first_baseline(next_size)
                 else:
                     pages.append(cur_page_strokes)
                     cur_page_strokes = []
                     cur_col_idx = 0
                     cur_x = columns[0]["min_x"]
-                    cur_y = first_baseline()
+                    cur_y = first_baseline(next_size)
             else:
                 base_x = columns[cur_col_idx]["min_x"]
                 cur_x = base_x
                 # Natural left margin jitter: 65% of the time apply slight variation, 35% leave crisp
-                if start_drift:
+                if start_drift or flow:
                     cur_x=drift_start(base_x,columns[cur_col_idx])
                 if left_jitter > 0 and rng.random() < 0.65:
                     shift = (rng.random() - 0.5) * 2.0 * left_jitter
-                    cur_x = min(columns[cur_col_idx]['max_x'] - 1, max(base_x, cur_x + shift))
+                    if active_style.get('align')!='justify':
+                        cur_x = min(columns[cur_col_idx]['max_x'] - 1, max(base_x, cur_x + shift))
                 
             cur_line_start_x = cur_x
             cur_line_char_start = cur_line_char_end
@@ -495,7 +716,7 @@ class FontEngine:
             line_glyph_ranges=[]
             line_formula_regions=[]
             line_missing_glyphs = {}
-            line_font_height=font_size_mm
+            line_font_height=row_size
 
         def get_collision(tx, ty, tw, th):
             for obs in obstacles:
@@ -516,18 +737,15 @@ class FontEngine:
         def glyph_choices(ch: str):
             own = glyphs.get(ch)
             base = own or glyphs.get("?") or {"width": 10.0, "strokes": []}
-            alternates = own.get("variants") if isinstance(own, dict) else None
-            variants = [own, *(alternates if isinstance(alternates, list) else ()),
-                        glyphs.get(f"{ch}_v2"), glyphs.get(f"{ch}_v3")]
-            drawn = [item for item in variants
-                     if isinstance(item, dict) and any(item.get("strokes") or ())]
+            drawn = tuple(_slots(glyphs, ch)[0].values())
             if drawn:
                 return drawn, True
-            alternates = base.get("variants")
-            fallback = [base, *(alternates if isinstance(alternates, list) else ())]
-            return ([item for item in fallback
-                     if isinstance(item, dict) and any(item.get("strokes") or ())] or [base],
-                    False)
+            if ch in ARROWS:
+                sign=arrow_glyph(glyphs,ch,cap_h)
+                if sign:
+                    return (sign,),True
+            fallback = tuple(_slots(glyphs, '?')[0].values()) if not own else ()
+            return (fallback or (base,), False)
 
         def pick_glyph(ch: str):
             nonlocal last_char, last_var_idx
@@ -551,10 +769,10 @@ class FontEngine:
 
         lowercase_scales = {}
 
-        def letter_scale(ch: str, glyph: dict) -> float:
+        def letter_scale(ch: str, glyph: dict, source_font=font) -> float:
             # Some imported fonts store lowercase outlines at full capital height.
             # Match the handwriting preview without changing saved glyph geometry.
-            if font.get('native_lowercase') or glyph.get('native_lowercase') or not ch.islower():
+            if source_font.get('native_lowercase') or glyph.get('native_lowercase') or not ch.islower():
                 return 1.0
             strokes = glyph.get("strokes")
             if not strokes:
@@ -564,7 +782,7 @@ class FontEngine:
                 return lowercase_scales[key]
             top = max((pt[1] for stroke in strokes for pt in stroke
                        if isinstance(pt, (list, tuple)) and len(pt) >= 2), default=0.0)
-            factor = 0.62 if top > cap_h * 0.75 else 1.0
+            factor = 0.62 if top > source_font.get('cap_height', 20.) * 0.75 else 1.0
             lowercase_scales[key] = factor
             return factor
 
@@ -574,32 +792,85 @@ class FontEngine:
             return (unicodedata.category(ch) in {"Cc", "Cf", "Cs"}
                     or 0xFE00 <= code <= 0xFE0F or 0xE0100 <= code <= 0xE01EF)
 
+        # A word is measured before it is drawn. Reuse its exact choices,
+        # including mixed fonts and deformations, across the two passes.
+        planned_glyph = lru_cache(maxsize=2048)(studio.choose)
+
         @lru_cache(maxsize=2048)
-        def measure_string_width(s: str) -> float:
+        def measure_string_width(s: str, source_start=None) -> float:
             w = 0.0
-            for c in s:
+            for offset, c in enumerate(s):
                 if is_format_character(c):
                     continue
-                g = glyphs.get(c) or glyphs.get("?") or {"width": 10.0}
+                if studio.active and not c.isspace():
+                    planned = planned_glyph(c, source_start + offset if source_start is not None else -1)
+                    style = faces.at(source_start+offset) if source_start is not None else PLAIN
+                    factor = planned.scale * letter_scale(c, planned.glyph, planned.font) * style.scale
+                    width_mod = 1.03 if planned.variant == 1 else .97 if planned.variant == 2 else 1.
+                    w += planned.glyph.get("width", 10.) * scale * factor * width_mod
+                    continue
+                g = glyph_choices(c)[0][0] if c in ARROWS else glyphs.get(c) or glyphs.get("?") or {"width": 10.0}
                 w += g["width"] * scale * letter_scale(c, g)
             return w
 
-        def render_letters(s: str, is_strikethrough: bool = False, source_start=None):
+        def render_letters(s: str, is_strikethrough: bool = False, source_start=None, cluster_scale=1.):
             nonlocal cur_x, cur_y, cur_page_strokes
             w_start_x = cur_x
             word_stroke_start=len(cur_page_strokes)
             previous_exit = None
+            stable = identities is not None and source_start is not None and 0<=source_start<=len(text)-len(s)
+            if flow:
+                col = columns[cur_col_idx]
+                row_slant, row_height, lift, incline = flow.word(
+                    len(lines_info), cur_x-col['min_x'], font_size_mm, guide_step)
+                flow_group = None
+                span = max(8,int((col['max_x']-col['min_x'])/max(.1,font_size_mm*.45)))
+                room_below = max(0.,max_y-cur_y)
             for letter_index, ch in enumerate(s):
                 if source_start is not None:
                     mark_caret(source_start + letter_index)
                 if is_format_character(ch):
                     continue
+                if flow:
+                    # Preserve the slant and height of a short group of IDs
+                    # across reflow, including an insertion inside a word.
+                    # Its baseline still follows the physical line or guide.
+                    group = identities[source_start+letter_index]//6 if stable else -1
+                    if group != flow_group:
+                        flow_group = group
+                        angle_delta, live_height = row_slant, row_height
+                        if stable:
+                            row,position = divmod(group*6,span)
+                            angle_delta,live_height,_,_ = flow.word(
+                                row,position*font_size_mm*.45,font_size_mm,guide_step)
+                        # Fade outward lean near the paper edge. The baseline
+                        # does not rotate, so y=0 stays on a ruled guide.
+                        excess = max(0.,col['max_x']-w_start_x-measure_string_width(s,source_start if studio.active else None)) \
+                            if angle_delta>0 else max(0.,w_start_x-col['min_x'])
+                        angle_delta *= min(1.,excess/max(.1,row_size*.15))
+                        word_angle = max(-45.,min(45.,float(humanize_params.get('slant_degrees',0))+angle_delta))
+                        word_params = {**humanize_params,'slant_degrees':word_angle}
+                        word_italic = {**word_params,'slant_degrees':min(45.,word_angle+13.)}
+                        word_slant = math.tan(math.radians(word_angle))
+                        word_italic_slant = math.tan(math.radians(word_italic['slant_degrees']))
+                        room_above = max(0.,cur_y-margin_top_mm-row_size)
+                        live_height = min(live_height,1.+room_above/row_size)
+                        room_above = max(0., room_above-row_size*max(0.,live_height-1))
                 glyph_stroke_start=len(cur_page_strokes)
-                glyph, v_idx, drawn = pick_glyph(ch)
+                style = faces.at(source_start+letter_index) if faces.faces and source_start is not None else PLAIN
+                if studio.active:
+                    planned = planned_glyph(ch, source_start + letter_index if source_start is not None else -1)
+                    glyph, v_idx, drawn = planned.glyph, planned.variant, planned.drawn
+                    source_font = planned.font
+                    case_scale = planned.scale * letter_scale(ch, glyph, source_font) * style.scale
+                else:
+                    glyph, v_idx, drawn = pick_glyph(ch)
+                    source_font = font
+                    case_scale = letter_scale(ch, glyph)
+                case_scale *= cluster_scale
                 if not drawn:
                     line_missing_glyphs[ch] = None
-                case_scale = letter_scale(ch, glyph)
-                gw = glyph["width"] * scale * case_scale
+                gw = glyph.get("width", 10.) * scale * case_scale
                 
                 # Procedural micro-variation if single-variant font
                 var_scale_x = 1.0
@@ -613,33 +884,58 @@ class FontEngine:
                     var_scale_y = 1.02
                     var_slant = -0.02
                     
-                gx_jitter = (rng.random() - 0.5) * j_x
+                if stable:
+                    identity = identities[source_start+letter_index]
+                    noise = ink_noise(identity,studio.seed)
+                    gx_jitter = ((noise & 4095)/4096 - .5) * j_x
+                    gy_jitter = (((noise>>12) & 4095)/4096 - .5) * j_y
+                    g_angle = (((noise>>24) & 4095)/4096 - .5) * j_rot + var_slant
+                    g_scale_mod = 1. + (((noise>>36) & 4095)/4096 - .5) * j_size
+                    advance_jitter = ((noise>>48)/65536 - .5) * (j_x * .4)
+                    effect_phase = (noise & 65535) * (math.tau / 65536)
+                else:
+                    gx_jitter = (rng.random() - 0.5) * j_x
+                    gy_jitter = (rng.random() - 0.5) * j_y
+                    g_angle = (rng.random() - 0.5) * j_rot + var_slant
+                    g_scale_mod = (1.0 + (rng.random() - 0.5) * j_size)
+                    advance_jitter = (rng.random() - 0.5) * (j_x * 0.4)
+                    effect_phase=(source_start or 0)+letter_index*.73
                 # Natural line curvature: gentle continuous sine/cosine waves across the sheet
                 wave_val = (math.sin(cur_x * 0.045+cur_y*.08) * 0.7 + math.cos(cur_x * 0.018+cur_y*.035) * 0.4) * .35 * line_waviness
-                gy_jitter = (rng.random() - 0.5) * j_y + wave_val
-                g_angle = (rng.random() - 0.5) * j_rot + var_slant
+                gy_jitter += wave_val
+                if flow and not guide_step:
+                    drift = lift + incline*min(cur_x-w_start_x,font_size_mm*4)
+                    gy_jitter += max(-room_above,min(room_below,drift))
                 if guide_step:g_angle=0
-                g_scale_mod = (1.0 + (rng.random() - 0.5) * j_size)
                 actual_scale_x = scale * case_scale * g_scale_mod * var_scale_x
                 actual_scale_y = scale * case_scale * g_scale_mod * var_scale_y
+                if flow:
+                    actual_scale_y *= live_height
                 rotate = abs(g_angle) > 0.001
                 cos_angle, sin_angle = (math.cos(g_angle), math.sin(g_angle)) if rotate else (1.0, 0.0)
-                effect_phase=(source_start or 0)+letter_index*.73
+                effects = italic_params if style.italic else humanize_params
+                glyph_slant = italic_slant if style.italic else slant
+                if flow:
+                    effects = word_italic if style.italic else word_params
+                    glyph_slant = word_italic_slant if style.italic else word_slant
                 def transform_point(pt):
-                    ex,ey=effect_point(pt[0],pt[1],humanize_params,effect_phase,cap_h)
+                    ex,ey=effect_point(pt[0],pt[1],effects,effect_phase,cap_h)
                     if guide_step:
                         # The builder's green baseline is y=0 at every x.
                         # Remove only baseline displacement, preserving contour waviness.
-                        ey-=effect_point(pt[0],0,humanize_params,effect_phase,cap_h)[1]
+                        ey-=effect_point(pt[0],0,effects,effect_phase,cap_h)[1]
                     px,py=ex*actual_scale_x,-ey*actual_scale_y
                     if rotate:
                         px,py=px*cos_angle-py*sin_angle,px*sin_angle+py*cos_angle
                     return [round(cur_x+px+gx_jitter,3),round(cur_y+py+gy_jitter,3)]
-                entry=anchor(glyph,'join_in',transform_point) if ch.isalpha() and glyph.get('connections_enabled', font.get('cursive_enabled', False)) else None
-                if previous_exit and entry:
-                    cur_page_strokes.append(bridge(previous_exit,entry))
+                connected = ch.isalpha() and glyph.get('connections_enabled', source_font.get('cursive_enabled', False))
+                if connected:
+                    entry,exit_anchor=glyph_joins(glyph)
+                    if previous_exit and entry:
+                        cur_page_strokes.append(bridge(previous_exit,(transform_point(entry[0]),transform_point(entry[1]))))
                 glyph_ink_start=len(cur_page_strokes)
-                previous_exit=anchor(glyph,'join_out',transform_point) if ch.isalpha() and glyph.get('connections_enabled', font.get('cursive_enabled', False)) else None
+                previous_exit=(transform_point(exit_anchor[0]),transform_point(exit_anchor[1])) \
+                    if connected and exit_anchor and letter_index+1<len(s) else None
                 
                 strokes = glyph.get('strokes', ())
                 if transform_glyph is not None and strokes:
@@ -647,40 +943,136 @@ class FontEngine:
                     if key not in prepared_glyphs:
                         prepared_glyphs[key] = GlyphStrokes(strokes, cap_h, bool(waviness))
                     geometry = GlyphTransform(cur_x, cur_y, gx_jitter, gy_jitter, actual_scale_x,
-                        actual_scale_y, slant, amplitude, effect_phase, cap_h, cos_angle, sin_angle,
+                        actual_scale_y, glyph_slant, amplitude, effect_phase, cap_h, cos_angle, sin_angle,
                         rotate, bool(guide_step))
                     cur_page_strokes.extend(prepared_glyphs[key].apply(transform_glyph, geometry))
                 else:
                     for stroke in strokes:
                         if stroke:
                             cur_page_strokes.append(effect_stroke(stroke, transform_point, cap_h, bool(waviness)))
+                changed = None
+                if finish and drawn and source_start is not None and ch.isalpha():
+                    index = source_start+letter_index
+                    if (0 <= index < len(text) and text[index] == ch and
+                            (index+1 == len(text) or not unicodedata.category(text[index+1]).startswith('M'))):
+                        # The entry from a previous letter precedes this span.
+                        # Keep the whole exit if another letter may need it.
+                        original = cur_page_strokes[glyph_ink_start:]
+                        links_forward = previous_exit is not None and s[letter_index+1].isalpha()
+                        changed = finish.apply(ch, original, cur_y+gy_jitter,
+                                               identity if stable else index, links_forward)
+                        if changed:
+                            cur_page_strokes[glyph_ink_start:] = changed[0]
+                if style.bold:
+                    # A second pen pass is visible on the real device as well.
+                    offset = max(.08,min(.18,font_size_mm*style.scale*.02))
+                    for path in reversed(cur_page_strokes[glyph_ink_start:]):
+                        cur_page_strokes.append([[round(x+offset,3),y] for x,y in reversed(path)])
                         
                 if source_start is not None:
                     line_glyph_ranges.append({'source_start':source_start+letter_index,'source_end':source_start+letter_index+1,
                         'stroke_start':glyph_stroke_start,'ink_start':glyph_ink_start,'stroke_end':len(cur_page_strokes)})
-                cur_x += gw * var_scale_x + (rng.random() - 0.5) * (j_x * 0.4)
+                    if not drawn:
+                        line_glyph_ranges[-1]['missing'] = True
+                    if glyph.get('script_source'):
+                        line_glyph_ranges[-1]['script_source'] = glyph['script_source']
+                    size_ratio = studio.sizes[ink_group(ch)] * cluster_scale if studio.active else cluster_scale
+                    if style != PLAIN or size_ratio != 1:
+                        line_glyph_ranges[-1]['face'] = {**style._asdict(), 'scale':style.scale*size_ratio}
+                    if realism_params.get('_ink_sample'):
+                        line_glyph_ranges[-1]['ink_font'] = source_font.get('id',font_id)
+                        if changed:
+                            line_glyph_ranges[-1]['finish'] = changed[1:]
+                            if realism_params.get('_ink_compare'):
+                                line_glyph_ranges[-1]['original'] = original
+                        if studio.active:
+                            line_glyph_ranges[-1]['ink_variant'] = planned.slot
+                before_x=cur_x
+                cur_x += gw * var_scale_x + advance_jitter
+                if style.underline or style.strike or style.wavy:
+                    extend_rules(line_rules,style,before_x,cur_x,font_size_mm*style.scale)
                 
             if source_start is not None:
                 mark_caret(source_start + len(s))
             if is_strikethrough and cur_x > w_start_x:
                 ink=[p for st in cur_page_strokes[word_stroke_start:] for p in st]
                 bounds=(min(p[0] for p in ink),min(p[1] for p in ink),max(p[0] for p in ink),max(p[1] for p in ink)) if ink else None
-                cross_strokes = generate_strikethrough(bounds[0] if bounds else w_start_x,bounds[2] if bounds else cur_x, cur_y, font_size_mm, strikethrough_style,rng,bounds)
+                cross_rng = random.Random(ink_noise(identities[source_start],studio.seed)) if stable else rng
+                cross_strokes = generate_strikethrough(bounds[0] if bounds else w_start_x,bounds[2] if bounds else cur_x, cur_y, font_size_mm, strikethrough_style,cross_rng,bounds)
                 cur_page_strokes.extend(cross_strokes)
 
         hyphen_w = measure_string_width("-")
         space_w = measure_string_width(" ") or (8.0 * scale)
 
-        paragraphs = text.split("\n")
         current_char_offset = 0
+        begin=0
+        if reuse is not None and identities is not None:
+            checkpoint=reuse.prepare(paragraphs,identities)
+            if checkpoint is not None:
+                begin,mark,pages,cur_page_strokes,lines_info=checkpoint
+                current_char_offset=cur_line_char_start=cur_line_char_end=mark.source
+                cur_line_start_x=line_content_end=cur_x=mark.x
+                cur_y,cur_col_idx,line_stroke_start=mark.y,mark.col,mark.stroke
+                rng.setstate(mark.rng)
+        else:
+            reuse=None
 
-        for para_index, para in enumerate(paragraphs):
+        # A drawing can leave space for the next paragraph alongside it, but
+        # that paragraph must still follow any intervening inline Word table.
+        # Keep the last segment when multiple tables share a paragraph boundary.
+        table_ends = {}
+        for obs in obstacles:
+            index = obs.get('word_next')
+            if type(index) is int and 0 <= index < len(paragraphs):
+                end = obs['y'] + obs['height'] + obs.get('wrap_margin', 3.)
+                table_ends[index] = max(table_ends.get(index, (-1, 0.)), (obs['page'], end))
+        for para_index in range(begin,len(paragraphs)):
+            if reuse is not None and para_index%reuse.stride==0 and reuse.checkpoint(
+                    para_index,current_char_offset,pages,cur_page_strokes,lines_info,cur_col_idx,cur_x,cur_y,rng):
+                return (pages,lines_info) if return_lines else pages
+            para=paragraphs[para_index]
             active_style = paragraph_styles[para_index] if isinstance(paragraph_styles, list) and para_index < len(paragraph_styles) and isinstance(paragraph_styles[para_index], dict) else {}
+            columns = quote_columns if active_style.get('quote_line') is True else normal_columns
+            # Never extend a stroke from a previous paragraph or a cached page.
+            quote_path = None
             math_occurrences={}
             para_len = len(para)
             para_str = para.strip()
-            compact_mode=bool(realism_params.get('compact_lines'))
-            if compact_mode and not para.strip() and para_index<len(paragraphs)-1:
+            visible_end = current_char_offset+len(para.rstrip()) if active_style.get('align')=='justify' else 0
+            row_size = line_font_height = heights.get(para_index,font_size_mm)
+            after_table = False
+            if para_index in table_ends:
+                sheet, bottom = table_ends[para_index]
+                while len(pages) < sheet:
+                    pages.append(cur_page_strokes)
+                    cur_page_strokes=[];line_stroke_start=0;cur_col_idx=0
+                    cur_y=first_baseline(row_size);cur_x=columns[0]['min_x']
+                if len(pages) == sheet:
+                    after_table = True
+                    cur_y = max(cur_y, guide_y(bottom + row_size + .01))
+            explicit_break = para_index > 0 and active_style.get('page_break_before') is True
+            if (after_table and cur_y > max_y) or (explicit_break and (
+                    after_table or cur_page_strokes or not pages or
+                    (lines_info and lines_info[-1]['page'] == len(pages)))):
+                pages.append(cur_page_strokes)
+                cur_page_strokes=[];line_stroke_start=0;cur_col_idx=0
+                cur_y=first_baseline(row_size);cur_x=columns[0]['min_x']
+            if active_style.get('horizontal_rule') and not para.strip():
+                col=columns[cur_col_idx]
+                cur_x=cur_line_start_x=col['min_x']
+                mark_caret(current_char_offset)
+                y=round(cur_y-font_size_mm*.38,3)
+                fixed_rules.append(len(cur_page_strokes))
+                cur_page_strokes.append([[col['min_x'],y],[col['max_x'],y]])
+                cur_x=line_content_end=col['max_x']
+                mark_caret(current_char_offset+para_len)
+                advance_line(paragraph_end=True)
+                current_char_offset+=para_len+1
+                continue
+            before_break = (isinstance(paragraph_styles,list) and para_index+1<len(paragraph_styles)
+                            and isinstance(paragraph_styles[para_index+1],dict)
+                            and paragraph_styles[para_index+1].get('page_break_before') is True)
+            if compact_mode and not para.strip() and para_index<len(paragraphs)-1 and not (explicit_break or before_break):
                 current_char_offset+=para_len+1
                 continue
             blank_step=font_size_mm*1.4 if not guide_step and para_index+1<len(paragraphs) and not paragraphs[para_index+1].strip() and (not compact_mode or not any(p.strip() for p in paragraphs[para_index+1:])) else 0
@@ -690,7 +1082,7 @@ class FontEngine:
                 cur_x = ((col['min_x']+col['max_x'])/2 if alignment=='center' else col['max_x'] if alignment=='right' else min(col['max_x'], col['min_x']+max(0.0,float(active_style.get('first_line_indent',paragraph_indent)))))
                 cur_line_start_x = cur_x
                 mark_caret(current_char_offset)
-                advance_line(0 if guide_step else font_size_mm*1.4)
+                advance_line(0 if guide_step else font_size_mm*1.4,paragraph_end=True)
                 current_char_offset += para_len + 1
                 continue
                 
@@ -704,7 +1096,7 @@ class FontEngine:
                 def render_math(code):
                     return formula_engine.render_latex(code,font_glyphs=glyphs,cap_height=cap_h,glyph_size_mm=math_size,humanize=humanize_params)
                 number=equation['prefix']
-                reserve=(measure_string_width(number)+2) if number else 0
+                reserve=(measure_string_width(number,current_char_offset if studio.active else None)+2) if number else 0
                 col=columns[cur_col_idx]
                 rows=render_display(latex+equation['suffix'],render_math,max(5,col['max_x']-col['min_x']-2*reserve))
                 for row_index,(code,start,end,result) in enumerate(rows):
@@ -760,7 +1152,8 @@ class FontEngine:
                         'expr_start':current_char_offset+equation['expr_start'],'expr_end':current_char_offset+equation['expr_end'],
                         'display':True,'glyph_size_mm':math_size,'x':round(fx,3),'y':round(top,3),
                         'width':round(f_w,3),'height':f_h})
-                    advance_line(blank_step if row_index==len(rows)-1 else 0, rendered_alignment=alignment)
+                    advance_line(blank_step if row_index==len(rows)-1 else 0, rendered_alignment=alignment,
+                                 paragraph_end=row_index==len(rows)-1)
                 current_char_offset+=para_len+1
                 continue
 
@@ -773,10 +1166,8 @@ class FontEngine:
             line_content_end = cur_x
             cur_line_char_start = cur_line_char_end = current_char_offset
             mark_caret(current_char_offset)
-            matches = list(re.finditer(r"\$[^$\n]+\$|\s+|[^\s$]+|\$", para))
-            for match in matches:
-                raw = match.group()
-                source_start = current_char_offset + match.start()
+            for raw, token_start, token_end in text_tokens(para,lexicon):
+                source_start = current_char_offset + token_start
                 if raw.isspace():
                     for offset, ch in enumerate(raw):
                         col = columns[cur_col_idx]
@@ -785,12 +1176,27 @@ class FontEngine:
                         else:
                             step = space_w
                             if spacing_variation > 0:
-                                factor = 1.0 + (rng.random() - 0.5) * spacing_variation * 0.6
+                                roll = (ink_noise(identities[source_start+offset],studio.seed)/2**64
+                                        if identities is not None else rng.random())
+                                factor = 1.0 + (roll - 0.5) * spacing_variation * 0.6
                                 step *= max(0.15, factor)
                         if cur_x + step > col['max_x']:
                             advance_line()
                             col = columns[cur_col_idx]
+                            if ch==' ' and active_style.get('align')=='justify':
+                                # This separator belongs to the wrap, not to the
+                                # indent of the next word. Keep its source stops.
+                                step = 0.
                         mark_caret(source_start + offset)
+                        if active_style.get('align')=='justify':
+                            if ch=='\t':
+                                line_spaces.clear()
+                            elif ch==' ' and step>0 and line_content_end>cur_line_start_x:
+                                line_spaces.append(_SpaceStop(cur_x+step,len(cur_page_strokes),
+                                                              len(caret_positions),len(line_formula_regions)))
+                        if faces.faces:
+                            face = faces.at(source_start+offset)
+                            extend_rules(line_rules,face,cur_x,cur_x+step,font_size_mm*face.scale)
                         cur_x += step
                         mark_caret(source_start + offset + 1)
                         cur_line_words.append(ch)
@@ -800,20 +1206,33 @@ class FontEngine:
                 if struck:
                     word = raw.strip('~')
                 inline = None
-                if raw.startswith('$') and raw.endswith('$') and len(raw) > 2:
+                marks_width = 0.
+                if '$' in raw and len(raw)>2 and raw.count('$')==2:
                     from formula_engine import formula_engine
-                    expression=raw[1:-1];occurrence=math_occurrences.get(expression,0);math_occurrences[expression]=occurrence+1
+                    opening,expression,closing=raw.split('$')
+                    formula_start=source_start+len(opening)
+                    formula_end=formula_start+len(expression)+2
+                    if opening or closing:
+                        marks_width=measure_string_width(opening,source_start)+measure_string_width(closing,formula_end)
+                    occurrence=math_occurrences.get(expression,0);math_occurrences[expression]=occurrence+1
                     inline_key=formula_key(expression,occurrence)
                     inline_size=float(active_style.get('formula_sizes',{}).get(inline_key,font_size_mm))
                     inline = formula_engine.render_latex(expression,glyph_size_mm=max(2,min(30,inline_size)),
                         font_glyphs=glyphs, cap_height=cap_h,humanize=humanize_params)
                     if not inline.get('success') or not inline.get('strokes'):
-                        raise ValueError('Не удалось нарисовать формулу: ' + raw[1:-1])
-                word_w = inline['width_mm'] if inline else measure_string_width(word)
+                        raise ValueError('Не удалось нарисовать формулу: ' + expression)
+                ink_start = source_start + (len(raw) - len(raw.lstrip('~')) if struck else 0)
+                word_w = inline['width_mm'] if inline else measure_string_width(word, ink_start if studio.active else None)
                 col = columns[cur_col_idx]
-                shrink = min(1.0, (col['max_x'] - col['min_x']) / max(.01, word_w)) if inline else 1.0
-                word_w *= shrink
-                if not inline and error_rate > 0 and len(word) >= 4 and rng.random() < error_rate:
+                if inline:
+                    # Keep enclosing marks at the same scale as the formula.
+                    # A very narrow column may be smaller than the marks alone.
+                    word_w += marks_width * (1. if studio.active else 1.03)
+                    shrink = min(1., (col['max_x']-col['min_x']) / max(.01,word_w))
+                    word_w *= shrink
+                if not inline and error_rate > 0 and len(word) >= 4 and (
+                        ink_noise(identities[ink_start],studio.seed)/2**64 if identities is not None
+                        else rng.random()) < error_rate:
                     typo = word[:2] + ('о' if 'а' in word else 'а')
                     if cur_x + measure_string_width(typo) + space_w + word_w < col['max_x']:
                         render_letters(typo, True)
@@ -825,7 +1244,9 @@ class FontEngine:
                         syllables = hyphenate_word_ru(word)
                         for size in range(1, len(syllables)):
                             candidate = ''.join(syllables[:size])
-                            if cur_x + measure_string_width(candidate + '-') <= col['max_x']:
+                            width = (measure_string_width(candidate, ink_start) + hyphen_w
+                                     if studio.active else measure_string_width(candidate + '-'))
+                            if cur_x + width <= col['max_x']:
                                 prefix = candidate
                     if prefix:
                         render_letters(prefix, False, source_start)
@@ -833,54 +1254,95 @@ class FontEngine:
                         cur_line_words.append(prefix + '-')
                         line_content_end = cur_x
                         word = word[len(prefix):]
+                        raw = word
                         source_start += len(prefix)
+                        ink_start += len(prefix)
+                        word_w = measure_string_width(word, ink_start if studio.active else None)
                     if cur_line_words:
-                        advance_line()
+                        advance_line(wrapped_hyphen=bool(prefix))
                     col = columns[cur_col_idx]
+                if inline and marks_width and cur_x+word_w>col['max_x'] and not cur_line_words:
+                    cur_x=cur_line_start_x=max(col['min_x'],col['max_x']-word_w)
+                    for pos in caret_positions:
+                        pos['x']=round(cur_x,3)
                 # Move intact words around wrapped objects before drawing.
                 attempts = 0
                 while attempts < 2000:
-                    obs = get_collision(cur_x, cur_y, min(word_w, col['max_x']-col['min_x']), font_size_mm)
+                    obs = get_collision(cur_x, cur_y, min(word_w, col['max_x']-col['min_x']), row_size)
                     if not obs:
                         break
                     attempts += 1
                     right = obs['x'] + obs['width'] + obs.get('wrap_margin', 3.0) + .2
                     if right + word_w <= col['max_x']:
                         cur_x = right
+                        if active_style.get('align')=='justify' and not cur_line_words:
+                            cur_line_start_x = line_content_end = cur_x
+                            for pos in caret_positions:
+                                pos['x'] = round(cur_x,3)
                     else:
                         advance_line()
                         col = columns[cur_col_idx]
                 if inline:
-                    mark_caret(source_start)
+                    if opening:render_letters(opening,False,source_start,shrink)
+                    word_w = inline['width_mm']*shrink
+                    mark_caret(formula_start)
                     fy = cur_y - inline.get('baseline_offset_mm',font_size_mm*.8) * shrink
                     formula_stroke_start=len(cur_page_strokes)
                     for stroke in inline['strokes']:
                         cur_page_strokes.append([[round(cur_x+x*shrink,3),round(fy+y*shrink,3)] for x,y in stroke])
                     line_formula_regions.append({'latex':expression,'render_latex':expression,
                         'stroke_start':formula_stroke_start,'stroke_end':len(cur_page_strokes),'key':inline_key,'paragraph_index':para_index,
-                        'source_start':source_start,'source_end':source_start+len(raw),
-                        'expr_start':source_start+1,'expr_end':source_start+len(raw)-1,'display':False,
+                        'source_start':formula_start,'source_end':formula_end,
+                        'expr_start':formula_start+1,'expr_end':formula_end-1,'display':False,
                         'baseline':round(cur_y,3),'glyph_size_mm':inline_size,'x':round(cur_x,3),'y':round(fy,3),
                         'width':round(word_w,3),'height':inline['height_mm']*shrink})
                     cur_x += word_w
-                    mark_caret(source_start + len(raw))
-                elif cur_x + measure_string_width(word) <= col['max_x']:
-                    render_letters(word, struck, source_start + (1 if raw.startswith('~') else 0))
+                    mark_caret(formula_end)
+                    if closing:render_letters(closing,False,formula_end,shrink)
+                    cur_line_words.append(raw)
+                elif cur_x + word_w <= col['max_x']:
+                    render_letters(word, struck, ink_start)
+                    cur_line_words.append(raw)
                 else:
                     # Very long tokens still remain inside the paper margins.
-                    for offset,ch in enumerate(word):
-                        if cur_x + measure_string_width(ch) > columns[cur_col_idx]['max_x'] and cur_x > columns[cur_col_idx]['min_x']:
-                            line_content_end = cur_x
-                            advance_line()
-                        render_letters(ch, struck, source_start + offset)
-                cur_line_words.append(raw)
-                cur_line_char_end = current_char_offset + match.end()
+                    for offset,unit in hard_wrap_units(word):
+                        unit_width = measure_string_width(unit,ink_start+offset if studio.active else None)
+                        col=columns[cur_col_idx]
+                        available = col['max_x']-col['min_x']
+                        tight = unit_width>available and protected_marks(unit)
+                        unit_scale = available/unit_width if tight else 1.
+                        pieces = unit if unit_width>available and not tight else (unit,)
+                        for k,part in enumerate(pieces):
+                            start=ink_start+offset+k
+                            width=unit_width*unit_scale if part==unit else measure_string_width(part,start if studio.active else None)
+                            col=columns[cur_col_idx]
+                            if cur_x+width>col['max_x'] and cur_line_words:
+                                line_content_end=cur_x
+                                advance_line()
+                                col=columns[cur_col_idx]
+                            if cur_x+width>col['max_x'] and cur_x>col['min_x']:
+                                # An indent or drift must not force a blank line.
+                                cur_x=cur_line_start_x=max(col['min_x'],col['max_x']-width)
+                                for pos in caret_positions:
+                                    pos['x']=round(cur_x,3)
+                            render_letters(part,struck,start,unit_scale)
+                            if struck:
+                                begin=0 if start==ink_start else start-source_start
+                                end=len(raw) if start+len(part)==ink_start+len(word) else start-source_start+len(part)
+                                part=raw[begin:end]
+                            cur_line_words.append(part)
+                cur_line_char_end = current_char_offset + token_end
                 line_content_end = cur_x
 
-            advance_line(blank_step)
+            advance_line(blank_step,paragraph_end=True)
             current_char_offset += para_len + 1
             
-        if cur_page_strokes or not pages:
+        # A requested empty sheet still has a caret, but no ink or print commands.
+        blank_requested = (lines_info and lines_info[-1]['page'] == len(pages)
+                           and isinstance(paragraph_styles,list)
+                           and any(isinstance(row,dict) and row.get('page_break_before') is True
+                                   for row in paragraph_styles))
+        if cur_page_strokes or not pages or blank_requested:
             pages.append(cur_page_strokes)
             
         if not lines_info:

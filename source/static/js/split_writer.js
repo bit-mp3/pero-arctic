@@ -50,6 +50,8 @@ function apply(ed,delta,caret){const keys=Object.keys(delta),selection=ed.direct
  if(keys.every(k=>['text','realism','humanize'].includes(k))){
   if(delta.realism)ed.realism=copy(delta.realism);if(delta.humanize)ed.humanize=copy(delta.humanize);
   if(Object.hasOwn(delta,'text')){ed.text=delta.text;ed._paragraphStyleText=delta.text;for(const input of [ed.textInput,ed.directInput])if(input)input.value=delta.text;}
+  if(delta.realism)window.InkIdentity?.restore(ed,delta.realism.ink_ids);
+  if(ed.regularTextMode&&Object.hasOwn(delta,'text')){ed._typingDraftText=delta.text;ed.render();}
   ed.updateTextStats();ed.triggerRecompile();
  }else ed.importProjectState({...ed.exportProjectState(),...copy(delta)},false);
  if(Number.isFinite(caret))ed.caretIndex=Math.min(caret,ed.text.length);
@@ -79,30 +81,9 @@ window.setupEmbeddedWriter=async function(ed,endpoint,fetchReal){
  fitWidth(ed,document.getElementById('canvas-viewport'));ed.triggerRecompile();await ed.flushCompilation();window.addEventListener('beforeunload',()=>navigator.sendBeacon(endpoint+'/close',new Blob(['{}'],{type:'application/json'})));window.textWriterReady=true;window.embeddedWriterReady=true;
 };
 async function init(){if(window.PERO_TEXT_DRAFT)return;while(!window.compactReviewReady)await new Promise(r=>setTimeout(r,20));await window.app.sessionReady;
- const ed=window.editor,viewport=document.getElementById('canvas-viewport'),footer=document.getElementById('sheet-carousel-bar'),writerButton=document.getElementById('open-text-editor');
- const work=document.createElement('div');work.id='document-workbench';viewport.before(work);work.innerHTML='<section id="writer-pane" class="document-pane" aria-label="Редактор текста"><header class="pane-heading"><div><strong>Редактор текста</strong><span>Обычный шрифт</span></div><button id="writer-back" type="button">К почерку</button></header><div id="writer-loading" role="status">Открываю редактор…</div></section><div id="document-splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Ширина редактора и результата" aria-valuemin="30" aria-valuemax="70" aria-valuenow="50"></div><section id="plotter-pane" class="document-pane" aria-label="Результат для плоттера"><header class="pane-heading"><div><strong>Результат для плоттера</strong><span id="split-sync-status" role="status">Тот же документ вашим почерком</span></div><button id="split-settings" type="button">Настройки</button></header><div id="print-view-caption"></div></section>';
+ const ed=window.editor,viewport=document.getElementById('canvas-viewport'),footer=document.getElementById('sheet-carousel-bar'),modeSelect=document.getElementById('document-view-mode');
+ const work=document.createElement('div');work.id='document-workbench';viewport.before(work);work.innerHTML='<section id="writer-pane" class="document-pane" aria-label="Редактор текста"><header class="pane-heading"><div><strong>Редактор текста</strong><span>Обычный шрифт</span></div></header><div id="writer-loading" role="status">Открываю редактор…</div></section><div id="document-splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Ширина редактора и результата" aria-valuemin="30" aria-valuemax="70" aria-valuenow="50"></div><section id="plotter-pane" class="document-pane" aria-label="Результат для плоттера"><header class="pane-heading"><div><strong>Результат для плоттера</strong><span id="split-sync-status" role="status">Тот же документ вашим почерком</span></div><button id="split-settings" type="button">Настройки</button></header><div id="print-view-caption"></div></section>';
  const left=document.getElementById('writer-pane'),right=document.getElementById('plotter-pane'),loading=document.getElementById('writer-loading'),sync=document.getElementById('split-sync-status'),caption=document.getElementById('print-view-caption');right.append(viewport,footer);const zoomLabel=document.createElement('span');zoomLabel.className='pane-toolbar-label';zoomLabel.textContent='Масштаб результата';caption.append(zoomLabel);paneZoom(ed,viewport,caption,'result-zoom-percent','Масштаб результата');
- const ribbon=document.querySelector('.ribbon-top');
- const viewControls=document.createElement('div');
- viewControls.className='document-view-switch';
- viewControls.setAttribute('role','group');
- viewControls.setAttribute('aria-label','Вид рабочего листа');
- const splitButton=document.createElement('button');
- splitButton.id='open-split-writer';
- splitButton.type='button';
- splitButton.title='Редактировать текст рядом с итоговым листом';
- splitButton.setAttribute('aria-label','Текст + почерк');
- splitButton.setAttribute('aria-controls','writer-pane plotter-pane');
- splitButton.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4h18v16H3zM12 4v16M6 8h3M6 12h3M15 8h3M15 12h3"/></svg><span>Текст + почерк</span>';
- writerButton.classList.remove('editor-launch');
- writerButton.textContent='Редактор текста';
- writerButton.setAttribute('aria-controls','writer-pane');
- for(const button of [writerButton,splitButton]){
-  button.classList.add('split-launch');
-  button.setAttribute('aria-pressed','false');
- }
- viewControls.append(writerButton,splitButton);
- ribbon.insertBefore(viewControls,ribbon.querySelector('.ribbon-tabs'));
  let child=null,frame=null,baseline=null,page=ed.activePageIdx,applying=false,opening=null,lastUndo=0,scrolling=false,loadTimer=null;
  let previewFrame = null, selectionFrame = null, lastSelection = [];
  function syncCaption(){caption.title=(document.querySelector('#toolbar-font-select option:checked')?.textContent||'Ваш почерк')+' · '+ed.fontSize+' мм';}
@@ -118,12 +99,14 @@ async function init(){if(window.PERO_TEXT_DRAFT)return;while(!window.compactRevi
  function loadError(message){loading.hidden=false;loading.textContent=message+' ';const retry=document.createElement('button');retry.type='button';retry.textContent='Повторить';retry.onclick=()=>{frame?.remove();frame=null;child=null;loading.textContent='Открываю редактор…';api.open(api.mode);};loading.append(retry);}
  const api=window.splitWriter={
   async attach(w,bridge){clearTimeout(loadTimer);if(!frame||w!==frame.contentWindow)throw Error('Неизвестное окно редактора');child=bridge;baseline=copy(snapshot(ed));page=ed.activePageIdx;bridge.receive(baseline,page,ed.caretIndex);loading.hidden=true;frame.hidden=false;w.setStudioColors?.(document.getElementById('appearance-accent').value,document.getElementById('appearance-ink').value,document.getElementById('appearance-interface').value);sync.textContent='Тот же документ вашим почерком';syncCaption();
-   const cv=w.document.getElementById('canvas-viewport');function link(source,target,se,te){source.addEventListener('scroll',()=>{if(scrolling||api.mode!=='split')return;scrolling=true;target.scrollTop=source.scrollTop/(se.scale*se.zoomFactor)*(te.scale*te.zoomFactor);requestAnimationFrame(()=>scrolling=false);},{passive:true});}link(cv,viewport,bridge.editor,ed);link(viewport,cv,ed,bridge.editor);
+   const cv=w.document.getElementById('canvas-viewport');
+   collapseOnReturn(cv,bridge.editor);
+   function link(source,target,se,te){source.addEventListener('scroll',()=>{if(scrolling||api.mode!=='split')return;scrolling=true;target.scrollTop=source.scrollTop/(se.scale*se.zoomFactor)*(te.scale*te.zoomFactor);requestAnimationFrame(()=>scrolling=false);},{passive:true});}link(cv,viewport,bridge.editor,ed);link(viewport,cv,ed,bridge.editor);
   },
   receive(w,delta,p,caret){if(!frame||w!==frame.contentWindow||applying||!api.enabled)return;applying=true;try{
    if(Object.keys(delta).length){
-     const {paragraph_styles, ...realism} = delta.realism || ed.realism;
-     const {paragraph_styles: previousStyles, ...previousRealism} = ed.realism;
+     const {paragraph_styles, ink_ids, ...realism} = delta.realism || ed.realism;
+     const {paragraph_styles: previousStyles, ink_ids: previousIDs, ...previousRealism} = ed.realism;
      const typing = Object.hasOwn(delta,'text') && Object.keys(delta).every(key=>key==='text'||key==='realism') && same(realism, previousRealism);
      if(!typing||Date.now()-lastUndo>700){
        if(typing) ed.history.pushText();
@@ -174,8 +157,7 @@ async function init(){if(window.PERO_TEXT_DRAFT)return;while(!window.compactRevi
    document.body.classList.add('split-workspace');
    document.body.classList.toggle('writer-expanded',textOnly);
    if(textOnly)document.body.classList.remove('split-inspector');
-   writerButton.setAttribute('aria-pressed',String(textOnly));
-   splitButton.setAttribute('aria-pressed',String(!textOnly));
+   modeSelect.value=api.mode;
    (textOnly?left:right).append(footer);
    localStorage.setItem('pero-split-writer',textOnly?'writer':'on');
    document.getElementById('workspace-mode').textContent=textOnly?'Редактор текста':'Документ';
@@ -189,19 +171,46 @@ async function init(){if(window.PERO_TEXT_DRAFT)return;while(!window.compactRevi
    api.flush();
    ed.splitWriterEnabled=false;
    document.body.classList.remove('split-workspace','writer-expanded','split-inspector');
-   writerButton.setAttribute('aria-pressed','false');
-   splitButton.setAttribute('aria-pressed','false');
+   modeSelect.value='ink';
    right.append(footer);
    localStorage.setItem('pero-split-writer','off');
    document.getElementById('workspace-mode').textContent='Рабочий лист';
    ed.fitToScreen();
   },
  };
- writerButton.onclick=()=>api.mode==='writer'?api.close():api.open('writer');
- splitButton.onclick=()=>api.mode==='split'?api.close():api.open('split');
- writerButton.disabled=false;
- document.getElementById('writer-back').onclick=()=>{api.close();writerButton.focus();};
+ modeSelect.addEventListener('change',()=>{
+   api.flush();
+   if(modeSelect.value==='ink')api.close();
+   else api.open(modeSelect.value);
+ });
+ modeSelect.disabled=false;
  document.getElementById('split-settings').onclick=()=>{document.body.classList.toggle('split-inspector');requestAnimationFrame(()=>{child?.fit();fitWidth(ed,viewport);});};
+ const settings=document.getElementById('split-settings');
+ const pin=document.createElement('label');
+ pin.id='split-pin-label';
+ const pinned=document.createElement('input');
+ pinned.id='split-pin';pinned.type='checkbox';
+ try{pinned.checked=localStorage.getItem('pero-split-pinned')==='1';}catch{}
+ pinned.onchange=()=>{try{localStorage.setItem('pero-split-pinned',pinned.checked?'1':'0');}catch{}};
+ pin.append(pinned,document.createTextNode('Закрепить панель'));
+ pin.title='Оставлять настройки открытыми при работе с листом';
+ document.querySelector('#tab-editor .sidebar-categories')?.before(pin);
+ const compact=matchMedia('(min-width:801px) and (max-width:1199px)');
+ function collapseOnReturn(container,editor){
+   // Let the canvas finish hit testing and selection at its original scale.
+   const collapse=()=>{
+     if(api.mode!=='split'||!compact.matches||pinned.checked||!document.body.classList.contains('split-inspector'))return;
+     document.body.classList.remove('split-inspector');
+   };
+   container.addEventListener('click',event=>{
+     if(event.target===editor.canvas||event.target===editor.directInput)collapse();
+   });
+   editor.directInput?.addEventListener('input',collapse);
+ }
+ collapseOnReturn(viewport,ed);
+ const syncInspector=()=>settings.setAttribute('aria-expanded',String(document.body.classList.contains('split-inspector')));
+ syncInspector();
+ new MutationObserver(syncInspector).observe(document.body,{attributes:true,attributeFilter:['class']});
  const splitter=document.getElementById('document-splitter');function setRatio(value){const ratio=Math.max(30,Math.min(70,value));ed.splitWriterShare=ratio;work.style.setProperty('--writer-share',ratio+'%');splitter.setAttribute('aria-valuenow',Math.round(ratio));}
  splitter.onpointerdown=e=>{splitter.setPointerCapture(e.pointerId);work.classList.add('resizing');};splitter.onpointermove=e=>{if(!splitter.hasPointerCapture(e.pointerId))return;const r=work.getBoundingClientRect();setRatio((e.clientX-r.x)/r.width*100);};splitter.onpointerup=()=>{work.classList.remove('resizing');fitWidth(ed,viewport);child?.fit();};splitter.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();setRatio(Number(splitter.getAttribute('aria-valuenow'))+(e.key==='ArrowLeft'?-3:3));fitWidth(ed,viewport);child?.fit();}};
  setRatio(ed.splitWriterShare||50);

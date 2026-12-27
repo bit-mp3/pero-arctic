@@ -1,0 +1,65 @@
+#ast-pdf #ast-pdf-tab1 .ps-split {
+  display:grid;
+  grid-template-columns: minmax(0,1.05fr) minmax(0,1fr);
+  gap:20px;
+  margin-top:14px;
+}
+#ast-pdf .ps-menu, #ast-pdf .ps-view {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+}
+#ast-pdf .ps-menu h3 {margin:0}
+#ast-pdf .ps-menu .ast-row, #ast-pdf .ps-final .ast-row {margin:0;gap:6px;flex-wrap:wrap}
+#ast-pdf .ps-list {
+  border:1px solid var(--ast-line);
+  border-radius:8px;
+  max-height:clamp(150px,30dvh,310px);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+#ast-pdf .ps-line {
+  cursor:pointer;
+  display:grid;
+  grid-template-columns:auto 58px minmax(0,1fr);
+  padding:8px 10px;
+  gap:12px;
+  align-items:center;
+  text-align:left;
+  min-height:54px;
+  border-bottom:1px solid var(--ast-line);
+}
+#ast-pdf .ps-line:last-child {border-bottom:0}
+#ast-pdf .ps-line:hover, #ast-pdf .ps-line:has(:checked) {background:var(--ast-tint)}
+#ast-pdf .ps-line:focus-within {outline:2px solid var(--ast-accent);outline-offset:-2px}
+#ast-pdf .ps-line input {width:18px;height:18px;margin:0;accent-color:var(--ast-accent)}
+#ast-pdf .ps-line img {height:48px;width:58px;object-fit:contain;background:#fff;border-radius:4px}
+#ast-pdf .ps-line span {display:grid;gap:3px;white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-variant-numeric:tabular-nums}
+#ast-pdf .ps-line span span {font-size:12px}
+#ast-pdf .ps-plot {height:clamp(236px,35dvh,440px);object-fit:contain;background:#e7eef4}
+#ast-pdf .ps-hint, #ast-pdf .ps-final>span {
+  margin:0;
+  font-size:12px;
+  line-height:1.52;
+  text-wrap:pretty;
+}
+#ast-pdf .ps-warning {padding:8px 10px;background:var(--ast-tint);border-left:3px solid #c07b21}
+#ast-pdf .ps-final {
+  margin-top:16px;
+  padding-top:12px;
+  border-top:1px solid var(--ast-line);
+  display:flex;
+  gap:16px;
+  justify-content:space-between;
+  align-items:center;
+}
+#ast-pdf .ps-final>span {flex:1}
+#ast-pdf .ps-final .ast-row {justify-content:flex-end}
+@media (max-width:760px) {
+  #ast-pdf #ast-pdf-tab1 .ps-split {grid-template-columns:1fr;gap:12px}
+  #ast-pdf .ps-final {flex-direction:column;align-items:stretch;gap:8px}
+  #ast-pdf .ps-list {max-height:200px}
+  #ast-pdf .ps-view>.ast-grid {grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+  #ast-pdf .ps-final .btn {flex:1 1 138px;white-space:normal}
+}

@@ -13,7 +13,11 @@
   <a href="BUILD.md">Build from source</a>
 </p>
 
-# Pero Arctic 1.0
+# Pero Arctic 1.1
+
+**New in 1.1** Choose your first ruled line, write on alternate lines, keep page breaks when importing Word documents and test the sheet with Arctic SIM. Find notes, version history and export in File. Press Ctrl+Shift+K to search for a command.
+
+[Tables and images](TABLES_AND_IMAGES.en.md) · [Command line](CLI.md)
 
 Type on the left and see your handwriting on the right. Pick one of ten styles or draw your own letters. You can edit and preview the pen paths before connecting a plotter.
 

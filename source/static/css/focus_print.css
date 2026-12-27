@@ -1,0 +1,105 @@
+/* Keep the paper and the transport controls independent of the settings scroll. */
+body:has(#main-nav .nav-tab.active:is([data-tab="editor"],[data-tab="font-creator"])) #pen-dock {display:none!important}
+#tab-visualizer {
+  --job-rule:var(--md-sys-color-outline-variant,var(--border-color));
+  --job-surface:var(--md-sys-color-surface,var(--bg-panel));
+  --job-link:var(--md-sys-color-primary,var(--accent-blue));
+  --job-muted:var(--md-sys-color-on-surface-variant,var(--text-muted));
+}
+#tab-visualizer .visualizer-layout {height:100%; min-width:0;gap:14px;padding:14px;overflow:hidden}
+#tab-visualizer .visualizer-canvas-container {min-width:0;min-height:0;padding:12px;gap:6px;position:relative}
+#tab-visualizer .simulation-sheet {min-height:0;padding:8px}
+#tab-visualizer #print-page-bar {display:flex;flex-flow:row nowrap;overflow:visible;gap:10px;align-items:center;padding:0 0 8px;min-height:40px}
+#tab-visualizer .print-page-nav-group {flex:none;gap:6px;align-items:center}
+#tab-visualizer :is(.print-page-title-label,.click-hint-item) {display:none}
+#tab-visualizer #print-page-chips {flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}
+#tab-visualizer .print-page-chip {flex:none}
+#tab-visualizer #print-page-chips:has(>:only-child) {visibility:hidden}
+#tab-visualizer #print-rotation-label {padding:0!important;color:var(--job-muted)}
+#tab-visualizer .sim-legend {gap:12px;flex-wrap:wrap}
+#print-more {position:relative;flex:none;margin-left:auto;z-index:5}
+#print-more-button {display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px;padding:0 10px;font-size:13px;font-weight:550;border-radius:8px}
+#print-more-button::-webkit-details-marker {display:none}
+#print-more[open] summary,#print-more-button:hover {background:color-mix(in srgb,var(--job-link) 10%,transparent)}
+#print-more-tools {position:absolute;top:calc(100% + 4px);right:0;background:var(--job-surface);border:1px solid var(--job-rule);box-shadow:0 6px 18px #10263420;padding:5px;border-radius:10px}
+#tab-visualizer #btn-ink-ride {white-space:nowrap;min-height:36px;padding:6px 12px}
+#tab-visualizer .print-dashboard {
+  width:clamp(326px,26vw,390px);max-width:none;min-width:0;flex:none;
+  display:flex;flex-direction:column;gap:0;min-height:0;padding:0;
+  overflow:hidden;color:var(--text-main);background:var(--job-surface);
+  border:1px solid var(--job-rule);border-radius:12px;font-variant-numeric:tabular-nums;
+}
+#tab-visualizer #print-summary-title {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#tab-visualizer .print-scroll {flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:8px;padding:0 16px 12px;scrollbar-width:thin}
+#tab-visualizer .print-scroll .stat-row {margin:0;padding:6px 0;gap:8px;font-size:12px;border:0;color:var(--job-muted)}
+#tab-visualizer .print-scroll .highlight-stat {font-size:13px;align-items:center;padding:12px 0;border-bottom:1px solid var(--job-rule)}
+#tab-visualizer #stat-est-time {font:inherit;font-weight:650;font-size:17px;color:var(--job-link)}
+#tab-visualizer .print-dashboard .resume-card {margin:0;gap:6px;padding:10px 0;border:none;background:none;box-shadow:none}
+#tab-visualizer .resume-card .card-header-flex {margin:0;min-height:28px;align-items:center}
+#tab-visualizer .resume-card .card-title {margin:0;padding:0;border:none;font-size:15px}
+#tab-visualizer #btn-reset-start-stroke {margin:0;min-height:28px;color:var(--job-link);font-size:12px}
+#tab-visualizer .resume-hint {background:none;margin:0;padding:0;color:var(--job-muted);font-size:12px;line-height:1.35;border:0}
+#tab-visualizer .print-dashboard .range-field {margin:0!important;padding:0;gap:2px}
+#tab-visualizer .print-dashboard .range-header {margin:0;align-items:center}
+#tab-visualizer .print-dashboard .range-field input {margin:0;min-height:20px;cursor:pointer;accent-color:var(--job-link)}
+#tab-visualizer #resume-sheet {margin:0;min-height:24px;padding:0;font-size:12px}
+#tab-visualizer #print-job-settings .form-row {display:block;min-width:0}
+#tab-visualizer .print-range-actions {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0}
+#tab-visualizer .print-range-actions :is(#btn-pick-print-end,#precision-sim-open) {border:1px solid var(--job-rule);min-width:0;color:var(--job-link)}
+#tab-visualizer #btn-pick-print-end[aria-pressed=true] {background:var(--job-link);color:var(--job-surface)}
+#tab-visualizer .print-scroll #resume-sheet {margin-block:0!important;gap:2px}
+#tab-visualizer #resume-sheet>:empty {display:none!important}
+#tab-visualizer .print-scroll .resume-card .card-header-flex {min-height:28px}
+#tab-visualizer #resume-sheet label {min-height:26px!important}
+#tab-visualizer .print-scroll>details {border:0;border-top:1px solid var(--job-rule);border-radius:0;margin:0;padding:0;background:none}
+#tab-visualizer .print-scroll>details>summary {display:flex;align-items:center;justify-content:space-between;font:inherit;font-size:13px;font-weight:550;min-height:38px;cursor:pointer;gap:6px}
+#tab-visualizer .print-scroll>details>summary::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 5px 3px}
+#tab-visualizer .print-scroll>details[open]>summary::after {transform:rotate(225deg);margin-top:5px}
+#tab-visualizer .print-scroll>details[open] {padding-bottom:10px}
+#tab-visualizer .print-scroll>details>summary:hover {color:var(--job-link)}
+#tab-visualizer .print-scroll :is(#precision-open,#motion-open,#btn-alignment-test,#btn-pick-print-end,#precision-sim-open,#pp-open,#run-open,#vp-open) {margin:0;min-height:32px;height:auto;width:100%;padding:6px 8px;font-size:12px;line-height:1.25;white-space:normal}
+#tab-visualizer #print-pen-details>.btn,#tab-visualizer #run-open {margin:5px 0}
+#tab-visualizer #print-check-slot {margin-bottom:10px}
+#tab-visualizer #print-finish-note,#tab-visualizer #alignment-test-help {padding:6px 0;margin:0;line-height:1.4;border:none;background:none;font-size:12px;color:var(--job-muted)}
+#tab-visualizer .print-dock {flex:none;position:relative;border:0;border-top:1px solid var(--job-rule);padding:10px 12px;background:var(--job-surface);margin:0;border-radius:0;box-shadow:0 -4px 12px #11294106}
+#tab-visualizer .print-dock .progress-container {margin:0 0 8px}
+#tab-visualizer .print-dock .progress-bar-bg {height:5px;margin:0 0 5px}
+#tab-visualizer .print-dock .progress-labels {font-size:12px;line-height:1.2;color:var(--job-muted)}
+#tab-visualizer .print-actions {display:grid;grid-template-columns:1fr 1.14fr;gap:6px;align-items:stretch;margin:0}
+#tab-visualizer .print-actions .action-grid-2, #tab-visualizer #print-stop-controls {display:contents}
+#tab-visualizer .print-actions .btn {padding:6px;line-height:1.2;min-height:38px;height:auto;min-width:0;font-size:12px;white-space:normal;overflow-wrap:anywhere;gap:4px;width:100%;margin:0}
+#tab-visualizer #btn-start-print {grid-area:1/1;font-weight:650;font-size:13px}
+#tab-visualizer #btn-start-print svg {width:15px;height:15px;flex:none}
+#tab-visualizer :is(#btn-pause-print,#btn-resume-print) {grid-area:2/1}
+#tab-visualizer #btn-stop-print {grid-area:1/2;font-weight:650}
+#tab-visualizer #btn-unlock-print {grid-area:2/2}
+#tab-visualizer #print-unlock-status {grid-column:1/-1;max-width:none}
+#tab-visualizer .print-dock :is(#cs-lift-pause,#cs-finish-lift):not([hidden]) {min-height:32px;width:100%;margin:0 0 6px;padding:4px}
+#tab-visualizer .print-dock :is(#print-restart-note,#cs-pause-info,#print-subset-info,#print-unlock-status):not([hidden]):not(:empty) {font-size:12px;line-height:1.3;margin:4px 0;padding:2px 6px;max-height:60px;overflow:auto}
+#tab-visualizer :is(button,summary,select,input):focus-visible {outline:2px solid var(--job-link);outline-offset:1px}
+@media (max-width:1100px) {
+  #tab-visualizer .visualizer-layout {padding:8px;gap:8px}
+  #tab-visualizer .print-dashboard {width:316px}
+  #tab-visualizer .sim-legend {gap:6px}
+}
+@media (max-width:850px) {
+  #tab-visualizer .visualizer-layout {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,40%) minmax(0,1fr);padding:6px;gap:6px}
+  #tab-visualizer .visualizer-canvas-container {height:auto;min-height:0;padding:5px;gap:2px}
+  #tab-visualizer .print-dashboard {width:100%!important;height:auto;min-height:0}
+  #tab-visualizer #print-page-bar {min-height:32px;gap:2px;padding:0;flex-shrink:0}
+  #tab-visualizer .print-page-nav-group {gap:2px}
+  #tab-visualizer .sim-legend,#tab-visualizer #print-rotation-label {display:none}
+  #tab-visualizer .print-dock {padding:6px}
+  #tab-visualizer .print-scroll {padding:0 10px 8px}
+  #tab-visualizer :is(#ink-ride,.simulation-sheet) {flex:1 1 0;min-height:0;overflow:auto}
+  #tab-visualizer #ink-ride .ink-ride-heading {position:sticky;top:-10px;background:var(--ride-paper);z-index:1}
+  #tab-visualizer .visualizer-layout:has(#ink-ride:not([hidden])) {grid-template-rows:minmax(0,1fr) auto}
+  #tab-visualizer .visualizer-layout:has(#ink-ride:not([hidden])) .print-scroll {display:none}
+  #tab-visualizer #ink-ride .ink-ride-heading {margin-bottom:3px;gap:4px}
+  #tab-visualizer #ink-ride .ink-ride-mode {margin:0 0 4px}
+  #tab-visualizer #ink-ride .ink-ride-track {min-height:0}
+  #tab-visualizer #ink-ride-canvas {max-height:17vh;object-fit:contain}
+  #tab-visualizer #ink-ride .ink-ride-actions {margin-top:5px}
+  #tab-visualizer #ink-ride-instructions {display:none}
+  #tab-visualizer .simulation-sheet {align-items:safe center;justify-content:safe center}
+}

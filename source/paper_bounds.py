@@ -40,6 +40,7 @@ def transform(lines, first, second, margin):
 
 def install(app,backend):
     state={'first':None,'second':None,'margin':2.0,'active':False,'required':False,'reason':'Границы ещё не заданы'}
+    backend.sheet_limits_required=lambda: bool(state['required'])
     invalidated_by_stop = False
     engine=backend.serial_engine
     revision = engine.coordinate_revision
@@ -111,13 +112,16 @@ def install(app,backend):
             if request.path=='/api/paper-bounds':
                 origin=request.headers.get('Origin')
                 if origin and origin!=f'{request.scheme}://{request.host}':raise web.HTTPForbidden()
-            if request.path == '/api/start-print' and state['required']:
+            check_job = request.path in ('/api/start-print','/api/print-preflight')
+            if check_job:
                 body = await backend._machine_body(request)
                 busy = backend._machine_busy()
                 if busy is not None:
                     return busy
                 sync_coordinates()
-            if request.path=='/api/start-print' and state['required'] and not state['active']:
+                before = dict(state)
+                request['paper_bounds_unchanged'] = lambda: state == before
+            if check_job and state['required'] and not state['active']:
                 session = backend.job_session
                 relative_restart = isinstance(body, dict) and (
                     body.get('new_origin') is True
@@ -127,7 +131,7 @@ def install(app,backend):
                     return web.json_response({'success':False,'error':'Сначала заново отметьте оба угла листа или явно отключите ограничение'},status=409)
                 # The explicitly chosen origin replaces a calibration invalidated by Stop.
                 request['replace_paper_bounds'] = True
-            if request.path=='/api/start-print' and state['active']:
+            if check_job and state['active']:
                 try:
                     if not isinstance(body.get('gcode'), list) or not body['gcode']:
                         raise ValueError('Подготовьте команды для листа.')

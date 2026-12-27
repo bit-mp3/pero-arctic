@@ -182,6 +182,7 @@ class PlotterStudioApp {
       else if (val === 'NOTEBOOK_SINGLE') updateSize(170, 205, 'NOTEBOOK_SINGLE', "Тетрадь");
       else if (val === 'A4') updateSize(210, 297, 'A4', "A4");
       else if (val === 'A5') updateSize(148, 210, 'A5', "A5");
+      else if (val === 'LETTER') updateSize(215.9, 279.4, 'LETTER', "Letter");
       document.querySelectorAll('.btn-preset-toggle').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-preset') === val);
       });
@@ -196,6 +197,7 @@ class PlotterStudioApp {
         else if (val === 'NOTEBOOK_SINGLE') updateSize(170, 205, 'NOTEBOOK_SINGLE', "Тетрадь");
         else if (val === 'A4') updateSize(210, 297, 'A4', "A4");
         else if (val === 'A5') updateSize(148, 210, 'A5', "A5");
+        else if (val === 'LETTER') updateSize(215.9, 279.4, 'LETTER', "Letter");
         document.querySelectorAll('.btn-preset-toggle').forEach(b => {
           b.classList.toggle('active', b.getAttribute('data-preset') === val);
         });
@@ -377,21 +379,23 @@ class PlotterStudioApp {
         fileDoc = document.createElement('input');
         fileDoc.type = 'file';
         fileDoc.id = 'file-doc-input';
-        fileDoc.accept = '.docx,.pdf,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain';
         fileDoc.style.display = 'none';
         document.body.appendChild(fileDoc);
       }
+      fileDoc.accept = window.arcticImport?.accept || '.docx,.pdf,.txt,.md,.xlsx,.ods,.csv,.tsv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain';
       fileDoc.value = '';
       fileDoc.onchange = (e) => {
         if (e.target.files && e.target.files[0]) {
-          ed.uploadDocument(e.target.files[0]);
+          const file=e.target.files[0];
+          if (window.arcticImport && !/\.txt$/i.test(file.name)) {
+            window.arcticImport.receive(file);
+          } else ed.uploadDocument(file);
         }
       };
       fileDoc.click();
     };
 
     document.getElementById('btn-upload-doc')?.addEventListener('click', triggerDocDialog);
-    document.getElementById('btn-upload-doc-sidebar')?.addEventListener('click', triggerDocDialog);
 
     document.getElementById('btn-strikethrough-selection')?.addEventListener('click', () => {
       ed.strikethroughSelection();
@@ -403,6 +407,8 @@ class PlotterStudioApp {
       this.insertSampleText();
     });
     document.getElementById('btn-clear-text')?.addEventListener('click', () => {
+      if (!ed.text || !confirm('Очистить текст на всех страницах?')) return;
+      ed.history?.push('Очистить текст');
       const input = document.getElementById('document-text-input');
       if (input) input.value = "";
       ed.text = "";
@@ -443,11 +449,12 @@ class PlotterStudioApp {
       e.preventDefault();
     });
     viewport?.addEventListener('drop', (e) => {
+      if (e.defaultPrevented) return; // the sheet itself already handles drops
       e.preventDefault();
       if (e.dataTransfer.files && e.dataTransfer.files[0]) {
         const f = e.dataTransfer.files[0];
         const name = f.name.toLowerCase();
-        if (name.endsWith('.docx') || name.endsWith('.txt') || name.endsWith('.pdf')) {
+        if (/\.(docx|txt|pdf|xlsx|ods|csv|tsv)$/i.test(name)) {
           ed.uploadDocument(f);
         } else if (f.type.startsWith('image/')) {
           this.loadImageFile(f);
@@ -552,9 +559,6 @@ class PlotterStudioApp {
     document.getElementById('btn-clear-all')?.addEventListener('click', () => {
       ed.clearAll(true);
     });
-    document.getElementById('btn-clear-all-sidebar')?.addEventListener('click', () => {
-      ed.clearAll(true);
-    });
   }
 
   _initQuickPenControls() {
@@ -606,6 +610,7 @@ class PlotterStudioApp {
     const closeBtn = document.getElementById('btn-modal-close');
     
     closeBtn?.addEventListener('click', () => {
+      if(this.nextPrintPage?.runStamp)window.arcticRun?.clear();
       this.nextPrintPage = null;
       modal.classList.add('hidden');
     });
@@ -613,12 +618,18 @@ class PlotterStudioApp {
     continueBtn?.addEventListener('click', async () => {
       const target = this.nextPrintPage;
       const v = this.visualizer;
-      if (!target || modal.classList.contains('hidden') || v?.isStreaming || v?.cancelledByUser ||
+      if (!target || target.link!==v?.link || modal.classList.contains('hidden') || v?.isStreaming || v?.cancelledByUser ||
           v?._startingPrint || v?._stoppingPrint || this.editor.documentId !== target.documentId ||
           target.page >= this.editor.totalPages) return;
+      if(target.runStamp){
+        try{await window.arcticRun.verify(target.page,target.runStamp);}
+        catch(e){window.arcticRun.clear();this.nextPrintPage=null;modal.classList.add('hidden');alert(e.message);return;}
+        if(this.nextPrintPage!==target||v.printRangeLocked||v.cancelledByUser)return;
+      }
       this.nextPrintPage = null;
       modal.classList.add('hidden');
-      this.editor.setPage(target.page);
+      await this.switchPrintPage(target.page);
+      if(target.link!==v.link||this.editor.activePageIdx!==target.page||this.editor.documentId!==target.documentId)return;
       await v.startPrint();
     });
   }
@@ -690,8 +701,7 @@ class PlotterStudioApp {
     if (!modal) return;
 
     const openBtns = [
-      document.getElementById('btn-toolbar-add-formula'),
-      document.getElementById('btn-sidebar-formula')
+      document.getElementById('btn-toolbar-add-formula')
     ];
     const closeBtn = document.getElementById('btn-close-formula-modal');
     const input = document.getElementById('formula-latex-input');
@@ -708,6 +718,18 @@ class PlotterStudioApp {
     let currentFormula = "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}";
     let cursorPos = currentFormula.length;
     let debounceTimer = null;
+    const frames = window.answerFrames;
+    const feedback=document.createElement('output');
+    feedback.id='formula-warning';
+    feedback.className='af-alert';
+    feedback.translate=false;
+    feedback.setAttribute('aria-live','polite');
+    previewBox?.after(feedback);
+    const updateDecoration = frames.mount(unicodeInput?.closest('.formula-unicode-row'),()=>currentFormula,(next,key)=>{
+      currentFormula=next;
+      cursorPos=next.length-(key?1:0);
+      updateAll();
+    });
 
     const SUPER_ASCII = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','n':'ⁿ','i':'ⁱ','x':'ˣ','y':'ʸ','+':'⁺','-':'⁻'};
     const SUB_ASCII   = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','a':'ₐ','e':'ₑ','i':'ᵢ','o':'ₒ','r':'ᵣ','u':'ᵤ','v':'ᵥ','x':'ₓ','+':'₊','-':'₋'};
@@ -881,6 +903,7 @@ class PlotterStudioApp {
 
     // Helper: Convert LaTeX string into friendly formatted Photomath HTML display
     const renderVisualMath = (latex) => {
+      updateDecoration();
       if (!visualScreen) return;
       if (!latex || !latex.trim()) {
         visualScreen.innerHTML = '<span class="pm-placeholder">Нажимайте кнопки ниже, чтобы собрать формулу...</span><span class="pm-cursor"></span>';
@@ -888,7 +911,9 @@ class PlotterStudioApp {
       }
 
       const literal = document.createElement('span');
-      literal.textContent = latex;
+      const wrapper=frames.read(latex);
+      if(window.formulaPalette?.display(visualScreen,latex))return;
+      literal.textContent = wrapper.body;
       let html = literal.innerHTML;
 
       // Handle nested or simple fractions: \frac{A}{B}
@@ -966,13 +991,25 @@ class PlotterStudioApp {
       // Clean remaining stray backslashes for simple word macros
       html = html.replace(/\\([a-zA-Z]+)/g, '$1');
 
+      if(wrapper.key)html='<span class="af-'+wrapper.key+'">'+html+'</span>';
       visualScreen.innerHTML = html + '<span class="pm-cursor"></span>';
     };
 
     // Live Ink Preview from backend vector generator
-    const renderInkPreview = async () => {
+    let previewRevision=0;
+    const requestPreview = delay => {
+      if(!previewBox)return;
+      clearTimeout(debounceTimer);
+      previewBox.setAttribute('aria-busy','true');
+      feedback.textContent='';
+      const rev=++previewRevision;
+      if(dimsLabel)dimsLabel.textContent='…';
+      debounceTimer=setTimeout(()=>renderInkPreview(rev),delay);
+    };
+    const renderInkPreview = async (rev) => {
       if (!previewBox) return;
       if (!currentFormula || !currentFormula.trim()) {
+        previewBox.removeAttribute('aria-busy');
         previewBox.innerHTML = '<div style="color: var(--text-muted); font-size: 13px;">Введите формулу для предпросмотра</div>';
         if (dimsLabel) dimsLabel.textContent = 'Ширина: -- • Высота: --';
         return;
@@ -980,45 +1017,69 @@ class PlotterStudioApp {
       const h = parseFloat(heightSelect?.value || 12.0);
       const strokeW = parseFloat(strokeWidthSelect?.value || 0.35);
       try {
-        const fontId = document.getElementById('font-select')?.value || 'default';
+        const fontId = this.editor?.fontId || document.getElementById('font-select')?.value || 'default';
         const res = await fetch('/api/render-formula', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ latex: currentFormula, height: h, stroke_width: strokeW, font_id: fontId, with_svg: true })
         });
         const data = await res.json();
+        if(rev!==previewRevision)return;
+        feedback.textContent=window.formulaPalette?.warning(data.warnings)||'';
         if (data.success && data.svg) {
           showVectorPreview(previewBox, data.svg, 'Предпросмотр формулы');
           if (dimsLabel) {
-            const fontBadge = data.is_handwritten ? '✍️ Ваш почерк' : '📐 Вектор';
+            const en=document.documentElement.lang==='en';
+            const fmt=n=>Number(n).toLocaleString(en?'en':'ru',{maximumFractionDigits:2});
+            const unit=en?' mm':' мм';
             const wLabel = data.stroke_width_mm || strokeW;
-            dimsLabel.textContent = `${fontBadge} • ${data.width_mm}×${data.height_mm} мм • Толщина: ${wLabel} мм • Штрихов: ${data.stroke_count}`;
+            dimsLabel.textContent=fmt(data.width_mm)+' × '+fmt(data.height_mm)+unit+' · '+
+              (en?'line ':'линия ')+fmt(wLabel)+unit+' · '+(en?'strokes ':'штрихов ')+data.stroke_count;
           }
         } else {
+          if(dimsLabel)dimsLabel.textContent='';
           showPreviewError(previewBox, data.error || 'Ошибка в формуле');
         }
       } catch (e) {
+        if(rev!==previewRevision)return;
+        if(dimsLabel)dimsLabel.textContent='';
         showPreviewError(previewBox, e);
+      } finally {
+        if(rev===previewRevision)previewBox.removeAttribute('aria-busy');
       }
     };
 
+    const showLinearFormula = () => {
+      if(!unicodeInput)return;
+      const bare=frames.read(currentFormula).body;
+      const grid=window.formulaPalette?.unpack(bare);
+      const literal=window.formulaPalette?.structured(bare);
+      unicodeInput.dataset.structure=grid?.kind||'';
+      unicodeInput.dataset.raw=literal?'1':'';
+      unicodeInput.value=grid?grid.cells.map(row=>row.join(' & ')).join(' \\\\ '):
+        literal?bare:latexToUnicode(bare);
+      unicodeInput.title=grid?(document.documentElement.lang==='en'?'Use & for columns, \\\\ for rows.':'Разделитель столбцов &, разделитель строк \\\\.'):'';
+    };
     const updateAll = () => {
       renderVisualMath(currentFormula);
       if (input) input.value = currentFormula;
-      if (unicodeInput) unicodeInput.value = latexToUnicode(currentFormula);
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(renderInkPreview, 140);
+      showLinearFormula();
+      requestPreview(110);
     };
 
     // Live sync for Unicode Input
     unicodeInput?.addEventListener('input', (e) => {
       const uVal = e.target.value;
-      currentFormula = unicodeToLatex(uVal);
-      cursorPos = currentFormula.length;
+      const key=frames.read(currentFormula).key;
+      const kind=unicodeInput.dataset.structure;
+      const raw=kind&&uVal.trim()?'\\begin{'+kind+'}'+uVal+'\\end{'+kind+'}':
+        unicodeInput.dataset.raw?uVal:unicodeToLatex(uVal);
+      if(!uVal.trim()){unicodeInput.dataset.structure='';unicodeInput.dataset.raw='';}
+      currentFormula = frames.apply(key,raw);
+      cursorPos = currentFormula.length-(key?1:0);
       renderVisualMath(currentFormula);
       if (input) input.value = currentFormula;
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(renderInkPreview, 140);
+      requestPreview(110);
     });
 
     // Insert token helper
@@ -1136,39 +1197,55 @@ class PlotterStudioApp {
     // Raw LaTeX textarea sync
     input?.addEventListener('input', () => {
       currentFormula = input.value;
-      cursorPos = input.selectionStart || currentFormula.length;
+      cursorPos = input.selectionStart ?? currentFormula.length;
+      showLinearFormula();
       renderVisualMath(currentFormula);
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(renderInkPreview, 140);
+      requestPreview(110);
     });
 
     heightSelect?.addEventListener('change', () => {
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(renderInkPreview, 50);
+      requestPreview(45);
     });
 
     strokeWidthSelect?.addEventListener('change', () => {
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(renderInkPreview, 50);
+      requestPreview(45);
     });
 
+    let restoreFocus=null;
+    modal.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){
+        e.preventDefault();
+        closeBtn.click();
+      }
+      if(e.key!=='Tab')return;
+      const list=[...modal.querySelectorAll('button,input,textarea,select')].filter(n=>n.getClientRects().length&&!n.disabled);
+      if(!list.length)return;
+      const pos=list.indexOf(document.activeElement);
+      if(pos===-1||(e.shiftKey?pos===0:pos===list.length-1)){
+        e.preventDefault();list[e.shiftKey?list.length-1:0].focus();
+      }
+    });
     openBtns.forEach(btn => {
       btn?.addEventListener('click', () => {
+        restoreFocus=document.activeElement;
         modal.classList.remove('hidden');
         if (!currentFormula.trim()) {
           currentFormula = "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}";
         }
-        cursorPos = currentFormula.length;
+        cursorPos = currentFormula.length-(frames.read(currentFormula).key?1:0);
         updateAll();
+        modal.querySelector('.modal-formula-body').scrollTop=0;
+        unicodeInput?.focus({preventScroll:true});
       });
     });
 
     closeBtn?.addEventListener('click', () => {
       modal.classList.add('hidden');
+      restoreFocus?.focus?.({preventScroll:true});
     });
 
     modal.addEventListener('click', (e) => {
-      if (e.target === modal) modal.classList.add('hidden');
+      if (e.target === modal) closeBtn.click();
     });
 
     // Insert into lecture text as $$...$$
@@ -1185,7 +1262,9 @@ class PlotterStudioApp {
           : (ta.selectionEnd || ta.value.length);
         const before = ta.value.substring(0, start);
         const after = ta.value.substring(end);
-        const insertSnippet = btnInsertText.dataset.display === 'yes' ? `\n$$${latex}$$\n` : `$${latex}$`;
+        const insertSnippet = btnInsertText.dataset.display === 'yes'
+          ? (before && !before.endsWith('\n')?'\n':'')+'$$'+latex+'$$'+(after.startsWith('\n')?'':'\n')
+          : '$'+latex+'$';
         this.editor.history.pushText();
         ta.value = before + insertSnippet + after;
         this.editor.text = ta.value;
@@ -1211,18 +1290,6 @@ class PlotterStudioApp {
       modal.classList.add('hidden');
     });
 
-    // Add page split button in carousel
-    document.getElementById('btn-add-page-split')?.addEventListener('click', () => {
-      const ta = this.editor.textInput || document.getElementById('document-text-input');
-      if (ta) {
-        this.editor.history.pushText();
-        ta.value = ta.value + '\n\n\n\n\n\n\n\n\n\n';
-        this.editor.text = ta.value;
-        if (this.editor.directInput) this.editor.directInput.value = ta.value;
-        this.editor.updateTextStats();
-        this.editor.triggerRecompile();
-      }
-    });
   }
 
   _initGraphModal() {
@@ -1666,8 +1733,7 @@ class PlotterStudioApp {
     if (!modal) return;
 
     const openBtns = [
-      document.getElementById('btn-toolbar-add-code'),
-      document.getElementById('btn-sidebar-code')
+      document.getElementById('btn-toolbar-add-code')
     ];
     const closeBtn = document.getElementById('btn-close-code-modal');
     const cancelBtn = document.getElementById('btn-cancel-code');
@@ -1938,8 +2004,7 @@ class PlotterStudioApp {
     if (!modal) return;
 
     const openBtns = [
-      document.getElementById('btn-toolbar-add-table'),
-      document.getElementById('btn-sidebar-table')
+      document.getElementById('btn-toolbar-add-table')
     ];
     const closeBtn = document.getElementById('btn-close-table-modal');
     const cancelBtn = document.getElementById('btn-cancel-table');
@@ -2075,11 +2140,13 @@ class PlotterStudioApp {
     });
 
     const openModal = () => {
+      if (window.TableStudio) return window.TableStudio.open(this.editor);
       modal.classList.remove('hidden');
       renderGrid();
     };
 
     const closeModal = () => {
+      window.TableStudio?.close();
       modal.classList.add('hidden');
     };
 
@@ -2118,12 +2185,21 @@ class PlotterStudioApp {
     let autosaveTimer = null;
     let autosaveReady=false;
 
-    const performAutosave = async () => {
+    let savedContent = null;
+    let saveSequence = 0;
+    const performAutosave = async (scheduled=false) => {
       if (!this.editor || !autosaveReady) return;
       if (window.PERO_EMBEDDED_WRITER) return window.parent.app.flushAutosave();
       try {
         const state = this.editor.exportProjectState();
-        const jsonStr = JSON.stringify(state);
+        // Page navigation and menu clicks can request a save without edits.
+        // Ignore only the generated timestamp. Explicit saves always reach disk.
+        const {timestamp, ...project}=state;
+        const content=JSON.stringify(project);
+        if(scheduled && content===savedContent)return;
+        const sequence=++saveSequence;
+        savedContent=null;
+        const jsonStr='{"timestamp":'+timestamp+','+content.slice(1);
         try {
           localStorage.setItem('kxplot_autosave_project', jsonStr);
         } catch (e) {
@@ -2132,11 +2208,13 @@ class PlotterStudioApp {
         const response=await fetch('/api/project/autosave', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: jsonStr,
-          // Chromium rejects keepalive requests over 64 KiB, including projects with images.
-          keepalive: new Blob([jsonStr]).size <= 64 * 1024
+          // The unload beacon has its own path. Regular saves must not share
+          // Chromium's 64 KiB aggregate limit for in-flight keepalive requests.
+          body: jsonStr
         });
         if(!response.ok)throw Error('Не удалось сохранить');
+        if(sequence!==saveSequence)return;
+        if((await response.json()).written!==false && sequence===saveSequence)savedContent=content;
         document.dispatchEvent(new CustomEvent('project-save-status',{detail:'saved'}));
       } catch (e) {
         console.warn("Autosave error:", e);
@@ -2146,10 +2224,10 @@ class PlotterStudioApp {
 
     const scheduleAutosave = () => {
       if (autosaveTimer) clearTimeout(autosaveTimer);
-      autosaveTimer = setTimeout(performAutosave, 700);
+      autosaveTimer = setTimeout(()=>performAutosave(true), 700);
     };
 
-    this.flushAutosave=performAutosave;
+    this.flushAutosave=()=>performAutosave();
     if (!window.PERO_EMBEDDED_WRITER) {
       const trigger=this.editor.triggerRecompile.bind(this.editor);
       this.editor.triggerRecompile=(...args)=>{const result=trigger(...args);if(autosaveReady)scheduleAutosave();return result;};
@@ -2236,19 +2314,27 @@ class PlotterStudioApp {
     const job = v?.printJob;
     if (!job || job.finished || v.cancelledByUser) return;
     job.finished = true;
-    playChimeSound();
+    if(window.arcticRun?.sound()!==false)playChimeSound();
     const modal = document.getElementById('flip-page-modal');
     const title = document.getElementById('modal-title');
     const text = document.getElementById('modal-text');
     const continueBtn = document.getElementById('btn-modal-continue');
     
-    const next = job.page + 1;
-    this.nextPrintPage = !job.partial && job.documentId === this.editor.documentId && next < Math.min(job.total, this.editor.totalPages)
-      ? {page: next, documentId: job.documentId} : null;
+    const series=window.arcticRun?.next(job);
+    const next = series?.page ?? job.page + 1;
+    this.nextPrintPage = !series?.done && !job.partial && job.documentId === this.editor.documentId && next < Math.min(job.total, this.editor.totalPages)
+      ? series || {page: next, documentId: job.documentId} : null;
+    if(this.nextPrintPage)this.nextPrintPage.link=job.link??v.link;
     title.textContent = job.partial ? 'Участок напечатан' : `Страница ${job.page + 1} напечатана`;
     text.textContent = this.nextPrintPage
       ? `Переверните лист или вложите новый для печати страницы ${next + 1}.`
       : 'Плоттер завершил задание.';
+    const en=document.documentElement.lang==='en';
+    if(series?.changed)text.textContent=en?'The document changed. Review the sheet order.':'Документ изменился. Проверьте порядок листов.';
+    else if(series?.done)text.textContent=en?'Print run complete.':'Серия завершена.';
+    if(this.isVirtual)title.textContent=(en?'Simulation complete · page ':'Симуляция завершена · лист ')+(job.page+1);
+    if(this.nextPrintPage&&this.isVirtual)text.textContent=(en?'Continue on virtual sheet ':'Продолжить на виртуальном листе ')+(next+1)+'?';
+    window.arcticRun?.signal(this.nextPrintPage?(en?'Next page ':'Следующий лист ')+(next+1):(en?'Done':'Готово'));
     continueBtn.style.display = this.nextPrintPage ? 'block' : 'none';
     modal.classList.remove('hidden');
   }
@@ -2346,9 +2432,11 @@ class PlotterStudioApp {
         if (!ports.length) {
           const opt = document.createElement('option');
           opt.value = '';
-          opt.textContent = 'Нет доступных портов';
+          opt.textContent = 'Нет портов';
           portSelect.appendChild(opt);
         }
+        portSelect.add(new Option(document.documentElement.lang==='en'?'Virtual plotter':'Виртуальный плоттер','Arctic SIM'));
+        if(previousPort==='Arctic SIM')portSelect.value=previousPort;
       } catch (e) {
         console.error(e);
       }
@@ -2361,8 +2449,9 @@ class PlotterStudioApp {
     
     // Initial connection status check and immediate UI update
     try {
+      const link=this.visualizer?.link;
       const statusRes = await (await fetch('/api/status')).json();
-      this.handleStatusUpdate(statusRes);
+      if (link===this.visualizer?.link) this.handleStatusUpdate(statusRes);
       
       // Connecting is always an explicit user action; opening a port can reset hardware.
     } catch (e) {
@@ -2371,17 +2460,20 @@ class PlotterStudioApp {
 
     connectBtn?.addEventListener('click', async () => {
       if (this.isConnected) {
+        const wasVirtual=this.isVirtual;
         connectText.textContent = "Отключение...";
         try {
           const res = await (await fetch('/api/disconnect', { method: 'POST' })).json();
           if (!res.success) throw Error(res.error || 'Отключение не подтверждено.');
           this.handleStatusUpdate(res.status || {connected: false});
+          if(wasVirtual)window.arcticVirtual?.restore(res);
         } catch (e) {
           alert(e.message);
           connectText.textContent = "Отключить";
         }
       } else {
         const port = portSelect.value;
+        if(port==='Arctic SIM'){window.arcticVirtual?.open();return;}
         if (!port) {
           await loadPorts();
           alert('COM-порт не найден. Проверьте питание и USB или подключите плоттер в настройках Bluetooth Windows. Затем обновите порты.');
@@ -2409,13 +2501,19 @@ class PlotterStudioApp {
       }
     });
 
-    // Fallback status polling every 1200ms guarantees 100% sync even if WS drops
+    // Keep a fallback when the socket drops. A delayed response must not
+    // resurrect a connection replaced in the meantime.
+    let pollTicket=0,lastPoll=0;
     setInterval(async () => {
       try {
+        const link=this.visualizer?.link, ticket=++pollTicket;
         const res = await fetch('/api/status');
         if (res.ok) {
           const status = await res.json();
-          this.handleStatusUpdate(status);
+          if (link===this.visualizer?.link&&ticket>lastPoll) {
+            lastPoll=ticket;
+            this.handleStatusUpdate(status);
+          }
         }
       } catch (_) {}
     }, 1200);
@@ -2436,9 +2534,9 @@ class PlotterStudioApp {
         } else if (msg.type === 'log') {
           this.controller.logConsole(msg.data.message, msg.data.type);
         } else if (msg.type === 'job_completed') {
-          this.onJobCompleted();
+          if(this.visualizer.acceptsReceipt(msg.data?.receipt))this.onJobCompleted();
         } else if (msg.type === 'relative_job_completed') {
-          this.visualizer.finishRelativeJob(msg.data.kind);
+          if(!msg.data?.receipt||this.visualizer.acceptsReceipt(msg.data.receipt))this.visualizer.finishRelativeJob(msg.data.kind);
         }
       } catch (e) {
         console.error("WS error:", e);
@@ -2452,7 +2550,13 @@ class PlotterStudioApp {
 
   handleStatusUpdate(status) {
     if (!status) return;
+    window.arcticController?.status(status);
     this.isConnected = Boolean(status.connected);
+    this.isVirtual=!!status.virtual;
+    this.visualizer?.changeLink?.(status.link);
+    window.arcticOrigin?.observe(status);
+    this.visualizer?.reconcile?.(status);
+    window.arcticVirtual?.status(status);
     if (this.controller) {
       this.controller._machineBusy = !!(status.streaming || status.paused || status.releasing);
       this.controller._sleeping = status.state === 'Sleep';
@@ -2474,7 +2578,9 @@ class PlotterStudioApp {
       if (badge) {
         const stateLower = (status.state || 'idle').toLowerCase();
         badge.className = `badge-${stateLower}`;
-        if (stateLower === 'alarm') {
+        if(status.virtual){
+          badge.textContent=(document.documentElement.lang==='en'?'Simulator':'Симулятор')+' · '+status.state;
+        }else if (stateLower === 'alarm') {
           badge.textContent = `⚠️ ALARM (${status.port})`;
         } else {
           badge.textContent = `● Подключено: ${status.port} (${status.state || 'Idle'})`;

@@ -1,0 +1,44 @@
+/* Share the tool catalogue's surfaces, controls and spacing. */
+#ast-technical .ast-panes {align-items:start}
+#ast-technical .tech-form,#ast-technical .tech-preview {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#ast-technical .ast-field textarea {min-height:74px;max-height:180px;line-height:1.55}
+#ast-technical .tech-symbols {display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+#ast-technical .tech-style {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:3px;gap:4px;
+  border:1px solid var(--ast-line);border-radius:11px;background:var(--ast-tint)}
+#ast-technical :is(.tech-symbols,.tech-style) button {
+  box-sizing:border-box;cursor:pointer;min-width:0;padding:4px 2px;color:inherit;
+  min-height:34px;background:transparent;border:1px solid transparent;border-radius:8px;
+  font:550 13px/1.3 "Golos Text",system-ui,sans-serif;touch-action:manipulation;
+}
+#ast-technical .tech-symbols button {font:17px/1.25 "Segoe UI Symbol",system-ui,sans-serif;border-color:var(--ast-line)}
+#ast-technical :is(.tech-symbols,.tech-style) button:hover {background:var(--ast-tint)}
+#ast-technical .tech-style button[aria-pressed=true] {
+  color:var(--md-sys-color-on-primary,#fff);background:var(--ast-accent);border-color:transparent;
+}
+#tech-style-15 {font-style:italic!important}
+#ast-technical .ast-field:is(.ast-check) {min-height:30px}
+#ast-technical .tech-preview .ast-summary {padding:0;font-size:16px;font-weight:600;line-height:1.25}
+#ast-technical .tech-preview p,#ast-technical details p {font-size:13px;line-height:1.5;margin:0;text-wrap:pretty}
+#ast-technical .tech-preview .ast-row {margin-top:0}
+#ast-technical summary {padding-block:7px;cursor:pointer;font-size:13px;font-weight:550;color:var(--ast-accent)}
+#ast-technical details {border-top:1px solid var(--ast-line)}
+#ast-technical details .ast-row {margin:8px 0}
+#ast-technical #tech-proof.is-paper {cursor:crosshair;touch-action:manipulation}
+#technical-sheet.ast-tool {width:min(720px,calc(100vw - 24px))!important}
+#technical-sheet .tools-body {background:#e8eef5;display:flex;justify-content:center}
+#technical-sheet img {display:block;min-width:0;max-width:100%;height:auto;max-height:calc(94dvh - 185px);object-fit:contain;
+  background:white;padding:10px;box-shadow:0 3px 14px #18304a22;box-sizing:border-box}
+@media (max-width:680px) {
+  #ast-technical .ast-panes {gap:12px}
+  #ast-technical .tech-symbols {grid-template-columns:repeat(5,minmax(0,1fr))}
+  #ast-technical .tech-form,#ast-technical .tech-preview {gap:8px}
+  #ast-technical footer .tools-error {flex-basis:100%}
+  #ast-technical footer .ast-notice {flex-basis:100%}
+  #technical-sheet .tools-body {padding:8px}
+}
+@media (pointer:coarse) {
+  #ast-technical :is(.tech-symbols,.tech-style) button {min-height:40px}
+}
+@media (forced-colors:active) {
+  #ast-technical .tech-style button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-2px}
+}

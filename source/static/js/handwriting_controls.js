@@ -21,17 +21,22 @@
     hint.className = 'handwriting-guide-hint';
     hint.id = 'handwriting-guide-hint';
     hint.textContent = 'Изгиб и дрожание сохраняются. На листе они появятся после отключения письма по линиям.';
-    const guideLabel = document.createElement('label');
-    guideLabel.className = 'handwriting-guide-switch';
-    const guideSwitch = document.createElement('input');
-    guideSwitch.type = 'checkbox';
-    guideSwitch.setAttribute('aria-describedby', hint.id);
-    guideLabel.append(guideSwitch, 'Писать по линиям');
-    guideSwitch.addEventListener('change', () => {
-      const original = document.getElementById('write-on-lines');
-      if (original && original.checked !== guideSwitch.checked) original.click();
-    });
-    first.before(guideLabel, hint);
+    // Keep the guidance visible even when the first group is collapsed.
+    (first.closest('.accordion-item') || first).before(hint);
+    const hand = document.getElementById('sidebar-panel-hand') || first.closest('.sidebar-section');
+    for (const [i, button] of [...hand.querySelectorAll('.accordion-header')].entries()) {
+      const area = button.nextElementSibling;
+      const item = button.parentElement;
+      area.id = 'hand-effects-' + i;
+      button.setAttribute('aria-controls', area.id);
+      const expand = open => {
+        button.setAttribute('aria-expanded', String(open));
+        area.hidden = !open;
+        item.classList.toggle('open', open);
+      };
+      expand(item.classList.contains('open'));
+      button.addEventListener('click', () => expand(area.hidden));
+    }
     const controls = [];
     for (const [id, group, key, title, min, initialMax, onGuide, scale = 1] of fields) {
       const slider = document.getElementById(id);
@@ -67,6 +72,13 @@
         slider.value = value;
         if (document.activeElement !== number) number.value = Number(value.toFixed(3));
         slider.title = guided && onGuide ? hint.textContent : originalTitle;
+        if (onGuide) {
+          header.parentElement.classList.toggle('guide-holds-value', guided);
+          for (const input of [slider, number]) {
+            if (guided) input.setAttribute('aria-describedby', hint.id);
+            else input.removeAttribute('aria-describedby');
+          }
+        }
       };
       const step = (direction) => {
         if (!Number.isFinite(number.valueAsNumber)) number.value = Number(editor[group][key] || 0) * scale;
@@ -111,14 +123,11 @@
       .handwriting-stepper input::-webkit-inner-spin-button{appearance:none}
       .handwriting-arrows{display:grid;gap:2px}
       .handwriting-arrows button{width:23px;height:20px;padding:0;line-height:1;cursor:pointer}
-      .handwriting-guide-switch{display:flex;align-items:center;gap:6px;font-size:12px}
       .handwriting-guide-hint{font-size:11px;line-height:1.45;color:var(--text-muted)}
     `;
     document.head.append(style);
     editor.syncHandwritingControls = () => {
       const guided = !!editor.gridSettings?.writeOnLines && editor.gridType !== 'none';
-      guideSwitch.disabled = !document.getElementById('write-on-lines');
-      guideSwitch.checked = !!editor.gridSettings?.writeOnLines;
       hint.hidden = !guided;
       controls.forEach(sync => sync(guided));
     };

@@ -4,6 +4,7 @@ import time
 import uuid
 import asyncio
 from aiohttp import web
+import precision
 
 
 def angle_between(first, second):
@@ -29,6 +30,44 @@ class Calibration:
 
     def clear(self):
         self.first = None; self.second = None; self.angle = 0.; self.active = False
+        self.grid = self.surface = None
+        self.points = []
+        self.revision = uuid.uuid4().hex
+
+    def update(self, body):
+        action = body.get('action')
+        if action == 'clear':
+            return self.clear()
+        if action not in ('point','grid','surface','surface-clear','reset-grid'):
+            return self.capture(action)
+        if body.get('revision') != self.revision:
+            raise ValueError('Калибровка изменилась. Откройте мастер заново.')
+        if action == 'point':
+            with self.engine._lock:
+                pt = self.position()
+            idx = body.get('index')
+            if type(idx) is not int or not 0 <= idx <= min(4,len(self.points)):
+                raise ValueError('Соблюдайте порядок точек.')
+            self.points = self.points[:idx] + [pt]
+            self.grid = self.first = self.second = None
+            self.angle = 0.
+        elif action == 'grid':
+            self.grid = precision.measure(self.points, body['cols'], body['rows'], body['pitch'])
+            self.angle = self.grid['angle']
+        elif action == 'reset-grid':
+            self.points = []
+            self.grid = self.first = self.second = None
+            self.angle = 0.
+        elif action == 'surface':
+            with self.engine._lock:
+                self.position()
+                profile = precision.surface(body)
+                if profile['up'] != self.engine.pen_up_z or profile['down'] != self.engine.pen_down_z:
+                    raise ValueError('Обновите высоты пера в редакторе.')
+                self.surface = profile
+        else:
+            self.surface = None
+        self.active = bool(self.grid or self.surface or self.second)
         self.revision = uuid.uuid4().hex
 
     def position(self):
@@ -55,6 +94,7 @@ class Calibration:
 
     def snapshot(self):
         return dict(success=True, first=self.first, second=self.second,
+                    points=self.points, grid=self.grid, surface=self.surface,
                     angle=self.angle, active=self.active, revision=self.revision)
 
     def validate_start(self, body, bounded=False):
@@ -65,8 +105,12 @@ class Calibration:
         if markers and markers != ['; PERO_SKEW '+self.revision]:
             raise ValueError('Калибровка изменилась. Пересчитайте лист перед печатью.')
         if self.active:
-            if bounded or body.get('partial') or body.get('alignment_test') or body.get('paper_sample_id'):
-                raise ValueError('Для пробы, печати с середины или привязки к углам сначала отключите компенсацию перекоса.')
+            if bounded:
+                raise ValueError('Отключите привязку к углам перед калибровкой.')
+            if body.get('alignment_test') is True:
+                if self.surface or body.get('alignment_revision') != self.revision:
+                    raise ValueError('Для пяти точек отключите карту высот и обновите расчёт.')
+                return
             if not markers:
                 raise ValueError('Обновите расчёт листа с текущей компенсацией перекоса.')
 
@@ -80,7 +124,7 @@ def install(app, backend):
         nonlocal revision
         engine = backend.serial_engine
         if revision != engine.coordinate_revision or not engine.is_connected:
-            if calibration.active or calibration.first is not None:
+            if calibration.active or calibration.first is not None or calibration.points:
                 calibration.clear()
             revision = engine.coordinate_revision
 
@@ -92,10 +136,9 @@ def install(app, backend):
                 if busy is not None:
                     return busy
                 sync_coordinates()
-                if body.get('action') == 'clear': calibration.clear()
-                else: calibration.capture(body.get('action'))
+                calibration.update(body)
             return web.json_response(calibration.snapshot())
-        except (ValueError, TypeError) as e:
+        except (ValueError, TypeError, KeyError, OverflowError) as e:
             return web.json_response(dict(success=False, error=str(e)), status=409)
 
     async def jog(request):
@@ -110,11 +153,16 @@ def install(app, backend):
             generation=backend.serial_engine.stop_generation
             def move():
                 from print_origin import Controller
+                from print_preflight import check_jog
                 engine=backend.serial_engine
                 with engine._lock:
+                    if 'link' in body and body['link']!=engine.link_id:
+                        raise ValueError('Подключение изменилось. Откройте калибровку заново.')
                     controller=Controller(engine,generation)
                     controller.status(check_limits=True)
                     calibration.position()
+                    check_jog(engine,dx,dy)
+                    controller.check()
                     try:
                         controller.command(f'$J=G21 G91 X{dx:.3f} Y{dy:.3f} F600'.encode('ascii'))
                         controller.check()
@@ -139,6 +187,10 @@ def install(app, backend):
                 try:
                     body = await request.json()
                     sync_coordinates()
+                    if isinstance(body,dict) and isinstance(body.get('paper_sample_id'),str):
+                        sample = backend.paper_samples.get(body['paper_sample_id'])
+                        if sample:
+                            body = dict(body,gcode=sample['gcode'])
                     calibration.validate_start(body, 'paper_gcode' in request)
                 except ValueError as e:
                     return web.json_response(dict(success=False,error=str(e)),status=409)

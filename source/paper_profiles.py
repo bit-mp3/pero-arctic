@@ -27,7 +27,7 @@ def validate_paper(data):
     if not isinstance(data, dict):
         raise ValueError('Не удалось прочитать параметры бумаги')
     preset = data.get('pagePreset', 'CUSTOM')
-    if preset not in ('A4', 'A5', 'NOTEBOOK_SINGLE', 'NOTEBOOK_DOUBLE', 'CUSTOM'):
+    if preset not in ('A4', 'A5', 'LETTER', 'NOTEBOOK_SINGLE', 'NOTEBOOK_DOUBLE', 'CUSTOM'):
         raise ValueError('Неизвестный формат бумаги')
     result = {'pagePreset': preset,
               'pageWidth': number(data, 'pageWidth', 50, 350, 210),
@@ -43,8 +43,9 @@ def validate_paper(data):
     if not isinstance(gs, dict):
         raise ValueError('Некорректная разметка бумаги')
     stride = number(gs, 'rowStride', 1, 2, 1)
+    line_stride = number(gs, 'lineStride', 1, 2, 1)
     count = number(gs, 'lineCount', 2, 400, 30)
-    if stride not in (1, 2) or int(count) != count:
+    if stride not in (1, 2) or line_stride not in (1, 2) or int(count) != count:
         raise ValueError('Выберите целое количество строк')
     mode = gs.get('lineMode', 'step')
     if mode not in ('step', 'count'):
@@ -54,7 +55,10 @@ def validate_paper(data):
     result['gridSettings'] = {
         'cellMm': number(gs, 'cellMm', 1, 50, 5),
         'ruleMm': number(gs, 'ruleMm', 1, 50, 8),
-        'lineMode': mode, 'lineCount': int(count), 'rowStride': int(stride),
+        'copybook': gs.get('copybook') is True,
+        'copybookHeight': number(gs,'copybookHeight',.1,49.9,4),
+        'copybookSlant': gs.get('copybookSlant') is True,
+        'lineMode': mode, 'lineCount': int(count), 'rowStride': int(stride), 'lineStride': int(line_stride),
         'writeOnLines': gs.get('writeOnLines', False) is True,
         'manualSpacing': number(gs, 'manualSpacing', .5, 80, 10),
     }
@@ -72,6 +76,9 @@ def builtin_profiles():
                                 'showRedMargins': grid != 'none', 'lineSpacing': spacing,
                                 'gridSettings': {'writeOnLines': grid != 'none'}})
         result.append({'id': 'builtin-' + suffix, 'name': name, 'builtin': True, 'paper': paper})
+    result.append({'id':'builtin-copybook','name':'А4 · прописи 4 / 8 мм','builtin':True,
+                   'paper':validate_paper({'pagePreset':'A4','gridType':'lined','lineSpacing':8,
+                        'gridSettings':{'writeOnLines':True,'copybook':True,'copybookSlant':True}})})
     return result
 
 

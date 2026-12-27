@@ -1,0 +1,6 @@
+#settings-transfer{max-width:min(660px,calc(100vw - 20px))}
+#settings-transfer .tr-copy{font-size:14px;line-height:1.55;margin:10px 0 16px}
+#settings-transfer h3:nth-of-type(2){border-top:1px solid var(--ast-line);margin-top:22px;padding-top:18px}
+#settings-transfer .tr-entry{border-bottom:1px solid var(--ast-line);padding-block:10px}
+#settings-transfer .tr-entry span{display:block;color:var(--text-muted);line-height:1.45;overflow-wrap:anywhere;margin-left:28px;max-height:7em;overflow:auto}
+#settings-transfer [hidden]{display:none!important}

@@ -60,7 +60,8 @@ class MockGrbl:
             self.incoming.put(b"Grbl 1.3a\n")
         elif data == b'$SLP\n':
             self.state = 'Sleep'
-            self.incoming.put(b'ok\n[MSG:Sleeping]\n')
+            self.incoming.put(b'ok\n')
+            self.incoming.put(b'[MSG:Sleeping]\n')
         elif data.rstrip() == b'$X':
             self.state = 'Idle'
             self.incoming.put(b'ok\n')

@@ -1,0 +1,25 @@
+#cs-feed[hidden],#cs-docked-stop[hidden]{display:none!important}
+#cs-feed{display:grid;gap:6px;margin-block:8px 12px;color:var(--text-main);font:500 12px/1.35 inherit}
+#cs-feed small{font-size:11px;color:var(--text-muted)}
+.cs-feed-row,.cs-edit{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.cs-feed-row output{font-variant-numeric:tabular-nums;font-weight:650;margin-inline-end:auto}
+button.cs-trim{min-height:32px;min-width:42px;border:1px solid var(--border-color);border-radius:7px;background:var(--bg-input);color:var(--text-main);cursor:pointer}
+button.cs-trim:hover{background:var(--bg-hover,#dfe9ff)}
+button.cs-trim:disabled{opacity:.55;cursor:default}
+#cs-docked-stop,dialog header button.cs-quick-stop{display:inline-flex!important;flex-shrink:0;align-items:center;justify-content:center;min-height:32px;width:auto!important;padding:5px 13px!important;border:1px solid #981d30!important;color:white!important;background:#b11f33!important;border-radius:7px!important;font-weight:650;cursor:pointer}
+dialog header button.cs-quick-stop{order:-1}
+#cs-docked-stop:focus-visible,button.cs-trim:focus-visible,.cs-quick-stop:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#controller-studio kbd{font:600 13px/1.4 Consolas,monospace;padding:4px 9px;border:1px solid var(--ast-line);border-radius:6px;min-width:9em}
+.cs-config{width:100%;font-size:13px;border-collapse:collapse;line-height:1.45;text-align:left}
+.cs-config td,.cs-config th{border-bottom:1px solid var(--ast-line);padding:8px 6px;font-variant-numeric:tabular-nums}
+.cs-config thead{background:var(--ast-tint)}
+.cs-config .cs-edit .ast-field{max-width:92px;margin:0}
+.cs-config tbody th{color:var(--ast-accent);font-weight:600;white-space:nowrap}
+@media(max-width:540px){.cs-config td,.cs-config th{font-size:12px;padding:7px 3px}.cs-config td{overflow-wrap:anywhere}.cs-config .cs-edit .ast-field{max-width:72px}#cs-docked-stop{position:fixed;right:10px;bottom:10px;z-index:50000}}
+
+body button.cs-quick-stop{display:inline-flex!important;flex-shrink:0;align-items:center;justify-content:center;min-height:34px;width:auto!important;padding:5px 13px!important;border:1px solid #981d30!important;color:white!important;background:#b11f33!important;border-radius:7px!important;font-weight:650;cursor:pointer}
+dialog .cs-loose-stop{position:sticky;z-index:10;top:2px;justify-self:start;align-self:start;margin:0 6px 6px 0}
+div .cs-loose-stop{position:absolute;z-index:20;right:12px;top:12px}
+#cs-lift-pause[hidden],#cs-finish-lift[hidden],#cs-pause-info[hidden]{display:none!important}
+#cs-lift-pause:not([hidden]),#cs-finish-lift:not([hidden]){display:flex;width:100%;margin-block:4px 8px;align-items:center;justify-content:center;min-height:36px}
+#cs-pause-info{margin:0 0 8px;line-height:1.45;color:var(--text-main);font-size:12px}

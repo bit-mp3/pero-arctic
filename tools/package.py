@@ -63,7 +63,7 @@ def verified_fonts():
         yield path, f'{i}.json'
 
 
-def entries(appdir):
+def entries(appdir, *, precision_preview=False):
     for name in ('Pero-Rust.exe', '_internal/pero_trajectory.dll', '_internal/static/index.html'):
         if not (appdir/name).is_file():
             raise FileNotFoundError(name)
@@ -89,6 +89,13 @@ def entries(appdir):
         if not path.is_file():
             continue
         rel = path.relative_to(appdir).as_posix()
+        if precision_preview and rel in ('Precision.preview','PRECISION.md'):
+            if rel == 'Precision.preview' and path.read_bytes().strip() != b'Arctic Precision Preview':
+                raise ValueError('Invalid preview profile marker')
+            if rel == 'PRECISION.md' and digest(path) != digest(ROOT/rel):
+                raise ValueError('Stale preview guide')
+            yield path, rel
+            continue
         # Matplotlib bundles its own desktop toolbar icons as PDFs. Only offscreen
         # drawing is used here. Do not mix those icons with user-facing documents.
         if rel.startswith('_internal/matplotlib/mpl-data/images/') and rel.endswith('.pdf'):

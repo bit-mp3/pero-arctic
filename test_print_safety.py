@@ -45,14 +45,14 @@ class PrintSafetyTest(unittest.TestCase):
 
     def test_return_is_aborted_on_pen_error(self):
         self.engine.is_pen_down = True
-        self.device.fail_prefix = b'G1 Z'
+        self.device.fail_prefix = b'G21 G90 G94 G1 Z'
         self.assertFalse(self.engine.return_to_zero())
         self.assertEqual(len(self.device.writes), 1)
         self.assertTrue(self.engine.is_pen_down)
 
     def test_stale_ack_does_not_mask_command_error(self):
         self.device.incoming.put(b'ok\n')
-        self.device.fail_prefix = b'G1 Z'
+        self.device.fail_prefix = b'G21 G90 G94 G1 Z'
         self.assertFalse(self.engine.pen_down())
         self.assertFalse(self.engine.is_pen_down)
         self.assertTrue(self.engine.set_zero('XY'))
@@ -62,7 +62,7 @@ class PrintSafetyTest(unittest.TestCase):
 
         def delayed_alarm(data):
             write(data)
-            if data.startswith(b'G1 Z'):
+            if data.startswith(b'G21 G90 G94 G1 Z'):
                 self.device.incoming.put(b'ALARM:1\n')
 
         self.device.write = delayed_alarm
@@ -161,8 +161,9 @@ class PrintSafetyTest(unittest.TestCase):
             prepare(self.engine, self.engine.stop_generation, unlock_alarm=True)
         self.assertNotIn(b'$X\n', self.device.writes)
 
-    def test_release_is_preserved_across_app_restart_only_for_the_same_port(self):
+    def test_release_is_preserved_across_app_restart_only_for_matching_board_and_port(self):
         with TemporaryDirectory() as folder:
+            self.engine.board_id = 'a' * 64
             backend = SimpleNamespace(AUTOSAVE_FILE=Path(folder) / 'doc.json', serial_engine=self.engine)
             session = PrintSession(backend)
             self.engine.on_job_cancelled = session.cancel
@@ -180,8 +181,41 @@ class PrintSafetyTest(unittest.TestCase):
                 prepare(engine, engine.stop_generation, unlock_alarm=True)
             self.assertEqual(device.writes, [b'?'])
             engine.port_name = 'COM8'
+            engine.board_id = 'b' * 64
+            with self.assertRaises(ValueError):
+                prepare(engine, engine.stop_generation, unlock_alarm=True)
+            self.assertEqual(device.writes, [b'?', b'?'])
+            engine.board_id = 'a' * 64
             prepare(engine, engine.stop_generation, unlock_alarm=True)
             self.assertEqual(device.writes.count(b'$X\n'), 1)
+
+    def test_fragments_and_incomplete_ack(self):
+        for fragment in (b'o', b'k\r\n', b'AL', b'ARM:1\r\n'):
+            self.device.incoming.put(fragment)
+        self.assertEqual(self.engine.read_report(), 'ok')
+        self.assertEqual(self.engine.read_report(), 'ALARM:1')
+        self.device.incoming.put(b'ok')
+        with self.assertRaises(OSError):
+            self.engine.read_report()
+
+    def test_cancellation_does_not_authorize_resetting_a_new_port(self):
+        device=Device()
+        device.state='Run'
+        engine=SerialEngine()
+        engine.on_log=lambda *_:None
+        engine._job_cancelled.set()
+        with patch('serial.Serial',return_value=device),patch('serial.tools.list_ports.comports',return_value=[]):
+            try:
+                self.assertTrue(engine.connect('COM33'))
+                self.assertFalse(engine.start_stream(['G21']))
+            finally:
+                engine.disconnect()
+        self.assertEqual(set(device.writes),{b'?'})
+
+    def test_explicit_millimetres_and_pen_mode(self):
+        self.assertTrue(self.engine.jog(dx=1))
+        self.assertTrue(self.engine.pen_up())
+        self.assertEqual(self.device.writes,[b'$J=G21 G91 X1.000 F8000\n',b'G21 G90 G94 G1 Z0.00 F8000\n'])
 
     def test_corrupt_command_never_enters_the_queue(self):
         for commands in ('G21', [None], ['G21\nG90'], ['G0 ~'], ['G0 \x18'], ['G1 X☃']):
@@ -334,8 +368,8 @@ class PrintAsyncTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(engine.pen_down_z, 5.5)
             self.assertFalse(device.writes)
             for path, body, command in [
-                ('jog', {'dx': 1}, b'$J'), ('pen', {'action': 'down'}, b'G1 Z'),
-                ('zero', {'axes': 'XY'}, b'G92'), ('return-zero', {}, b'G1 Z'),
+                ('jog', {'dx': 1}, b'$J'), ('pen', {'action': 'down'}, b'G21 G90 G94 G1 Z'),
+                ('zero', {'axes': 'XY'}, b'G92'), ('return-zero', {}, b'G21 G90 G94 G1 Z'),
                 ('unlock', {}, b'$X'), ('command', {'cmd': 'G21'}, b'G21'),
                 ('jog', {'raw_cmd': 'G21'}, b'G21'),
             ]:
@@ -373,7 +407,7 @@ class PrintAsyncTest(unittest.IsolatedAsyncioTestCase):
             self.assertLess(time.monotonic() - started, .8)
             self.assertFalse((await pending)['success'])
             self.assertEqual([cmd for cmd in device.writes if cmd != b'?'],
-                             [b'G1 Z1.00 F8000\n', b'!', b'\x18', b'$SLP\n'])
+                             [b'G21 G90 G94 G1 Z1.00 F8000\n', b'!', b'\x18', b'$SLP\n'])
 
 
 if __name__ == '__main__':

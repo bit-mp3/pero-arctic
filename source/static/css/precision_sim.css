@@ -1,0 +1,47 @@
+#precision-sim-open { display:block;width:100%;margin-top:8px;white-space:normal;height:auto;min-height:36px }
+#precision-sim {
+  margin:auto; padding:0; width:min(1100px,96vw);height:min(870px,94dvh);
+  max-width:96vw; max-height:94dvh; border:1px solid var(--border-color);
+  background:var(--bg-card); color:var(--text-main); font:inherit; font-size:14px;
+  line-height:1.45; border-radius:14px; box-shadow:var(--shadow-lg); overscroll-behavior:contain;
+}
+#precision-sim[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
+#precision-sim::backdrop {background:#0e1e3270}
+#precision-sim header,#precision-sim .ps-line {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#precision-sim header {padding:8px 14px 8px 20px; border-bottom:1px solid var(--border-color)}
+#precision-sim h2 {font-size:19px; line-height:1.24}
+#precision-sim h3 {font-size:16px}
+#precision-sim .ps-work {display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
+#ps-desk {display:flex;overflow:auto;background:var(--bg-main);padding:14px;min-width:0;min-height:0}
+#ps-sheet {flex:none;margin:auto;box-shadow:0 2px 9px #0e1e3226;touch-action:none;cursor:crosshair;max-width:none;max-height:none}
+#precision-sim .ps-settings {padding:17px 20px; overflow:auto;display:flex;flex-direction:column;gap:12px}
+#precision-sim .ps-settings>* {flex:none}
+#precision-sim :is(p,summary,.ps-line,#ps-info) {font-size:13px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+#precision-sim summary {cursor:pointer;padding:7px 0;font-weight:600}
+#precision-sim hr {border:none;border-top:1px solid var(--border-color);margin:4px 0}
+#precision-sim :is(button,input,select) {font:inherit;min-width:0;min-height:40px;accent-color:var(--color-primary)}
+#precision-sim :is(button,select,input[type=number]) {background:var(--bg-input);border:1px solid var(--border-color);border-radius:8px;padding:7px 10px;color:var(--text-main)}
+#precision-sim button {font-weight:600;cursor:pointer}
+#precision-sim #ps-close {border:0;width:40px}
+#precision-sim #ps-play {flex:1 0 auto;min-width:max-content}
+#precision-sim .ps-line select {width:auto!important;max-width:60%;flex:0 1 auto;padding-right:25px}
+#precision-sim #ps-speed {min-width:80px}
+#precision-sim #ps-seek {padding:0!important;border:none!important;background:transparent!important}
+#precision-sim :is(#ps-play,#ps-apply:enabled) {background:var(--md-sys-color-primary,var(--color-primary));color:var(--md-sys-color-on-primary,#fff);border-color:transparent}
+#precision-sim button:disabled {opacity:.55;cursor:default}
+#precision-sim button:hover:enabled {filter:brightness(.93)}
+#precision-sim :focus-visible {outline:3px solid var(--border-focus);outline-offset:2px}
+#precision-sim .ps-coords {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#precision-sim .ps-coords input {width:100%}
+#precision-sim #ps-seek {margin:0;width:100%;cursor:pointer;min-height:20px}
+#precision-sim [hidden],#ps-info:empty {display:none}
+@media (max-width:680px) {
+  #precision-sim .ps-work {grid-template-columns:100%;grid-template-rows:40% minmax(0,1fr)}
+  #precision-sim .ps-settings {padding:14px; gap:9px}
+  #precision-sim h2 {font-size:16px}
+}
+#ps-readout{font:500 13px/1.5 "Golos Text",system-ui;font-variant-numeric:tabular-nums;background:var(--bg-main,#f1f5fb);padding:8px 10px;border-radius:6px;white-space:pre-wrap}
+#ps-model label{font-size:13px;display:flex;align-items:center;gap:8px;padding:4px 0}
+#ps-model #ps-contact{width:80px;text-align:right}
+#ps-model #ps-ink{width:18px;min-height:18px;height:18px}
+#precision-sim [hidden]{display:none!important}

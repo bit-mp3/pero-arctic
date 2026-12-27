@@ -23,7 +23,13 @@ def anchor(glyph, key, convert):
             return convert(point), convert(handle)
     return None
 
+# The sampling grid never changes. Keep the original operation order when
+# preparing Bernstein weights so each rounded pen coordinate remains exact.
+_WEIGHTS=tuple(((1-t)**3,3*(1-t)**2*t,3*(1-t)*t*t,t**3) for t in (i/16 for i in range(17)))
+
+
 def bridge(previous,current):
-    a,b=previous;c,d=current[1],current[0]
-    # The two handle points specify tangent direction and curvature.
-    return [[round((1-t)**3*a[j]+3*(1-t)**2*t*b[j]+3*(1-t)*t*t*c[j]+t**3*d[j],3) for j in (0,1)] for t in [i/16 for i in range(17)]]
+    (ax,ay),(bx,by)=previous
+    (dx,dy),(cx,cy)=current
+    return [[round(a*ax+b*bx+c*cx+d*dx,3),round(a*ay+b*by+c*cy+d*dy,3)]
+            for a,b,c,d in _WEIGHTS]

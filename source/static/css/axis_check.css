@@ -1,0 +1,26 @@
+.ax-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+#axis-check .ax-status{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;font-size:13px;font-weight:550;font-variant-numeric:tabular-nums;padding:12px 15px;background:var(--ast-tint);border-radius:8px;margin-block:0 12px}
+#axis-check .ax-status :last-child{margin-inline-start:auto}
+#axis-check p{font-size:13px;margin:6px 0 12px;line-height:1.55}
+#axis-check h3{margin:4px 0 10px}
+.ax-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:". a . e" "b mid c ." ". d . f";gap:6px;max-width:345px;margin:16px 0}
+#axis-check .ax-keys button,#axis-check .ax-choice button{font:600 14px/1.35 "Golos Text",system-ui;min-height:39px;min-width:0;white-space:normal;overflow-wrap:anywhere;cursor:pointer;border:1px solid var(--ast-line);background:var(--bg-panel,#fff);color:inherit;border-radius:9px}
+#axis-check .ax-choice button{padding:9px 10px;font-size:13px}
+#axis-check .ax-keys button{background:var(--ast-tint);min-height:44px}
+#axis-check :is(.ax-keys,.ax-choice) button:enabled:hover{border-color:var(--ast-accent);background:var(--ast-tint)}
+#axis-check .ax-choice button[aria-pressed=true]{background:var(--ast-accent);border-color:var(--ast-accent);color:#fff}
+#axis-check .ax-keys button:disabled{opacity:.55;cursor:default}
+#axis-check .ax-keys button:nth-child(1){grid-area:a}
+#axis-check .ax-keys button:nth-child(2){grid-area:b}
+#axis-check .ax-keys button:nth-child(3){grid-area:c}
+#axis-check .ax-keys button:nth-child(4){grid-area:d}
+#axis-check .ax-keys button:nth-child(5){grid-area:e}
+#axis-check .ax-keys button:nth-child(6){grid-area:f}
+#axis-check .ax-middle{grid-area:mid;text-align:center;align-self:center;opacity:.7;font-size:13px}
+#axis-check .ax-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;margin:6px 0;gap:6px;border:0;min-width:0}
+#axis-check .ax-choice legend{font-weight:600;font-size:12px;margin-bottom:3px}
+#axis-check .ax-answer,#axis-check .ax-diagnosis,#axis-check .ax-corner{padding:12px 14px;background:var(--ast-tint);border-radius:9px;margin:12px 0}
+#axis-check .ax-corner{display:grid;gap:8px;text-align:center;font-size:14px}
+#axis-check #ax-stop[hidden]{display:none!important}
+#axis-check #ax-stop{background:#b01c28;color:white;border:1px solid #b01c28}
+@media(max-width:670px){.ax-grid{grid-template-columns:1fr;gap:10px}#axis-check .ax-status{gap:4px 13px}#axis-check .ax-status b{flex-basis:100%}#axis-check .ax-keys{margin-inline:auto}#axis-check .ax-corner{padding:7px}}

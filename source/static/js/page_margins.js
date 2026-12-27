@@ -1,7 +1,7 @@
 (()=>{function init(){const e=window.editor;if(!e)return;
 const host=document.getElementById('page-grid-type').parentElement;
 const box=document.createElement('div');box.style='display:grid;gap:8px;margin-top:10px';
-box.innerHTML='<label><input type="checkbox" id="show-red-margins"> Красное поле</label><div class="form-grid-2"><label>Поле слева, мм<input type="number" id="paper-margin-left" min="0" step="0.5"></label><label>Поле справа, мм<input type="number" id="paper-margin-right" min="0" step="0.5"></label></div>';
+box.innerHTML='<label><input type="checkbox" id="show-red-margins"> Показать красную линию</label><div class="form-grid-2"><label>Поле слева, мм<input type="number" id="paper-margin-left" min="0" step="0.5"></label><label>Поле справа, мм<input type="number" id="paper-margin-right" min="0" step="0.5"></label></div>';
 host.insertAdjacentElement('afterend',box);
 const left=box.querySelector('#paper-margin-left'),right=box.querySelector('#paper-margin-right'),show=box.querySelector('#show-red-margins');
 function sync(){left.value=e.marginLeft;right.value=e.marginRight;show.checked=e.showRedMargins!==false;}

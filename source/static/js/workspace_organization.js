@@ -11,11 +11,14 @@ const open=document.createElement('button');open.type='button';open.id='open-pag
 (layout.querySelector('[data-section="format"] .command-controls')||layout).append(open);close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>open.focus());
 const properties=document.createElement('button');properties.id='open-image-properties';properties.type='button';properties.className='btn btn-secondary';properties.textContent='Настройки изображения';properties.title='Способ отрисовки, обрезка, обтекание и размер выбранного изображения';
 const empty=document.createElement('p');empty.id='image-properties-empty';empty.textContent='Выберите изображение на листе или добавьте новое через «Вставка → Изображение».';empty.setAttribute('role','status');image.prepend(empty);
-properties.onclick=()=>{const nav=$('sidebar-category-image');nav.click();if(document.body.classList.contains('split-workspace'))document.body.classList.add('split-inspector');if(matchMedia('(max-width:800px)').matches){$('tab-editor').classList.add('mobile-settings-open');const toggle=$('mobile-settings-toggle');toggle?.setAttribute('aria-expanded','true');if(toggle)toggle.textContent='Закрыть настройки';}image.scrollIntoView({block:'nearest'});$('img-render-mode').focus();};
+properties.onclick=()=>{
+if(window.splitWriter?.mode==='writer')window.splitWriter.open('split');
+if($('tab-editor').classList.contains('word-mode')&&!document.body.classList.contains('split-workspace'))$('btn-toggle-word-mode').click();
+const nav=$('sidebar-category-image');nav.click();if(document.body.classList.contains('split-workspace'))document.body.classList.add('split-inspector');if(matchMedia('(max-width:800px)').matches){$('tab-editor').classList.add('mobile-settings-open');const toggle=$('mobile-settings-toggle');toggle?.setAttribute('aria-expanded','true');if(toggle)toggle.textContent='Закрыть настройки';}image.scrollIntoView({block:'nearest'});$('img-render-mode').focus();};
 empty.tabIndex=-1;const art=document.querySelector('#ribbon-panel-insert [data-section="art"] .command-controls');art?.append(properties);
 const imageTab=$('sidebar-category-image');if(imageTab)imageTab.textContent='Изображение';
 const section=image.querySelector('.section-title');if(section)section.textContent='Свойства изображения';
-function sync(){const selected=!$('image-controls-panel').classList.contains('hidden');empty.hidden=selected;properties.disabled=!selected;properties.title=selected?'Способ отрисовки, обрезка и обтекание выбранного изображения':'Сначала выберите изображение на листе';}
+function sync(){const selected=!$('image-controls-panel').classList.contains('hidden');empty.hidden=selected;properties.hidden=!selected;properties.disabled=!selected;properties.title=selected?'Способ отрисовки, обрезка и обтекание выбранного изображения':'Сначала выберите изображение на листе';}
 new MutationObserver(sync).observe($('image-controls-panel'),{attributes:true,attributeFilter:['class']});sync();
 // Sidebar navigation retains its original handlers; never let them hide the page dialog content.
 

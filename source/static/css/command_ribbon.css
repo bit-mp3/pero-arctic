@@ -29,6 +29,15 @@
 .workspace-redesign.command-ribbon #editor-ribbon :is(.command-check,.command-view) .command-controls>.btn{min-height:30px;margin:0;white-space:nowrap;padding:4px 8px}
 @media(pointer:coarse){.workspace-redesign.command-ribbon #editor-ribbon :is(.command-check,.command-view) .command-controls{grid-template-rows:repeat(2,44px)}}
 .workspace-redesign.command-ribbon #editor-ribbon :is(.command-insert,.command-layout,.command-view,.command-check){flex-wrap:nowrap}
+#tab-editor #editor-ribbon #review-locate[hidden] {display:none!important}
+#tab-editor #editor-ribbon #review-locate {grid-row:2;color:var(--accent-blue);text-decoration:underline;text-underline-offset:3px}
+#tab-editor #editor-ribbon #page-overflow-status:has(+ #review-locate:not([hidden])) {color:var(--text-main);font-weight:600}
+#tab-editor #review-marker {position:absolute;width:18px;height:18px;pointer-events:none;z-index:10;
+  transform:translate(-50%,-50%);border:2px solid #b91c1c;outline:2px solid white;border-radius:50%}
+#sidebar-panel-hand #paper-sample-open {margin:8px 0;width:100%;min-height:34px}
+#handwriting-review .ink-finding {display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--border-color)}
+#handwriting-review .ink-finding p {margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+#handwriting-review .ink-finding button {min-height:32px;flex-shrink:0}
 .workspace-redesign.command-ribbon #editor-ribbon [data-section=format]>.command-controls{display:grid;grid-template-rows:repeat(2,32px);grid-auto-flow:column;align-content:start;gap:4px 8px}.workspace-redesign.command-ribbon #editor-ribbon #open-page-settings{align-self:start;min-height:30px;white-space:nowrap}@media(pointer:coarse){.workspace-redesign.command-ribbon #editor-ribbon [data-section=format]>.command-controls{grid-template-rows:repeat(2,44px)}}
 
 /* Keep whole groups on the next line. Short windows can scroll to every control. */

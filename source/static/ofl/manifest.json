@@ -1,0 +1,85 @@
+{
+  "version": "ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9",
+  "fonts": [
+    {
+      "id": "caveat",
+      "title": "Caveat",
+      "file": "Caveat[wght].ttf",
+      "sha256": "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988",
+      "bytes": 403648,
+      "license": "1f9d81d094273d82f3898a1ee8b598a717d050ecbf5ff7bede105b704880157b"
+    },
+    {
+      "id": "neucha",
+      "title": "Neucha",
+      "file": "Neucha.ttf",
+      "sha256": "7927bd6ce090fa032857dcbc3ad0e8b765c462d0a72a8779068132496b4e087d",
+      "bytes": 141432,
+      "license": "656a20870fbcb8f559f1c6308c1df90ac93d7cd0279aab49b43a43b5e58534e6"
+    },
+    {
+      "id": "pangolin",
+      "title": "Pangolin",
+      "file": "Pangolin-Regular.ttf",
+      "sha256": "cf4f0a46704c7859d4943320fce6c6d06cc7dc450ef971c3676ef36f9f482299",
+      "bytes": 593408,
+      "license": "b4fc1d55ce610f255c5712f8169543f9610536d002deb99bbc99bfbba9f8a560"
+    },
+    {
+      "id": "shantellsans",
+      "title": "Shantell Sans",
+      "file": "ShantellSans[BNCE,INFM,SPAC,wght].ttf",
+      "sha256": "d98a7913853f78d71aa0b86daf66b5eddb5a3266c07bfd51ef70632b88c41084",
+      "bytes": 1284736,
+      "license": "ebfce7d104d597c385b71e9fbf8f0e2034e73320f857086105dc265b82c05caa"
+    },
+    {
+      "id": "playpensans",
+      "title": "Playpen Sans",
+      "file": "PlaypenSans[wght].ttf",
+      "sha256": "e083f9da8be210e08ea982ab510894641aab37590e70620d6db73f8de881ec4a",
+      "bytes": 1567080,
+      "license": "59440310cc2c539b53c835306f74ac8c01f1ece58bf4c65e556fca275b80a730"
+    },
+    {
+      "id": "yomogi",
+      "title": "Yomogi",
+      "file": "Yomogi-Regular.ttf",
+      "sha256": "ec280f473a03187292905618f24fdb08a6dcbf8620b52637e3b589fe745259b9",
+      "bytes": 4045904,
+      "license": "bc0330d5973ab1f200553f51b4cb4ef11b81187fdcd0249f7f83992726c02a48"
+    },
+    {
+      "id": "kleeone",
+      "title": "Klee One",
+      "file": "KleeOne-Regular.ttf",
+      "sha256": "bf4063f030cc2ae6adf0a11424a1888e5c0eb4438f1f6d02f52294af868e9b3a",
+      "bytes": 8724204,
+      "license": "e376b0df8e8a2345a9533db6f0a5333a1107975569ad9d1973a7ee557161ca38"
+    },
+    {
+      "id": "greatvibes",
+      "title": "Great Vibes",
+      "file": "GreatVibes-Regular.ttf",
+      "sha256": "8d509802186f1b51572531ecf313e8098f9a5bfdfaca93f0c9b34467f9982d15",
+      "bytes": 457588,
+      "license": "61093a21f5e63dedf54222b3c09997e54c0fe43e3851d21386e02ddcbc246d49"
+    },
+    {
+      "id": "marckscript",
+      "title": "Marck Script",
+      "file": "MarckScript-Regular.ttf",
+      "sha256": "504de8cc6f919163bc9afb67b9bc208d258230c5e8d00cb82ec52474f9fafc3b",
+      "bytes": 83664,
+      "license": "f22a2beea88d631a620b15683fd03e79f13ad3297ad97fa5e42283c0b1a3a038"
+    },
+    {
+      "id": "badscript",
+      "title": "Bad Script",
+      "file": "BadScript-Regular.ttf",
+      "sha256": "40ec737eee65ec4efbc24ae636fa31d7d84d1ccca83ab54cd555edb72cb3eaf0",
+      "bytes": 184216,
+      "license": "0b742ad45c246502b6d56c62146011e37098978b8feb5970d7da313553dedd91"
+    }
+  ]
+}

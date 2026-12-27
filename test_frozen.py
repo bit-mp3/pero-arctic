@@ -38,6 +38,8 @@ def exercise(url, repeated):
     if repeated:
         assert api('fonts/user_font_fixture')['glyphs']['A']['strokes']
     assert not api('ai/settings')['configured']
+    fonts=api('font-catalog',{'action':'samples','sample':'Az10'})['fonts']
+    assert len(fonts)==10 and all(f.get('license_text') and f.get('glyphs') for f in fonts)
     assert len(api('graph-presets')) >= 9
     for name, body in (
         ('render-formula', {'latex':r'\frac{a^2}{\sqrt{b}}', 'height':12}),
@@ -75,11 +77,18 @@ def launch(command, profile, repeated):
             print('Native UI', window)
             assert window['restored'] is repeated
             assert window['paper'] == 'NOTEBOOK_SINGLE'
-            assert ('Pero' if repeated else 'Перо') in window['title'] and not any(window['ports'])
+            assert ('Pero' if repeated else 'Перо') in window['title']
+            assert window['ports'] == ['', 'Arctic SIM'], window['ports']
             assert window['uiLanguage'] == ('en' if repeated else 'ru')
             assert window['alarmLabel'] == ('Clear alarm' if repeated else 'Снять аварию')
             assert window['pairedReady'] and window['strokes'] and window['autosave']
             assert window['alphabetCount'] >= 52 and window['guideReady']
+            expected=set('axes board calibration capture catalog cells cleanup controller copybook cut esp-storage '
+                         'exchange format-painter gcode import ink lettering markdown measure motion network nodes '
+                         'notes origin paths pdf photo playback preflight qr read run search sheet-link spell '
+                         'table tour transfer vector virtual word'.split())
+            actual=window['toolIds']
+            assert expected.issubset(actual) and len(actual)==len(set(actual)),sorted(expected.difference(actual))
             assert window['updates'] == window['fileVersion']
             if repeated:
                 assert window['alphabetLanguage'] == 'tr', window['alphabetLanguage']

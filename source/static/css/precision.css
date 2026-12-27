@@ -1,0 +1,68 @@
+#precision-open{min-height:42px;margin:6px 0 12px;white-space:normal}
+#precision-dialog{--line:var(--border-color,#becbd6);--accent:var(--md-sys-color-primary,var(--accent-blue,#166058));--tint:color-mix(in srgb,var(--accent) 9%,transparent);width:min(820px,96vw);max-height:94dvh;padding:0;box-sizing:border-box;font:14px/1.45 "Golos Text",system-ui,sans-serif}
+#precision-dialog[open]{display:flex;flex-direction:column}
+#precision-dialog .tools-body{overflow:auto;min-height:0;max-height:none}
+#precision-dialog header,#precision-dialog footer{flex:none;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#precision-dialog footer{border-top:1px solid var(--line)}
+#precision-dialog .pc-nav{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:0 0 18px}
+#precision-dialog .pc-nav button{background:transparent!important;box-shadow:none!important;border:none!important;border-radius:0!important;color:inherit!important;min-height:44px;white-space:normal;padding:7px 12px}
+#precision-dialog .pc-nav button[aria-pressed=true]{box-shadow:inset 0 -3px var(--accent)!important;background:var(--tint)!important;font-weight:650}
+#precision-dialog .pc-nav button:hover{background:var(--tint)!important}
+.pc-panel h3{margin:0 0 8px;font-size:17px;font-weight:600;letter-spacing:-.02em;color:inherit}
+#precision-dialog .pc-panel p{margin:8px 0 14px;font-size:14px;line-height:1.5}
+.pc-panes{display:grid;grid-template-columns:1.05fr 1fr;gap:32px}
+.pc-panes section{min-width:0}
+.pc-fields,.pc-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pc-fields label,.pc-map label{display:grid;gap:5px;font-size:13px;align-content:end}
+#precision-dialog :is(.pc-fields,.pc-map) input{width:100%;min-width:0;min-height:42px;font-variant-numeric:tabular-nums;padding:7px 8px}
+.pc-note{padding:12px 14px;border-left:3px solid var(--accent);background:var(--tint)}
+.pc-paper{position:relative;margin:30px 20px 20px;height:clamp(125px,21vh,210px);border:1px solid #769ac2;background-color:#f9fcff;background-image:linear-gradient(90deg,#c8daee 1px,transparent 1px),linear-gradient(#c8daee 1px,transparent 1px)}
+.pc-paper{margin-inline:auto;max-width:calc(100% - 34px);width:auto}
+.pc-paper span{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#28465c;border:1px solid #839aad;display:grid;place-items:center;width:28px;height:28px;font-size:14px;font-weight:650;border-radius:50%}
+#precision-times summary{padding:10px 0;cursor:pointer;font-size:13px;font-weight:550}
+#precision-times strong{font-variant-numeric:tabular-nums}
+.pc-paper .current{background:var(--accent);color:var(--md-sys-color-on-primary,white);outline:2px solid var(--accent);outline-offset:3px}
+.pc-paper .done{background:#d9f9e3;color:#144734;border-color:#207164}
+.pc-dim{text-align:center;font-variant-numeric:tabular-nums}
+.pc-check,.pc-step{display:flex;align-items:center;gap:10px;margin:14px 0}
+#precision-dialog .pc-check input{min-height:0;width:18px;height:18px;accent-color:var(--accent)}
+.pc-step{justify-content:space-between}
+.pc-arrows{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pc-actions{display:flex;flex-wrap:wrap;gap:8px}
+#precision-dialog :is(.pc-actions,.pc-arrows) button{min-height:44px;padding:8px 12px;white-space:normal}
+.pc-readings{margin:12px 0;font-size:13px;display:grid;gap:4px;font-variant-numeric:tabular-nums}
+.pc-map{position:relative;border:1px solid var(--line);padding:20px;gap:22px;background:linear-gradient(90deg,var(--tint),transparent 40%,var(--tint) 50%,transparent 60%,var(--tint));border-radius:8px}
+.pc-map>div{display:grid;gap:16px;align-content:space-between}
+.pc-map label+label{margin-top:24px}
+#precision-dialog .pc-check input{flex:none}
+#precision-dialog .pc-profile{font-size:13px;font-variant-numeric:tabular-nums;margin:6px 0 15px}
+#precision-dialog .pc-profile canvas{display:block;color:var(--accent);width:100%;height:50px;background:var(--tint);margin-bottom:5px;border-radius:6px}
+#precision-dialog .pc-profile[hidden]{display:none}
+.pc-muted,.pc-status{font-size:13px!important}
+@media(max-width:670px){.pc-panes{grid-template-columns:1fr;gap:8px}.pc-map{padding:10px;gap:8px}.pc-map strong{font-size:13px}#precision-dialog :is(.tools-body,header,footer){padding:10px 14px}#precision-dialog .pc-nav button{padding:6px;flex:1;font-size:13px}.pc-fields label{font-size:12px}}
+#precision-dialog>.pc-nav {flex:none;margin:0 24px;}
+#precision-dialog .tools-body {scrollbar-gutter:stable;overscroll-behavior:contain;}
+@media (max-width:670px){
+  #precision-dialog>.pc-nav {margin:0 14px;}
+  #precision-dialog>.pc-nav button {min-width:0;line-height:1.27;}
+  #precision-dialog .tools-body {scrollbar-gutter:auto;}
+}
+#precision-dialog .ap-probe{padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin:12px 0}
+#precision-dialog .ap-probe summary{cursor:pointer;line-height:1.55;font-weight:600}
+#precision-dialog .ap-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:9px 0 0}
+#precision-dialog .ap-line>output{margin-right:auto;font-size:13px;font-variant-numeric:tabular-nums}
+#precision-dialog .ap-line label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#precision-dialog .ap-line button{white-space:normal;min-height:36px;height:auto;padding:6px 12px}
+#precision-dialog .ap-line select{min-width:66px;max-width:100%;width:auto;height:36px;padding:4px 8px}
+#precision-dialog .ap-jogs label{min-width:145px}
+#precision-dialog .ap-jogs button{min-width:68px}
+#precision-dialog .ap-copy,#precision-dialog .ap-msg{font-size:13px;margin:10px 0 0;display:block}
+#precision-dialog .ap-msg:empty{display:none}
+#precision-dialog .ap-line button.btn-danger{background:#a32332!important;color:white!important}
+@media(max-width:580px){
+ #precision-dialog .ap-probe{padding-inline:8px}
+ #precision-dialog .ap-jogs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #precision-dialog .ap-jogs label{grid-column:span 4}
+ #precision-dialog .ap-jogs button{min-width:0;padding:7px 3px}
+ #precision-dialog .ap-line>output{width:100%}
+}

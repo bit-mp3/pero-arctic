@@ -11,11 +11,20 @@ const ids=['btn-toolbar-add-formula','btn-toolbar-add-image','btn-toolbar-add-gr
 const frag=document.createDocumentFragment();for(const n of preserved.values())if(n)frag.append(n);if(taskMargin)frag.append(taskMargin);insert.replaceChildren();insert.classList.add('command-insert');
 function restore(id){const n=preserved.get(id);if(n)insert.append(n);}
 for(const id of ids)restore(id);
-const math=section(insert,'math','Формулы и данные','formula'),art=section(insert,'art','Иллюстрации','image'),task=section(insert,'task','Учебная задача','task'),doc=section(insert,'document','Документ','page');
+const math=section(insert,'math','Формулы и данные','formula'),art=section(insert,'art','Иллюстрации','image'),task=section(insert,'task','Учебная задача','task');
 action('btn-toolbar-add-formula',math,'Формула','formula','Ввод и LaTeX',true);const mathSmall=document.createElement('div');mathSmall.className='command-stack';math.append(mathSmall);action('btn-toolbar-add-graph',mathSmall,'График','graph','Функции и оси');action('btn-toolbar-add-table',mathSmall,'Таблица','table','Строки и столбцы');
-action('btn-toolbar-add-image',art,'Изображение','image','Фото или чертёж',true);const artSmall=document.createElement('div');artSmall.className='command-stack';art.append(artSmall);action('btn-toolbar-draw-sketch',artSmall,'Нарисовать','sketch','Пером на листе');action('btn-toolbar-add-code',artSmall,'Код','code','С отступами');
+action('btn-toolbar-add-image',art,'Изображение','image','Фото или чертёж',true);const artSmall=document.createElement('div');artSmall.className='command-stack';art.append(artSmall);action('btn-toolbar-draw-sketch',artSmall,'Нарисовать','sketch','Пером на листе');action('btn-toolbar-add-code',mathSmall,'Код','code','С отступами');
 action('problem-template-open',task,'Шаблон задачи','task','Дано · Найти · Решение',true);action('problem-edit-intro',task,'Текст сверху','sketch','Заголовок и условие');
-action('btn-upload-doc',doc,'Импорт','import','Word · PDF · TXT');action('btn-clear-all',doc,'Очистить лист','clear','Удалить содержимое')?.classList.add('command-danger');
+const files=document.querySelector('#project-file-menu .project-file-actions');
+if(files){
+ for(const [id,title,icon] of [['btn-upload-doc','Импорт Word, PDF, TXT','import'],['btn-clear-all','Очистить весь документ','clear']]){
+  const button=move(id,files);
+  if(!button)continue;
+  button.title=title;
+  button.innerHTML=svg(icons[icon]);
+  button.append(document.createTextNode(title));
+ }
+}
 // Reuse the existing format/grid buttons and live fields; do not replace values.
 const presets=[...layout.querySelectorAll('[data-preset]')],grids=[...layout.querySelectorAll('[data-grid]')];const fieldIds=['paper-margin-left','paper-margin-right','toolbar-page-top-margin','toolbar-page-bottom-margin','toolbar-line-spacing','compact-lines-gap','paragraph-start-drift'];const fields=new Map(fieldIds.map(id=>[id,document.getElementById(id)?.closest('label')]));const buttons=new Map(['toolbar-remove-bottom-margin','compact-lines-button','remove-blank-lines','compact-lines-status'].map(id=>[id,document.getElementById(id)]));
 const hold=document.createDocumentFragment();for(const n of [...presets,...grids,...fields.values(),...buttons.values()])if(n)hold.append(n);layout.replaceChildren();layout.classList.add('command-layout');

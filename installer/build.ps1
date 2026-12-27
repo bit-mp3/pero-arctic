@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Package,
     [Parameter(Mandatory = $true)][string]$Output,
     [ValidatePattern('\A[1-9][0-9]{0,4}(?:\.(?:0|[1-9][0-9]{0,4})){1,2}\z')]
-    [string]$Version = '1.0',
+    [string]$Version = '1.1',
     [switch]$TestHarness
 )
 

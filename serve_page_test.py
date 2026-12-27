@@ -9,6 +9,7 @@ sys.path.insert(0, str(root/'source'))
 from desktop_launcher import load_backend
 
 backend = load_backend()
+backend.disable_physical = True
 backend.STATIC_DIR = os.environ.get('PERO_PAGE_TEST_STATIC', backend.STATIC_DIR)
 backend.serial_engine.connect = lambda *a, **k: False
 backend.SerialEngine.list_ports = staticmethod(lambda: [])

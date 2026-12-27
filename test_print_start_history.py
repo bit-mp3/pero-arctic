@@ -32,7 +32,7 @@ async def main(path):
     backend.document_store.snapshot = slow_snapshot
     project = {'documentId': 'latency-check', 'text': 'Snapshot retains the printed text'}
     thumbnail = 'data:image/jpeg;base64,AA=='
-    gcode = ['G21', 'G90', 'G1 X10 Y10 F1200']
+    gcode = ['G21', 'G90', 'G94', 'G1 Z0 F800', 'G1 X10 Y10 F1200']
     with patch('serial.Serial', return_value=device):
         try:
             connected = await request(app, '/api/connect', {'port': 'COM8', 'baud': 115200})

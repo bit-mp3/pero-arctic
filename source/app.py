@@ -30,6 +30,7 @@ except ImportError:
 from typing import Dict, Any, Set, Optional
 from aiohttp import web, WSMsgType
 from gcode_engine import calculate as calculate_print_job
+from stroke_motion import glyph_map
 from page_geometry import text_reference_anchor
 from text_layout_cache import TextLayoutCache
 _connection_lock = asyncio.Lock()
@@ -48,7 +49,7 @@ def _check_image_size(total):
         raise DocumentImageLimit('Иллюстрации занимают больше 32 МБ. Разделите документ на части.')
 
 from serial_engine import engine as serial_engine, SerialEngine
-from font_engine import FontEngine
+from font_engine import FontEngine, paper_guides
 from image_engine import ImageEngine
 from gcode_engine import GCodeEngine
 
@@ -108,10 +109,11 @@ def on_machine_progress(progress):
 
 def on_machine_job_completed():
     relative_job = getattr(serial_engine, 'relative_job', None)
+    receipt=job_session.last_result if 'job_session' in globals() else None
     if relative_job:
-        broadcast_threadsafe('relative_job_completed', {'kind': relative_job})
+        broadcast_threadsafe('relative_job_completed', {'kind': relative_job,'receipt':receipt})
     else:
-        broadcast_threadsafe("job_completed", {})
+        broadcast_threadsafe("job_completed", {'receipt':receipt})
 
 serial_engine.on_status = on_machine_status
 serial_engine.on_log = on_machine_log
@@ -128,7 +130,7 @@ async def handle_ws(request: web.Request):
     
     await ws.send_str(json.dumps({
         "type": "status",
-        "data": serial_engine.get_status()
+        "data": machine_snapshot()
     }, ensure_ascii=False))
     
     try:
@@ -154,10 +156,12 @@ def _machine_error(message, status=409):
     return web.json_response({"success": False, "error": message}, status=status)
 
 
-async def _machine_body(request):
+async def _machine_body(request, *, allow_empty=False):
     try:
         body = await request.json()
     except ValueError:
+        if allow_empty and not await request.read():
+            return {}
         body = None
     if not isinstance(body, dict):
         raise web.HTTPBadRequest(text=json.dumps({"success": False, "error": "Проверьте параметры команды."}),
@@ -166,6 +170,10 @@ async def _machine_body(request):
 
 
 def _machine_busy():
+    if getattr(globals().get('plot_bridge'), 'active', False):
+        return _machine_error('Сначала завершите приём команд с другого компьютера.')
+    if getattr(globals().get('device_driver'), 'active', False):
+        return _machine_error('Завершите задание другого контроллера.')
     if serial_engine.is_streaming or job_session.phase == 'running':
         return _machine_error("Сначала завершите подготовку или печать.")
     if _connection_lock.locked() or serial_engine.releasing:
@@ -187,24 +195,39 @@ async def api_connect(request: web.Request):
             sys.platform == 'win32' and not re.fullmatch(r'COM[1-9]\d*', port, re.I)):
         return _machine_error("Проверьте порт и скорость подключения.", 400)
     async with _connection_lock:
+        if globals().get('usb_recovery'):usb_recovery.stop()
         ok = await asyncio.to_thread(serial_engine.connect, port, baud)
     return web.json_response({"success": ok, "error": serial_engine.last_error, "status": serial_engine.get_status()})
 
 
 async def api_disconnect(request: web.Request):
+    if request.can_read_body:
+        body=await _machine_body(request)
+        if body.get('virtual_only') is True and not getattr(serial_engine,'virtual',False):
+            return _machine_error('Виртуальный плоттер уже отключён.')
     busy = _machine_busy()
     if busy is not None:
         return busy
     async with _connection_lock:
-        await asyncio.to_thread(serial_engine.disconnect)
-    return web.json_response({"success": True, "status": serial_engine.get_status()})
+        if globals().get('usb_recovery'):usb_recovery.stop()
+        if getattr(serial_engine,'virtual',False):
+            import virtual_plotter
+            await asyncio.to_thread(virtual_plotter.detach,sys.modules[__name__])
+        else:
+            await asyncio.to_thread(serial_engine.disconnect)
+    return web.json_response({"success": True, "status": serial_engine.get_status(),"phase":job_session.phase})
 
+
+def machine_snapshot():
+    status=serial_engine.get_status()
+    status['session']=job_session.describe()
+    return status
 
 async def api_status(request: web.Request):
-    return web.json_response(serial_engine.get_status())
+    return web.json_response(machine_snapshot())
 
 
-async def _manual_action(operation, *, settings_only=False, extra=None):
+async def _manual_action(operation, *, settings_only=False, extra=None, source=None):
     """Keep normal work serialized, without making Stop queue behind a serial read."""
     busy = _machine_busy()
     if busy is not None:
@@ -212,10 +235,14 @@ async def _manual_action(operation, *, settings_only=False, extra=None):
     if not settings_only and not serial_engine.is_connected:
         return _machine_error("Сначала подключите плоттер.")
     generation = serial_engine.stop_generation
+    expected = serial_engine.link_id if serial_engine.is_connected else None
+    if source and 'link' in source and source['link'] != expected:
+        return _machine_error("Подключение изменилось. Проверьте положение перед командой.")
 
     def invoke():
         with serial_engine._lock:
-            if generation != serial_engine.stop_generation or serial_engine.releasing:
+            if (generation != serial_engine.stop_generation or serial_engine.releasing
+                    or not serial_engine.is_connected or serial_engine.link_id != expected):
                 return False
             return operation()
 
@@ -232,7 +259,7 @@ async def _manual_action(operation, *, settings_only=False, extra=None):
         return web.json_response(data, status=200 if ok else 409)
 
 
-async def _manual_command(command):
+async def _manual_command(command, source=None):
     if not isinstance(command, str) or not command.strip():
         return _machine_error("Введите команду.", 400)
     extra = {}
@@ -243,16 +270,33 @@ async def _manual_command(command):
         extra.update(response=response, status=serial_engine.get_status())
         return ok
 
-    return await _manual_action(send, extra=extra)
+    return await _manual_action(send, extra=extra, source=source)
 
 
 async def api_jog(request: web.Request):
     body = await _machine_body(request)
     if "raw_cmd" in body:
-        return await _manual_command(body["raw_cmd"])
-    return await _manual_action(lambda: serial_engine.jog(
-        float(body.get("dx", 0)), float(body.get("dy", 0)), float(body.get("dz", 0)),
-        float(body.get("feed", 8000))))
+        return await _manual_command(body["raw_cmd"], body)
+    def move():
+        from print_origin import Controller
+        from print_preflight import check_jog
+        from math import isfinite
+        dx,dy,dz=(float(body.get(k,0)) for k in ('dx','dy','dz'))
+        if not all(map(isfinite,(dx,dy,dz))):
+            raise ValueError('Проверьте смещение.')
+        try:
+            if 'link' in body and body['link']!=serial_engine.link_id:
+                raise ValueError('Подключение изменилось. Проверьте положение перед шагом.')
+            if serial_engine.travel_limits and (dx or dy):
+                ctrl=Controller(serial_engine,serial_engine.stop_generation)
+                ctrl.status(check_limits=True)
+                check_jog(serial_engine,dx,dy)
+                ctrl.check()
+        except (ValueError,OSError) as exc:
+            serial_engine.manual_error=str(exc)
+            return False
+        return serial_engine.jog(dx,dy,dz,float(body.get('feed',8000)))
+    return await _manual_action(move, source=body)
 
 
 async def api_pen(request: web.Request):
@@ -278,25 +322,27 @@ async def api_pen(request: web.Request):
                      is_streaming=serial_engine.is_streaming)
         return ok
 
-    return await _manual_action(apply, settings_only=action is None, extra=extra)
+    return await _manual_action(apply, settings_only=action is None, extra=extra, source=body)
 
 
 async def api_zero(request: web.Request):
     body = await _machine_body(request)
-    return await _manual_action(lambda: serial_engine.set_zero(body.get("axes", "XYZ")))
+    return await _manual_action(lambda: serial_engine.set_zero(body.get("axes", "XYZ")), source=body)
 
 
 async def api_return_zero(request: web.Request):
     body = await _machine_body(request)
-    return await _manual_action(lambda: serial_engine.return_to_zero(float(body.get("feed", 8000))))
+    return await _manual_action(lambda: serial_engine.return_to_zero(float(body.get("feed", 8000))), source=body)
 
 
 async def api_unlock(request: web.Request):
-    return await _manual_action(serial_engine.unlock)
+    body = await _machine_body(request, allow_empty=True)
+    return await _manual_action(serial_engine.unlock, source=body)
 
 
 async def api_soft_reset(request: web.Request):
-    return await _manual_action(serial_engine.soft_reset)
+    body = await _machine_body(request, allow_empty=True)
+    return await _manual_action(serial_engine.soft_reset, source=body)
 
 
 async def api_fonts(request: web.Request):
@@ -322,6 +368,8 @@ async def api_save_font(request: web.Request):
 
 
 async def api_compile_document(request: web.Request):
+    session=globals().get('job_session')
+    controller=(serial_engine.serial_port,serial_engine.virtual,session.token() if session else None)
     body = await request.json()
     if not isinstance(body, dict):
         return web.json_response({'success': False, 'error': 'Ожидался документ.'}, status=400)
@@ -339,6 +387,7 @@ async def api_compile_document(request: web.Request):
     # Only the control thread may update the live pen. In particular, a preview
     # of another page cannot change an active job's settings.
     if (response.status == 200 and not body.get('view_only') and not serial_engine.is_streaming
+            and controller==(serial_engine.serial_port,serial_engine.virtual,session.token() if session else None)
             and not _connection_lock.locked() and getattr(globals().get('job_session'), 'phase', None) != 'running'):
         machine = body.get('machine', {})
         serial_engine.pen_up_z = float(machine.get('pen_up_z', 0))
@@ -347,7 +396,9 @@ async def api_compile_document(request: web.Request):
     return response
 
 
-def _compile_document(body, font_engine, skew):
+def _compile_document(body, font_engine, skew, *, layers=False, export_only=False):
+    if 'export_intervals' in body and (body.get('editor_response') is True or body.get('view_only') or layers):
+        raise ValueError('Диапазон штрихов требует полного расчёта страницы.')
     if any(not isinstance(body.get(key, {}), dict)
            for key in ('page', 'text', 'machine', 'realism')):
         raise ValueError('Проверьте параметры документа и плоттера.')
@@ -357,6 +408,8 @@ def _compile_document(body, font_engine, skew):
             raise ValueError('Проверьте формат объектов на листе.')
     # Document settings
     page = body.get("page", {})
+    if page.get('placement_invalid'):
+        raise ValueError('Перепроверьте ноль листа и начальную строку после изменения разметки.')
     p_preset = page.get("preset", "A4")
     p_width = float(page.get("width", 210.0))
     p_height = float(page.get("height", 297.0))
@@ -383,11 +436,12 @@ def _compile_document(body, font_engine, skew):
     active_page_idx = int(body.get("active_page_idx", 0))
     
     # Images
+    import photo_studio
     images = body.get("images", [])
     obstacles = []
     page_images = {}
     
-    for img in images:
+    for image_number,img in enumerate(images,1):
         image_page = img.get("page", 0)
         if isinstance(image_page, bool) or not isinstance(image_page, int) or not 0 <= image_page < 10000:image_page = 0
         ix = float(img.get("x", 50.0))
@@ -399,20 +453,27 @@ def _compile_document(body, font_engine, skew):
         if not (0 < iw <= 1000 and 0 < ih <= 1000 and all(math.isfinite(n) for n in (ix, iy, wrap_m))):
             raise ValueError('Проверьте размер и координаты изображения.')
         
-        page_images.setdefault(image_page, []).append((img, ix, iy, iw, ih))
+        page_images.setdefault(image_page, []).append((img, ix, iy, iw, ih, image_number))
         if wrap:
             obstacles.append({
-                "x": ix, "y": iy, "width": iw, "height": ih, "wrap_margin": wrap_m, "page": image_page
+                "x": ix, "y": iy, "width": iw, "height": ih + photo_studio.caption_height(img), "wrap_margin": wrap_m, "page": image_page
             })
             
+    def object_page(item):
+        idx = item.get('page',0)
+        return idx if type(idx) is int and 0 <= idx < 10000 else 0
+
     # Formula blocks placed on page
     font = font_engine.get_font(font_id)
     active_glyphs = font.get("glyphs") if font else None
     cap_h = font.get("cap_height", 20.0) if font else 20.0
 
     formulas = body.get("formulas", [])
-    formula_strokes = []
-    humanize={**humanize,'variant_cycle':int((body.get('realism') or {}).get('variant_cycle',0))}
+    formula_pages = {}
+    humanize={**humanize,'variant_cycle':int((body.get('realism') or {}).get('variant_cycle',0)),
+              'ink_studio':(body.get('realism') or {}).get('ink_studio',{})}
+    from ink_studio import formula_options
+    formula_humanize = formula_options(font, font_engine.fonts, body.get('realism',{}), humanize)
     object_previews = {}
     for f in formulas:
         fx = float(f.get("x", 30.0))
@@ -432,10 +493,10 @@ def _compile_document(body, font_engine, skew):
                     y_mm=fy,
                     font_glyphs=active_glyphs,
                     cap_height=cap_h,
-                    stroke_width_mm=fstroke_w,humanize=humanize
+                    stroke_width_mm=fstroke_w,humanize=formula_humanize
                 )
                 if f_res.get("success") and f_res.get("strokes"):
-                    formula_strokes.extend(f_res["strokes"])
+                    formula_pages.setdefault(object_page(f),[]).extend(f_res["strokes"])
                     object_previews[f.get("id", "")] = {"width": f_res["width_mm"], "height": f_res["height_mm"],
                         "strokes": [[[pt[0]-fx, pt[1]-fy] for pt in st] for st in f_res["strokes"]]}
                     if fwrap:
@@ -443,14 +504,14 @@ def _compile_document(body, font_engine, skew):
                             "x": fx, "y": fy,
                             "width": f_res.get("width_mm", 40.0),
                             "height": f_res.get("height_mm", fh),
-                            "wrap_margin": fwrap_m
+                            "wrap_margin": fwrap_m, "page": object_page(f)
                         })
             except Exception as e:
                 print(f"Error rendering formula block: {e}")
 
     # Graph blocks placed on page
     graphs = body.get("graphs", [])
-    graph_strokes = []
+    graph_pages = {}
     for g in graphs:
         gx = float(g.get("x", 30.0))
         gy = float(g.get("y", 30.0))
@@ -479,21 +540,22 @@ def _compile_document(body, font_engine, skew):
                     font_glyphs=active_glyphs
                 )
                 if g_res.get("success") and g_res.get("strokes"):
-                    graph_strokes.extend(g_res["strokes"])
+                    graph_pages.setdefault(object_page(g),[]).extend(g_res["strokes"])
                     object_previews[g.get("id", "")] = {"width": gw, "height": gh,
                         "strokes": [[[pt[0]-gx, pt[1]-gy] for pt in st] for st in g_res["strokes"]]}
                     if gwrap:
                         obstacles.append({
                             "x": gx, "y": gy,
                             "width": gw, "height": gh,
-                            "wrap_margin": gwrap_m
+                            "wrap_margin": gwrap_m, "page": object_page(g)
                         })
             except Exception as e:
                 print(f"Error rendering graph block: {e}")
 
     # Hand-drawn sketches / custom formula drawings placed on page
     sketches = body.get("sketches", [])
-    sketch_strokes = []
+    sketch_pages = {}
+    template_pages = {}
     for sk in sketches:
         sx = float(sk.get("x", 30.0))
         sy = float(sk.get("y", 30.0))
@@ -509,6 +571,8 @@ def _compile_document(body, font_engine, skew):
         min_x = float(sk.get("min_x", 0.0))
         min_y = float(sk.get("min_y", 0.0))
 
+        guide = isinstance(sk.get('vector'),dict) and sk['vector'].get('guide') is True
+        out_page = (template_pages if guide else sketch_pages).setdefault(object_page(sk),[])
         for st in raw_strokes:
             if not st:
                 continue
@@ -518,58 +582,22 @@ def _compile_document(body, font_engine, skew):
                 py = sy + (float(pt[1]) - min_y) * scale_y
                 scaled_st.append([round(px, 3), round(py, 3)])
             if len(scaled_st) >= 2:
-                sketch_strokes.append(scaled_st)
+                out_page.append(scaled_st)
 
         if swrap and raw_strokes:
             obstacles.append({
                 "x": sx, "y": sy,
                 "width": sw, "height": sh,
-                "wrap_margin": swrap_m
+                "wrap_margin": swrap_m, "page": object_page(sk)
             })
 
     # Table blocks placed on page
-    tables = body.get("tables", [])
-    table_strokes = []
-    for t in tables:
-        tx = float(t.get("x", 25.0))
-        ty = float(t.get("y", 25.0))
-        tcols = int(t.get("cols", 3))
-        trows = int(t.get("rows", 3))
-        tcol_w = t.get("col_widths_mm", [])
-        trow_h = float(t.get("row_height_mm", 10.0))
-        tcells = t.get("cells_data", [])
-        thdr = bool(t.get("header_row", True))
-        twrap = bool(t.get("wrap", True))
-        twrap_m = float(t.get("wrap_margin", 3.0))
-        try:
-            from table_engine import table_engine
-            t_res = table_engine.render_table(
-                cols=tcols,
-                rows=trows,
-                col_widths_mm=tcol_w,
-                row_height_mm=trow_h,
-                x_mm=tx,
-                y_mm=ty,
-                cells_data=tcells,
-                font_glyphs=active_glyphs,
-                cap_height=cap_h,
-                header_row=thdr
-            )
-            if t_res.get("success") and t_res.get("strokes"):
-                table_strokes.extend(t_res["strokes"])
-                if twrap:
-                    obstacles.append({
-                        "x": tx, "y": ty,
-                        "width": t_res.get("width_mm", 60.0),
-                        "height": t_res.get("height_mm", 30.0),
-                        "wrap_margin": twrap_m
-                    })
-        except Exception as e:
-            print(f"Error rendering table block: {e}")
+    from table_engine import table_engine
+    table_pages = table_engine.layout_pages(body.get("tables", []), active_glyphs, cap_h, obstacles, page)
 
     # Code blocks placed on page
     code_blocks = body.get("code_blocks", [])
-    code_strokes = []
+    code_pages = {}
     for cb in code_blocks:
         cx = float(cb.get("x", 25.0))
         cy = float(cb.get("y", 25.0))
@@ -597,13 +625,13 @@ def _compile_document(body, font_engine, skew):
                     show_line_numbers=clinenums
                 )
                 if c_res.get("success") and c_res.get("strokes"):
-                    code_strokes.extend(c_res["strokes"])
+                    code_pages.setdefault(object_page(cb),[]).extend(c_res["strokes"])
                     if cwrap:
                         obstacles.append({
                             "x": cx, "y": cy,
                             "width": c_res.get("width_mm", 70.0),
                             "height": c_res.get("height_mm", 40.0),
-                            "wrap_margin": cwrap_m
+                            "wrap_margin": cwrap_m, "page": object_page(cb)
                         })
             except Exception as e:
                 print(f"Error rendering code block: {e}")
@@ -618,9 +646,15 @@ def _compile_document(body, font_engine, skew):
     obstacles.extend(problem_obstacles)
 
     # Layout text across pages with realism parameters
-    realism = body.get("realism", {})
+    realism = dict(body.get("realism", {}))
+    realism.pop('_first_rule_mm',None)
     problem_config=body.get('problem_layout') or {}
     layout_top=max(0,min(60,float(problem_config.get('top_margin',min(m_top,5))))) if problem_config.get('enabled') else m_top
+    guides=paper_guides(page,realism,layout_top,p_height-m_bottom)
+    if guides:
+        realism['_guide_origin']=guides.start
+        if guides.resume is not None:
+            realism['_first_rule_mm']=guides.resume
     for obstacle in obstacles:
         obstacle.setdefault("page", active_page_idx)
     try:
@@ -632,10 +666,24 @@ def _compile_document(body, font_engine, skew):
     except ValueError as exc:
         return web.json_response({'success':False,'error':str(exc)},status=400)
 
-    total_pages = max(len(all_pages_strokes), max(page_images, default=0)+1)
+    if body.get('picture_anchors') is True and body.get('view_only') is True and not layers:
+        import picture_spaces
+        return web.json_response(picture_spaces.text_positions(lines_by_page))
+    if body.get('writing_index') is True and body.get('view_only') is True and not layers:
+        from handwriting_breaks import document_index
+        return web.json_response(document_index(lines_by_page))
+    objects = (page_images,table_pages,formula_pages,graph_pages,sketch_pages,code_pages)
+    total_pages = max(len(all_pages_strokes), max(template_pages,default=0)+1, *(max(pages, default=0)+1 for pages in objects))
     active_page_idx = max(0, min(active_page_idx, total_pages - 1))
+    formula_strokes,graph_strokes,sketch_strokes,code_strokes = (
+        pages.get(active_page_idx,[]) for pages in objects[2:])
+    table_strokes, table_missing = table_engine.render_page(table_pages.get(active_page_idx, ()))
     image_strokes = []
-    for img, ix, iy, iw, ih in page_images.get(active_page_idx, ()):
+    for img, ix, iy, iw, ih, image_number in page_images.get(active_page_idx, ()):
+        if img.get('cutout') is True:
+            from sheet_export import cutout_label
+            image_strokes.extend(cutout_label(ix,iy,iw,ih,image_number))
+            continue
         b64 = img.get("base64", "")
         if b64:
             if "," in b64: b64 = b64.split(",")[1]
@@ -665,6 +713,7 @@ def _compile_document(body, font_engine, skew):
                     continue
                 if len(points) >= 2 and all(0 <= x <= 1 and 0 <= y <= 1 for x, y in points):
                     image_strokes.append([[ix + x * iw, iy + y * ih] for x, y in points])
+        image_strokes.extend(photo_studio.caption_strokes(img, active_glyphs, cap_h))
 
     # Page strokes for current active page
     current_text_strokes = all_pages_strokes[active_page_idx] if active_page_idx < len(all_pages_strokes) else []
@@ -680,6 +729,15 @@ def _compile_document(body, font_engine, skew):
         char for line in glyph_lines for char in line.get('missing_glyphs', ())
     ))
     
+    missing_glyphs = list(dict.fromkeys(missing_glyphs + table_missing))
+
+    if layers:
+        return dict(total_pages=total_pages,active=active_page_idx,strokes=current_page_strokes,
+                    ink_start=len(problem_strokes) if active_page_idx == 0 else 0,
+                    ink_count=len(current_text_strokes),
+                    templates=template_pages.get(active_page_idx,[]),
+                    width=p_width,height=p_height,missing=missing_glyphs)
+
     # Machine speeds & trajectory ordering
     machine = body.get("machine", {})
     feed_rate = float(machine.get("feed_rate", 8000.0))
@@ -719,20 +777,20 @@ def _compile_document(body, font_engine, skew):
     origin_y=0.0
     initial_y = None
     first_letter = None
-    if page.get('zero_on_baseline'):
+    first_ink = page.get('zero_at_first_stroke') is True
+    if first_ink and any(page.get(k) for k in ('zero_on_baseline','zero_at_first_line_x','grid_zero')):
+        raise ValueError('Первый штрих нельзя совместить с другим нулём листа.')
+    if page.get('zero_on_baseline') and not page.get('grid_zero'):
         angle=int(page.get('rotation',0))
         if angle not in (0,180):
             return web.json_response({'success':False,'error':'Ноль Y по первой строке доступен при повороте 0° или 180°. Выберите этот поворот либо отключите режим нуля по строке.'},status=400)
         baseline=layout_top+font_size
-        guide=float(body.get('realism',{}).get('_guide_step',0) or 0)
-        anchor=float(body.get('realism',{}).get('_guide_origin',0) or 0)
-        if math.isfinite(guide) and .001<=guide<=500 and math.isfinite(anchor):
-            baseline=anchor+math.ceil((max(layout_top,anchor)-anchor)/guide-1e-8)*guide
-            if baseline<=0:baseline=anchor+math.ceil((max(guide,anchor)-anchor)/guide-1e-8)*guide
+        if guides:
+            baseline=guides.resume if active_page_idx==0 and guides.resume is not None else guides.start
         origin_y=baseline if angle==0 else p_height-baseline
         initial_y = origin_y
     origin_x=0.0
-    if page.get('zero_at_first_line_x'):
+    if page.get('zero_at_first_line_x') and not page.get('grid_zero'):
         angle=int(page.get('rotation',0))
         if angle not in (0,180):
             return web.json_response({'success':False,'error':'Точка начала первой строки поддерживает поворот 0°/180°. Для 90°/270° выберите отсчёт X от края листа.'},status=400)
@@ -742,25 +800,65 @@ def _compile_document(body, font_engine, skew):
         else:desired_y=origin_y
         first_letter = (origin_x, desired_y)
         origin_y=desired_y
+    grid_zero = page.get('grid_zero')
+    if grid_zero:
+        if not isinstance(grid_zero,dict):
+            raise ValueError('Проверьте выбранное пересечение сетки.')
+        from precision import number
+        pitch = number(grid_zero.get('pitch'),1,50)
+        column = number(grid_zero.get('column'),0,2000)
+        row = number(grid_zero.get('row'),0,2000)
+        if not column.is_integer() or not row.is_integer() or column*pitch>p_width or row*pitch>p_height:
+            raise ValueError('Начало отсчёта должно быть на пересечении сетки внутри листа.')
+        x,y = column*pitch,row*pitch
+        origin_x,origin_y = {0:(x,y),90:(p_height-y,x),180:(p_width-x,p_height-y),270:(y,p_width-x)}[angle]
+        initial_y,first_letter = None,(origin_x,origin_y)
     skew_angle = skew.angle if skew and skew.active else 0
     try:
         print_strokes, gcode_lines, stats = calculate_print_job(
             ordered_strokes, job_engine, feed_rate, travel_speed, pen_up_z, pen_down_z,
             optimize=should_optimize, rotation=angle, width=p_width, height=p_height,
             initial_y=initial_y, first_letter=first_letter, skew=skew_angle, line_ranges=line_ranges,
+            calibration=skew, sheet_size=(print_width,print_height), sheet_origin=(origin_x,origin_y),
+            zero_at_first_stroke=first_ink,
+            motion=machine.get('motion'), glyphs=glyph_map(current_page_lines,content,len(problem_prefix)),
         )
     except ValueError as error:
         return web.json_response({"success": False, "error": str(error)}, status=400)
 
     stats.update(source_points=sum(len(st) for st in ordered_strokes),prepared_points=sum(len(st) for st in print_strokes),order_mode=order_mode,print_width=print_width, print_height=print_height, rotation=int(page.get("rotation", 0)))
+    math_inputs={region.get('latex') for line in current_page_lines for region in line.get('formula_regions',())}
+    math_inputs.update(f.get('latex') for f in formulas if object_page(f)==active_page_idx)
+    if math_inputs:
+        from formula_engine import formula_warnings
+        flagged=[]
+        for expression in sorted(raw for raw in math_inputs if isinstance(raw,str) and raw):
+            unknown=formula_warnings(expression)
+            if unknown:
+                flagged.append({'expression':expression[:180], 'items':unknown[:12]})
+            if len(flagged)>=12:
+                break
+        if flagged:
+            stats['formula_warnings']=flagged
+    if first_ink and 'first_ink_origin' in stats:
+        origin_x,origin_y=stats['first_ink_origin']
+        x,y={0:(origin_x,origin_y),90:(origin_y,p_height-origin_x),
+             180:(p_width-origin_x,p_height-origin_y),270:(p_width-origin_y,origin_x)}[angle]
+        reference_anchor={'x':x,'y':y}
     stats['print_origin_x']=origin_x
     stats['reference_anchor']=reference_anchor
+    if grid_zero:
+        stats.update(grid_zero=grid_zero,reference_anchor={'x':x,'y':y})
     stats['print_origin_y']=origin_y
-    stats['zero_on_baseline']=bool(page.get('zero_on_baseline'))
+    stats['zero_on_baseline']=bool(page.get('zero_on_baseline')) and not grid_zero
     stats['paper_skew_degrees']=skew_angle
-    if skew and skew.active:
-        gcode_lines.insert(0, '; PERO_SKEW '+skew.revision)
-        stats['total_lines']=len(gcode_lines)
+    if skew and skew.active and skew.grid:
+        stats['calibrated_pitch'] = skew.grid['pitch']
+    if skew and skew.active and skew.grid and not body.get('view_only'):
+        pitch = float(body.get('realism',{}).get('_guide_origin',0))
+        step = float(body.get('realism',{}).get('_guide_step',0))
+        if abs(skew.grid['pitch']-pitch)>.001 or min(abs(step-pitch),abs(step-2*pitch))>.001:
+            return web.json_response(dict(success=False,error='Верните размер клетки и письмо по линиям или отключите калибровку сетки.'),status=400)
     if missing_glyphs:
         stats.update(missing_glyphs={
             'font_id': font.get('id', font_id),
@@ -769,7 +867,7 @@ def _compile_document(body, font_engine, skew):
         }, total_lines=0)
         # Keep the sheet preview, but never offer its substitute strokes as a print job.
         gcode_lines = []
-    elif 'print_timing' in globals():
+    elif 'print_timing' in globals() and not export_only:
         print_timing.remember(gcode_lines, stats, print_timing.profile(serial_engine,machine), machine)
     first_layout_line = next((line for group in lines_by_page.values() for line in group), {})
     result = {
@@ -781,6 +879,8 @@ def _compile_document(body, font_engine, skew):
         "text_stroke_offset": len(problem_strokes) if active_page_idx == 0 else 0,
         "editor_strokes": (problem_strokes if active_page_idx == 0 else []) + current_text_strokes + image_strokes + sketch_strokes + table_strokes + code_strokes,
         "object_previews": object_previews,
+        "table_positions": table_engine.positions(table_pages.get(active_page_idx, ())),
+        "table_stroke_offset": (len(problem_strokes) if active_page_idx == 0 else 0)+len(current_text_strokes)+len(image_strokes)+len(sketch_strokes),
         "total_pages": total_pages,
         "current_page": active_page_idx + 1,
         "stats": stats,
@@ -790,7 +890,7 @@ def _compile_document(body, font_engine, skew):
     neighbor = body.get("preview_neighbor")
     # Preload one nearby text-only page. It shares the already-computed
     # layout and deliberately contains no print commands.
-    if (body.get("editor_response") is True and type(neighbor) is int
+    if (not first_ink and not grid_zero and body.get("editor_response") is True and type(neighbor) is int
             and abs(neighbor - active_page_idx) == 1
             and 0 <= neighbor < len(all_pages_strokes)
             and not problem_config.get("enabled")
@@ -809,8 +909,28 @@ def _compile_document(body, font_engine, skew):
             }
     if body.get("editor_response") is not True:
         result["strokes"] = current_page_strokes
+        if 'export_intervals' in body and not missing_glyphs:
+            # Rebuild segments from the trusted, full compiled page. Keep page
+            # coordinates and pressure tags, never accept raw storage commands.
+            from resume_sheet import intervals_to_indices
+            from stroke_motion import restore_tags, character_ranges
+            ranges = body['export_intervals']
+            if not isinstance(ranges,list) or not ranges or (skew and skew.active):
+                raise ValueError('Проверьте диапазон штрихов и отключите калибровку листа.')
+            selected = intervals_to_indices(ranges,0,len(print_strokes)-1,allow_inner=True)
+            tags = restore_tags(stats.get('character_ranges',[]),len(print_strokes))
+            selected_paths = [print_strokes[i] for i in selected]
+            grouped = character_ranges([tags[i] for i in selected])
+            _, lines, part = calculate_print_job(
+                selected_paths, job_engine, feed_rate, travel_speed, pen_up_z, pen_down_z,
+                prepared=True, physical=True, sheet_size=(print_width,print_height),
+                sheet_origin=(origin_x,origin_y),motion=machine.get('motion'),range_tags=grouped)
+            result.update(print_strokes=selected_paths,gcode_full=lines,
+                          stats={**stats,**part,'character_ranges':grouped,'selection':True})
         # The library issues its own compile request on Save. Browsing pages
         # neither uses nor needs a serialized copy of a prepared print job.
+        if export_only:
+            return result
         if not missing_glyphs and "prepared_jobs" in globals():
             result["prepared_compile_id"] = prepared_jobs.remember(result, body)
     return web.json_response(result)
@@ -818,7 +938,19 @@ def _compile_document(body, font_engine, skew):
 
 async def api_render_formula(request: web.Request):
     body = await request.json()
+    from formula_engine import FormulaLimit
+    try:
+        return _formula_response(body)
+    except FormulaLimit as exc:
+        return web.json_response(dict(success=False,error=str(exc),warnings=['limit']),status=400)
+    except (ValueError,TypeError,OverflowError,RecursionError):
+        return web.json_response(dict(success=False,error="Проверьте формулу и её размер."),status=400)
+
+
+def _formula_response(body):
+    if not isinstance(body,dict):raise ValueError()
     latex = body.get("latex") or body.get("unicode") or body.get("formula", "")
+    if not isinstance(latex,str):raise ValueError()
     h = float(body.get("height", 12.0))
     stroke_w = float(body.get("stroke_width", 0.35))
     with_svg = bool(body.get("with_svg", True))
@@ -827,7 +959,7 @@ async def api_render_formula(request: web.Request):
     font_glyphs = font.get("glyphs") if font else None
     cap_h = font.get("cap_height", 20.0) if font else 20.0
 
-    from formula_engine import formula_engine, unicode_to_latex, latex_to_unicode
+    from formula_engine import formula_engine, unicode_to_latex, latex_to_unicode, formula_warnings
     norm_latex = unicode_to_latex(latex)
     res = formula_engine.render_latex(
         norm_latex,
@@ -837,6 +969,7 @@ async def api_render_formula(request: web.Request):
         cap_height=cap_h,
         stroke_width_mm=stroke_w
     )
+    res['warnings']=formula_warnings(norm_latex)
     if not res.get("unicode_math"):
         res["unicode_math"] = latex_to_unicode(norm_latex)
     if with_svg and res.get("success"):
@@ -848,6 +981,16 @@ async def api_render_formula(request: web.Request):
 
 async def api_formula_convert(request: web.Request):
     body = await request.json()
+    from formula_engine import FormulaLimit
+    if not isinstance(body,dict) or not isinstance(body.get('text',''),str):
+        return web.json_response(dict(success=False,error="Проверьте текст формулы."),status=400)
+    try:
+        return _formula_conversion(body)
+    except FormulaLimit as exc:
+        return web.json_response(dict(success=False,error=str(exc),warnings=['limit']),status=400)
+
+
+def _formula_conversion(body):
     raw = body.get("text", "")
     direction = body.get("direction", "to_latex")
     from formula_engine import unicode_to_latex, latex_to_unicode
@@ -1065,7 +1208,8 @@ def save_project_state(data):
 
 async def api_project_autosave_post(request: web.Request):
     try:
-        data=await request.json();written=save_project_state(data)
+        data=await request.json()
+        written=await asyncio.to_thread(save_project_state,data)
         return web.json_response({'success':True,'saved_at':time.time(),'written':written})
     except Exception as e:
         return web.json_response({'success':False,'error':str(e)},status=500)
@@ -1083,7 +1227,7 @@ async def api_project_autosave_get(request: web.Request):
 
 
 
-def extract_docx(file_bytes: bytes, *, with_count=False) -> tuple:
+def extract_docx(file_bytes: bytes, *, with_count=False, tables=None, formatting=None) -> tuple:
     extracted_images = []
     paragraphs = []
     with zipfile.ZipFile(io.BytesIO(file_bytes)) as z:
@@ -1116,9 +1260,25 @@ def extract_docx(file_bytes: bytes, *, with_count=False) -> tuple:
 
         if 'word/document.xml' in z.namelist():
             xml_data = z.read('word/document.xml')
+            if formatting is not None and b'<!DOCTYPE' in xml_data.replace(b'\x00',b'').upper():
+                raise ValueError('Объявления DTD в файле Word не поддерживаются.')
             tree = ET.fromstring(xml_data)
+            import picture_spaces
+            extracted_images = picture_spaces.word_images(z,tree,extracted_images)
             ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+            from table_studio import word_tables
+            skip = word_tables(tree, tables) if tables is not None else set()
+            if formatting is not None:
+                from word_flow import read
+                text,styles = read(z,tree,tables or [],extracted_images,skip)
+                formatting['paragraph_styles'] = styles
+                result = text, extracted_images
+                if with_count:
+                    return (*result, len(tree.findall('.//{http://schemas.openxmlformats.org/officeDocument/2006/math}oMath')))
+                return result
             for p in tree.iterfind('.//w:p', ns):
+                if p in skip:
+                    continue
                 from word_math import paragraph_with_math
                 paragraphs.append(paragraph_with_math(p))
 
@@ -1126,6 +1286,8 @@ def extract_docx(file_bytes: bytes, *, with_count=False) -> tuple:
     for p in paragraphs:
         if p or (res and res[-1]):
             res.append(p)
+    if extracted_images:
+        picture_spaces.set_offsets(tree, extracted_images, paragraphs, skip)
     result = ('\n\n'.join(res).strip(), extracted_images)
     if with_count:
         return (*result, len(tree.findall('.//{http://schemas.openxmlformats.org/officeDocument/2006/math}oMath')))
@@ -1196,13 +1358,16 @@ async def api_upload_document(request: web.Request):
     extracted_text = ""
     extracted_images = []
     formula_count = 0
+    tables = []
+    formatting = {}
     try:
         if filename.endswith(".docx"):
             extracted_text, extracted_images, formula_count = await asyncio.to_thread(
-                extract_docx, content_bytes, with_count=True)
+                extract_docx, content_bytes, with_count=True, tables=tables,
+                formatting=formatting if getattr(request, 'query', {}).get('word_styles') == '1' else None)
         elif filename.endswith(".pdf"):
             extracted_text, extracted_images = await asyncio.to_thread(extract_pdf, content_bytes)
-        elif filename.endswith(".txt"):
+        elif filename.endswith((".txt",".md",".markdown")):
             for enc in ("utf-8-sig", "cp1251", "latin1"):
                 try:
                     extracted_text = content_bytes.decode(enc)
@@ -1214,7 +1379,7 @@ async def api_upload_document(request: web.Request):
     except Exception as e:
         return web.json_response({"success": False, "error": f"Не удалось прочитать документ. {e}"}, status=400)
         
-    if not extracted_text and not extracted_images:
+    if not extracted_text and not extracted_images and not tables:
         return web.json_response({"success": False, "error": "Файл пуст или текст/картинки не удалось извлечь"}, status=400)
         
     return web.json_response({
@@ -1222,6 +1387,8 @@ async def api_upload_document(request: web.Request):
         "filename": field.filename,
         "text": extracted_text,
         "formula_count": formula_count,
+        **formatting,
+        "tables": tables,
         "char_count": len(extracted_text),
         "word_count": len(extracted_text.split()),
         "images": extracted_images
@@ -1238,13 +1405,28 @@ async def api_compile_print_range(request: web.Request):
                     ('feed_rate', 'travel_speed', 'pen_up_z', 'pen_down_z')}
         if not isinstance(strokes, list) or not strokes or not any(strokes):
             raise ValueError('Выберите штрихи для печати.')
-        _, gcode, _ = calculate_print_job(strokes, gcode_engine, **settings, prepared=True)
+        cal = globals().get('paper_skew')
+        active = cal and cal.active
+        if body.get('revision') != (cal.revision if active else None):
+            raise ValueError('Калибровка изменилась. Пересчитайте лист перед печатью.')
+        if active and cal.surface and body.get('shifted'):
+            raise ValueError('При переносе нуля на штрих сначала отключите карту высот.')
+        size = body.get('size',[0,0])
+        origin = body.get('origin',[0,0])
+        if active and cal.surface and any(not isinstance(p,list) or len(p)!=2 or not all(math.isfinite(x) for x in p) for p in (size, origin)):
+            raise ValueError('Проверьте размер и начало листа.')
+        job_engine = copy(gcode_engine)
+        job_engine.pen_speed = float(machine.get('pen_speed', job_engine.pen_speed))
+        _, gcode, _ = calculate_print_job(strokes, job_engine, **settings, prepared=True,
+                                          calibration=cal, physical=True, sheet_size=size, sheet_origin=origin,
+                                          motion=machine.get('motion'), range_tags=body.get('characters',[]))
     except (ValueError, KeyError, TypeError, OverflowError) as exc:
         return web.json_response({'success': False, 'error': str(exc)}, status=400)
     return web.json_response({'success': True, 'gcode': gcode})
 
 
 async def api_start_print(request: web.Request):
+    import print_preflight
     body = await _machine_body(request)
     if _connection_lock.locked() or serial_engine.releasing:
         return web.json_response({'success': False, 'error': 'Дождитесь завершения команды плоттера.'}, status=409)
@@ -1256,6 +1438,10 @@ async def api_start_print(request: web.Request):
             or not isinstance(body.get('paper_sample_id', ''), str)):
         return _machine_error('Проверьте номер листа и формат команд печати.', 400)
     alignment = body.get('alignment_test') is True
+    rehearsal=body.get('test_pass')
+    if 'test_pass' in body and (rehearsal not in ('frame','travel') or body.get('confirmed') is not True
+            or alignment or body.get('paper_sample_id') or body.get('prepared_job_id') or 'sheet' not in body):
+        return _machine_error('Для пробы сначала проверьте лист и подтвердите движение.',400)
     saved = None
     if body.get('prepared_job_id'):
         try:saved=prepared_jobs.get(body['prepared_job_id'])
@@ -1276,7 +1462,7 @@ async def api_start_print(request: web.Request):
     if saved is not None:gcode_lines=saved['snapshot']['gcode_full']
     if alignment:
         from print_origin import alignment_gcode
-        try:gcode_lines=alignment_gcode(serial_engine)
+        try:gcode_lines=alignment_gcode(serial_engine, paper_skew if paper_skew.active else None)
         except ValueError as exc:return web.json_response({'success':False,'error':str(exc)},status=400)
     if not gcode_lines:
         return web.json_response({"success": False, "error": "No G-code provided"}, status=400)
@@ -1288,36 +1474,92 @@ async def api_start_print(request: web.Request):
         return web.json_response({'success':False,'error':'Для новой точки начала отключите привязку к углам листа.'},status=409)
     if recover and not cancelled and not alignment and sample is None and saved is None:
         return web.json_response({'success':False,'error':'Новая точка доступна после отмены задания.'},status=409)
+    if body.get('print_session')!=job_session.token():
+        return _machine_error('Запрос печати устарел. Повторите запуск.')
+    from plot_guard import validate
+    up,down=serial_engine.pen_up_z,serial_engine.pen_down_z
+    limits=getattr(serial_engine,'travel_limits',None)
+    target=serial_engine.serial_port
+    revision=serial_engine.coordinate_revision
+    same_bounds=request.get('paper_bounds_unchanged',lambda:True)
+    network=getattr(serial_engine,'network_transport',False)
+    sheet=body.get('sheet')
+    if saved is not None:
+        sheet=print_preflight.page_from_stats(saved['snapshot']['stats'])
+    params=print_preflight.profile(serial_engine)
+    try:
+        print_preflight.require_current_limits(serial_engine)
+        if rehearsal:
+            if globals().get('disable_physical',False) and not serial_engine.virtual:raise ValueError('В проверочном режиме движение отключено.')
+            preflight_tickets.consume(body.get('ticket'),
+                print_preflight.stamp(gcode_lines,sheet,body.get('print_session'),serial_engine,paper_skew))
+        if sheet is not None or rehearsal:
+            _,gcode_lines=await asyncio.to_thread(print_preflight.inspect,gcode_lines,sheet,paper_skew,
+                request.get('paper_frame'),params,rehearsal or 'check')
+        else:
+            await asyncio.to_thread(validate,gcode_lines,up,down,network=network,limits=limits)
+    except (ValueError,TypeError,OverflowError) as exc:
+        return _machine_error(str(exc),400)
+    if (_connection_lock.locked() or serial_engine.serial_port is not target
+            or serial_engine.coordinate_revision!=revision or not same_bounds()
+            or serial_engine.is_streaming or serial_engine.releasing
+            or serial_engine.travel_stale or params!=print_preflight.profile(serial_engine)
+            or getattr(serial_engine,'travel_limits',None)!=limits):
+        return _machine_error('Устройство или настройки изменились. Проверьте задание.')
     recover = recover or alignment
     if recover and not serial_engine.is_connected:
         return web.json_response({'success':False,'error':'Сначала подключите плоттер'},status=409)
-    generation = serial_engine.stop_generation if recover else None
+    generation = serial_engine.stop_generation
+    if not recover and not network:
+        from print_origin import verify_idle
+        try:
+            verified_revision=await asyncio.to_thread(verify_idle,serial_engine,generation)
+        except (ValueError,OSError) as exc:
+            return _machine_error(str(exc))
+        if (serial_engine.serial_port is not target or verified_revision!=revision
+                or generation!=serial_engine.stop_generation or _connection_lock.locked()
+                or serial_engine.travel_stale or params!=print_preflight.profile(serial_engine) or not same_bounds()):
+            return _machine_error('Устройство или настройки изменились. Проверьте задание.')
     if not job_session.begin(body.get('print_session')):
         return web.json_response({'success':False,'error':'Запрос печати устарел или отменён. Нажмите «Начать печать» заново.'},status=409)
-    if recover:
+    active_token=job_session.token()
+    if recover or network:
         token = job_session.token()
         port = serial_engine.serial_port
         from print_origin import prepare
         try:
-            await asyncio.to_thread(prepare, serial_engine, generation, unlock_alarm=cancelled)
+            verified_revision=await asyncio.to_thread(prepare, serial_engine, generation, unlock_alarm=cancelled)
+            print_preflight.require_current_limits(serial_engine)
+            if serial_engine.travel_limits!=limits:
+                # The origin was deliberately changed. Recheck the whole path
+                # inside the translated rectangle before sending any motion.
+                await asyncio.to_thread(validate,gcode_lines,up,down,network=network,limits=serial_engine.travel_limits)
         except (ValueError, OSError) as exc:
             if job_session.valid(token):job_session.cancel()
             return web.json_response({'success':False,'error':str(exc)},status=409)
-        if not job_session.valid(token) or generation != serial_engine.stop_generation or serial_engine.serial_port is not port:
+        if (not job_session.valid(token) or generation != serial_engine.stop_generation or serial_engine.serial_port is not port
+                or not same_bounds() or serial_engine.coordinate_revision != verified_revision
+                or ((network or paper_skew.active) and revision != verified_revision)):
             if job_session.valid(token):job_session.cancel()
             return web.json_response({'success':False,'error':'Подготовка отменена'},status=409)
     # Preparation awaits serial acknowledgements: recheck calibration before motion.
-    try:paper_skew.validate_start(body, 'paper_gcode' in request)
+    try:paper_skew.validate_start(dict(body,gcode=gcode_lines), 'paper_gcode' in request)
     except ValueError as exc:
         job_session.cancel()
         return web.json_response({'success':False,'error':str(exc)},status=409)
-    project=body.get('project')
+    project=None if rehearsal or serial_engine.virtual else body.get('project')
     serial_engine.relative_job = 'prepared-job' if saved is not None else 'paper-sample' if sample is not None else 'alignment' if alignment else 'section' if recover and partial else None
     if 'print_timing' in globals():
-        if alignment or sample is not None or saved is not None:print_timing.active=None
+        if alignment or rehearsal or serial_engine.virtual or sample is not None or saved is not None:print_timing.active=None
         else:print_timing.begin(commands,project,page_number,partial,serial_engine)
-    try:journal_run=prepared_jobs.begin(saved['name'] if saved else 'Проба' if alignment or sample is not None else 'Документ', saved['id'] if saved else None)
+    try:journal_run=None if serial_engine.virtual else prepared_jobs.begin(saved['name'] if saved else 'Прогон без чернил' if rehearsal else 'Проба' if alignment or sample is not None else 'Документ', saved['id'] if saved else None)
     except (OSError,ValueError):journal_run=None  # Journal must not block regular printing.
+    if serial_engine.virtual and sheet is not None:
+        # Record the same inverse transform used by preflight, before the
+        # stream thread can advance. Layout metadata never drives the port.
+        with serial_engine._lock:
+            projection=print_preflight.Footprint(sheet,paper_skew,request.get('paper_frame'))
+            serial_engine.serial_port.paper.set_paper(body.get('simulation_paper'),projection,page_number,down)
     ok = serial_engine.start_stream(gcode_lines, preview_bounds_frame=request.get('paper_frame'))
     request['print_started'] = ok
     if ok and not alignment and sample is None and saved is None and isinstance(project, dict):
@@ -1327,15 +1569,17 @@ async def api_start_print(request: web.Request):
         except (OSError,ValueError):pass
     if not ok and 'print_timing' in globals():print_timing.active=None
     if not ok:job_session.cancel()
-    return web.json_response({'success':ok,'error':serial_engine.last_error if not ok else '', 'print_session':job_session.token()})
+    return web.json_response({'success':ok,'error':serial_engine.last_error if not ok else '', 'print_session':active_token if ok else job_session.token()})
 
 
 async def api_pause_print(request: web.Request):
     try:body=await request.json()
     except Exception:body={}
     if not job_session.valid(body.get('print_session')):return web.json_response({'success':False,'error':'Задание отменено или изменилось'},status=409)
-    ok=serial_engine.pause_stream()
-    return web.json_response({"success":bool(ok),"status":serial_engine.get_status()})
+    after_lift = body.get('after_lift') is True
+    ok=serial_engine.pause_after_lift() if after_lift else serial_engine.pause_stream()
+    error = 'До конца задания нет следующего полного подъёма. Доступна обычная пауза.' if after_lift and not ok else ''
+    return web.json_response({"success":bool(ok),"status":serial_engine.get_status(),"error":error})
 
 
 async def api_resume_print(request: web.Request):
@@ -1346,7 +1590,27 @@ async def api_resume_print(request: web.Request):
     return web.json_response({"success":bool(resumed),"status":serial_engine.get_status()})
 
 
+async def api_finish_lift(request: web.Request):
+    body=await request.json()
+    if not isinstance(body,dict) or not job_session.valid(body.get('print_session')):
+        return web.json_response({'success':False,'error':'Задание отменено или изменилось'},status=409)
+    if not serial_engine.finish_at_lift():
+        return web.json_response({'success':False,'error':'Нужна пауза после подтверждённого подъёма пера.'},status=409)
+    # No queued data remains in the board. Ask for a new origin next time,
+    # without scheduling a controller reset, a return move or the next sheet.
+    if globals().get('print_timing'):print_timing.active=None
+    job_session.cancel()
+    return web.json_response({'success':True,'status':serial_engine.get_status()})
+
+
 async def api_stop_print(request: web.Request):
+    if globals().get('usb_recovery'):usb_recovery.stop()
+    if getattr(globals().get('plot_bridge'), 'active', False):
+        plot_bridge.stop()
+        return web.json_response({'success':True,'released':False,'release_error':'Принят запрос остановки моста.'})
+    if getattr(globals().get('device_driver'), 'active', False):
+        device_driver.cancel()
+        return web.json_response({'success':True,'released':False,'release_error':'Передана команда остановки. Проверьте устройство.'})
     sent=serial_engine.stop_stream()
     generation = serial_engine.stop_generation
     if 'print_timing' in globals():print_timing.active=None
@@ -1354,6 +1618,17 @@ async def api_stop_print(request: web.Request):
         return web.json_response({'success':True,'released':False})
     if not sent:
         return web.json_response({'success':False,'error':'Не удалось передать сброс контроллеру.'},status=503)
+    if getattr(serial_engine,'network_transport',False):
+        target=serial_engine.serial_port
+        serial_engine.releasing=True
+        try:
+            async with _connection_lock:
+                if serial_engine.serial_port is target:
+                    await asyncio.to_thread(serial_engine.disconnect)
+        finally:
+            serial_engine.releasing=False
+        return web.json_response({'success':True,'released':False,'release_error':
+            'Запрос остановки передан. Сеть отключена. Проверьте плоттер и установите рабочий ноль перед новым подключением.'})
     from print_origin import release_motors
     serial_engine.releasing = True
     try:
@@ -1369,7 +1644,14 @@ async def api_stop_print(request: web.Request):
     finally:
         if generation == serial_engine.stop_generation:
             serial_engine.releasing = False
-    return web.json_response({'success':True,'released':True})
+    response={'success':True,'released':True}
+    # Only the simulator knows contact. Never infer physical pressure from Z.
+    if getattr(serial_engine,'virtual',False):
+        with serial_engine._lock:
+            paper=getattr(serial_engine.serial_port,'paper',None)
+            if paper is not None:
+                response['sim_pen_contact']=(paper.work[2]-paper.contact)*(paper.contact-paper.up)>=0
+    return web.json_response(response)
 
 
 async def index(request: web.Request):
@@ -1387,7 +1669,7 @@ async def index(request: web.Request):
 
 async def api_command(request: web.Request):
     body = await _machine_body(request)
-    return await _manual_command(body.get("cmd"))
+    return await _manual_command(body.get("cmd"), body)
 
 
 @web.middleware
@@ -1434,6 +1716,28 @@ def make_app():
     ai_assistant.install(app,sys.modules[__name__])
     import document_tools
     document_tools.install(app,sys.modules[__name__])
+    import studio_settings
+    studio_settings.install(app,sys.modules[__name__])
+    import settings_transfer
+    settings_transfer.install(app,sys.modules[__name__])
+    import grbl_export
+    grbl_export.install(app,sys.modules[__name__])
+    import cell_letters
+    cell_letters.install(app,sys.modules[__name__])
+    import font_catalog
+    font_catalog.install(app,sys.modules[__name__])
+    import font_interchange
+    font_interchange.install(app,sys.modules[__name__])
+    import word_draft
+    word_draft.install(app,sys.modules[__name__])
+    import notes_library
+    notes_library.install(app,sys.modules[__name__])
+    import portable_note
+    portable_note.install(app,sys.modules[__name__])
+    import proofreading
+    proofreading.install(app)
+    import resume_sheet
+    resume_sheet.install(app, sys.modules[__name__])
     import paper_profiles, handwriting_check, paper_sample, font_fit
     for module in (paper_profiles, handwriting_check, paper_sample, font_fit):
         module.install(app,sys.modules[__name__])
@@ -1445,7 +1749,45 @@ def make_app():
     font_library.install(app, sys.modules[__name__])
     import paper_bounds
     paper_bounds.install(app, sys.modules[__name__])
+    import print_preflight
+    global preflight_tickets
+    preflight_tickets=print_preflight.install(app,sys.modules[__name__])
+    import virtual_plotter
+    virtual_plotter.install(app,sys.modules[__name__])
+    import axis_check
+    axis_check.install(app,sys.modules[__name__])
+    import esp_storage
+    esp_storage.install(app,sys.modules[__name__])
     import paper_skew
+    import pen_trials
+    pen_trials.install(app, sys.modules[__name__])
+    import pen_monitor
+    pen_monitor.install(app, sys.modules[__name__])
+    import device_sender
+    import device_profiles
+    device_profiles.install_presets(app,sys.modules[__name__])
+    global device_driver
+    device_driver = device_sender.install(app, sys.modules[__name__])
+    import network_plotter
+    global plot_bridge
+    plot_bridge = network_plotter.install(app, sys.modules[__name__])
+    import controller_studio
+    global usb_recovery
+    usb_recovery = controller_studio.install(app, sys.modules[__name__])
+    import technical_letters
+    technical_letters.install(app)
+    import sheet_export
+    sheet_export.install(app, sys.modules[__name__])
+    import picture_spaces
+    picture_spaces.install(app,sys.modules[__name__])
+    import sheet_link
+    sheet_link.install(app, sys.modules[__name__])
+    import vector_studio
+    vector_studio.install(app, sys.modules[__name__])
+    import photo_studio
+    photo_studio.install(app, sys.modules[__name__])
+    import table_studio
+    table_studio.install(app, sys.modules[__name__])
     paper_skew.install(app, sys.modules[__name__])
     app.router.add_get('/ws', handle_ws)
     app.router.add_get('/api/ports', api_ports)
@@ -1482,6 +1824,7 @@ def make_app():
     app.router.add_post('/api/start-print', api_start_print)
     app.router.add_post('/api/compile-print-range', api_compile_print_range)
     app.router.add_post('/api/pause-print', api_pause_print)
+    app.router.add_post('/api/finish-at-lift', api_finish_lift)
     app.router.add_post('/api/resume-print', api_resume_print)
     app.router.add_post('/api/stop-print', api_stop_print)
     app.router.add_get('/', index)

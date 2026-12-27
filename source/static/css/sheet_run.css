@@ -1,0 +1,15 @@
+#run-open{width:100%;margin:6px 0;white-space:normal;line-height:1.35;min-height:34px}
+#sheet-run .run-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+#sheet-run .run-grid>div{min-width:0}
+#sheet-run .run-steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0;font-size:13px;font-variant-numeric:tabular-nums}
+#sheet-run .run-steps strong{margin-right:4px}
+#sheet-run .run-steps span{padding:5px 9px;border-radius:6px;color:var(--ast-accent);background:var(--ast-tint);font-weight:600}
+#sheet-run .run-steps .run-invalid{color:#9e1d32;background:#ffeff1}
+#sheet-run .run-options{border-top:1px solid var(--ast-line);margin-top:20px;padding-top:16px;justify-content:flex-end}
+#sheet-run .run-shortcuts {gap:4px}
+#sheet-run .run-shortcuts button{font-size:12px;padding:6px 9px;min-height:32px}
+#sheet-run .run-summary{line-height:1.65;white-space:pre-line;overflow-wrap:anywhere;margin:12px 0 16px}
+#sheet-run .run-note{font-size:13px;line-height:1.45;color:var(--text-muted)}
+#sheet-run [hidden]{display:none!important}
+#sheet-run .ast-section h3{margin:0 0 14px}
+@media (max-width:680px){#sheet-run .run-grid{grid-template-columns:minmax(0,1fr);gap:18px}#sheet-run .run-options button{flex:1 1 11rem}}

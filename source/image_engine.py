@@ -51,7 +51,16 @@ class ImageEngine:
             return self._optimize_travel_tsp(strokes)
 
         try:
-            pil_img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+            with Image.open(io.BytesIO(image_bytes)) as source:
+                if source.width * source.height > 32_000_000:
+                    return []
+                oriented = ImageOps.exif_transpose(source)
+                if 'A' in oriented.getbands() or 'transparency' in oriented.info:
+                    rgba = oriented.convert('RGBA')
+                    pil_img = Image.new('RGB', rgba.size, 'white')
+                    pil_img.paste(rgba.convert('RGB'), mask=rgba.getchannel('A'))
+                else:
+                    pil_img = oriented.convert('RGB')
         except Exception as e:
             print(f"[ImageEngine] Failed to open image: {e}")
             return []
@@ -77,6 +86,9 @@ class ImageEngine:
         gray_np = np.array(gray_pil, dtype=np.uint8)
 
         # Dispatch to specialized drawing engine
+        if mode in ('photo_portrait', 'photo_tone', 'photo_lines'):
+            from photo_studio import photo_paths
+            return photo_paths(gray_np, x_mm, y_mm, width_mm, actual_h_mm, hatch_spacing_mm, hatch_angle_deg, mode)
         if mode in ('continuous_wave', 'continuous_ribbon'):
             from continuous_image import continuous_image
             return continuous_image(gray_np, x_mm, y_mm, width_mm, actual_h_mm, hatch_spacing_mm, mode)

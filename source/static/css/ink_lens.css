@@ -1,0 +1,20 @@
+#ink-lens{width:min(960px,96vw)!important}
+.lens-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(245px,1fr);gap:22px}
+.lens-layout>section{min-width:0}
+.lens-commands{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lens-pane{height:clamp(245px,52vh,670px);isolation:isolate;display:grid;overflow:auto;overscroll-behavior:contain;background:var(--ast-tint);border:1px solid var(--ast-line);border-radius:8px;grid-template-columns:auto;grid-template-rows:auto;scrollbar-gutter:stable}
+.lens-pane::after{content:'';grid-area:1/1;width:calc(var(--lw,1px) + 20px);height:calc(var(--lh,1px) + 20px);pointer-events:none}
+#lens-view{grid-area:1/1;display:block;position:sticky;left:0;top:0;justify-self:start;align-self:start;max-width:none;max-height:none;cursor:crosshair}
+#ink-lens .lens-hint{margin:8px 0 0;font-size:12px;opacity:.82}
+.lens-measure{padding:18px;border-radius:12px;background:var(--ast-tint);margin-bottom:20px;font-variant-numeric:tabular-nums}
+.lens-measure strong{font-size:clamp(18px,2vw,24px);font-weight:550;display:block;margin:6px 0;color:var(--ast-accent);letter-spacing:-.03em}
+#ink-lens .lens-measure p{min-height:42px}
+.lens-move{display:flex;gap:8px}
+#ink-lens .lens-move button.btn{flex:1;background:var(--bg-panel,#fff)!important;font-size:22px!important;padding-block:0!important}
+@media(max-width:720px){
+ .lens-layout{display:block}
+ #ink-lens .lens-pane{height:clamp(190px,33vh,340px)}
+ #ink-lens .lens-measure{padding:12px;margin:9px 0}
+ #ink-lens .lens-measure p{min-height:0}
+}
+

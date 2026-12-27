@@ -43,7 +43,10 @@ def exercise(url, baseline):
 
             page.on('request', count_request)
             start = time.perf_counter()
-            page.locator('#open-text-editor').click()
+            if baseline:
+                page.locator('#open-text-editor').click()
+            else:
+                page.locator('#document-view-mode').select_option('writer')
             page.wait_for_function("document.querySelector('#split-writer-frame')?.contentWindow.embeddedWriterReady")
             opening = (time.perf_counter() - start) * 1000
             startup_requests = requests.copy()
@@ -88,12 +91,12 @@ def exercise(url, baseline):
                 page.wait_for_function("""editor.documentLines.some(line=>line.alignment==='center') &&
                   splitWriter.child.editor.documentLines.some(line=>line.alignment==='center')""")
                 assert page.evaluate('editor.flushCompilation()')
-                page.locator('#open-text-editor').click()
+                page.locator('#document-view-mode').select_option('ink')
                 page.evaluate("""() => {
                   editor.text+='\\nПроверка повторного открытия';
                   editor.triggerRecompile();
                 }""")
-                page.locator('#open-text-editor').click()
+                page.locator('#document-view-mode').select_option('writer')
                 page.wait_for_function('splitWriter.child.editor._displayText===editor.text')
                 assert requests['writer'] == 0, requests
 

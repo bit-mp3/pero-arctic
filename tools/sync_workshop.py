@@ -44,11 +44,13 @@ def sync(page):
         raise ValueError(f'Expected one copy of each shared module, found {count}')
     style = (STATIC / 'css/workshop_languages.css').read_text(encoding='utf-8').strip()
     style += '\n' + (STATIC / 'css/i18n.css').read_text(encoding='utf-8').strip()
+    for module_name in ('font_capture', 'glyph_nodes', 'ink_studio'):
+        style += '\n' + (STATIC / 'css' / (module_name + '.css')).read_text(encoding='utf-8').strip()
     head = ('<!-- alphabet-head --><link rel="icon" href="data:,">' + module('alphabets')
-            + module('i18n_en') + module('i18n')
+            + module('glyph_families') + module('i18n_en') + module('i18n')
             + '<style>' + style + '</style><!-- /alphabet-head -->\n')
     end = '<!-- alphabet-body -->' + ''.join(module(name) for name in (
-        'glyph_size_control', 'builder_language', 'workshop_help')) + '<!-- /alphabet-body -->\n'
+        'glyph_size_control', 'builder_language', 'font_capture', 'glyph_nodes', 'workshop_help', 'ink_studio')) + '<!-- /alphabet-body -->\n'
     if page.count('</body>') != 1 or len(re.findall(r'</head>\s*<body\b', page)) != 1:
         raise ValueError('Malformed workshop page')
     page = page.replace('</head>', head + '</head>', 1).replace('</body>', end + '</body>')

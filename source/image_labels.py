@@ -105,7 +105,7 @@ def clean_labels(image_data, boxes, padding=0.2):
     return 'data:image/png;base64,' + base64.b64encode(output.getvalue()).decode('ascii')
 
 
-def run_ocr(script,image_data=None,language='ru'):
+def run_ocr(script,image_data=None,language='ru', *, keep_words=False, page_mode=False):
     executable=Path(os.environ.get('SystemRoot','C:/Windows'))/'System32/WindowsPowerShell/v1.0/powershell.exe'
     if not executable.exists():raise ValueError('Распознавание доступно в Windows 10/11 с установленным языковым пакетом.')
     with tempfile.TemporaryDirectory(prefix='pero-ocr-') as folder:
@@ -115,7 +115,8 @@ def run_ocr(script,image_data=None,language='ru'):
         else:
             image=white_background(decode_image(image_data));width,height=image.size
             image.thumbnail((2600,2600));scale_x=width/image.width;scale_y=height/image.height
-            image=diagram_ocr_image(image)
+            if not page_mode:
+                image=diagram_ocr_image(image)
             path=folder/'input.png';image.save(path)
             if not isinstance(language,str) or len(language)>30 or not language.replace('-','').isalnum():raise ValueError('Некорректный язык')
             args+=['-InputPath',str(path),'-Language',language]
@@ -125,11 +126,71 @@ def run_ocr(script,image_data=None,language='ru'):
         if image_data is not None:
             result.update(width=width,height=height)
             for line in result['lines']:
-                for key in BOX_FIELDS:
-                    line[key]=round(line[key]*(scale_x if key in ('x','width') else scale_y),2)
-                line.pop('words', None)
-            result['lines']=sorted(result['lines'], key=lambda line: (line['y'], line['x']))[:MAX_LABELS]
+                for box in [line, *(line.get('words', []) if keep_words else [])]:
+                    for key in BOX_FIELDS:
+                        box[key]=round(box[key]*(scale_x if key in ('x','width') else scale_y),2)
+                if not keep_words:
+                    line.pop('words', None)
+            result['lines']=sorted(result['lines'], key=lambda line: (line['y'], line['x']))
+            if not (page_mode or keep_words):
+                result['lines'] = result['lines'][:MAX_LABELS]
         return result
+
+
+def read_page(script, body):
+    """Local page text import. The existing diagram endpoint keeps its label limits."""
+    from pypdf import PdfReader
+    en = body.get('lang') == 'en'
+
+    def fail(ru, english):
+        raise ValueError(english if en else ru)
+
+    source = body.get('base64')
+    if not isinstance(source, str) or len(source) > 4 * (16 * 1024 * 1024 // 3) + 128:
+        fail('Нужен скан до 16 МБ.', 'Use a scan up to 16 MB.')
+    raw = base64.b64decode(source.split(',', 1)[-1], validate=True)
+    if len(raw) > 16 * 1024 * 1024:
+        fail('Нужен скан до 16 МБ.', 'Use a scan up to 16 MB.')
+    number = int(body.get('page', 1))
+    pdf = raw.lstrip().startswith(b'%PDF')
+    pages = 1
+    if pdf:
+        reader = PdfReader(io.BytesIO(raw))
+        if reader.is_encrypted:
+            fail('Сохраните PDF без пароля.', 'Save a PDF without a password.')
+        pages = len(reader.pages)
+    if not 1 <= number <= pages:
+        fail('Нет такой страницы.', 'Page not found.')
+    if body.get('metadata'):
+        return dict(success=True, pages=pages, page=number)
+    if pdf:
+        pg = reader.pages[number - 1]
+        try:
+            text = pg.extract_text().strip()
+        except (ValueError, KeyError, TypeError, IndexError):
+            text = ''
+        if text and not body.get('force_ocr'):
+            if len(text) > 500000:
+                fail('Слишком много текста на странице.', 'The page contains too much text.')
+            return dict(success=True, pages=pages, page=number, source='pdf', text=text,
+                        lines=[{'text':line} for line in text.splitlines()])
+        # Render only embedded scan images in their PDF positions, preserving rotation.
+        from table_studio import pdf_scan
+        image = pdf_scan(reader, pg)
+        if image is None:
+            fail('На странице нет текста или скана.', 'No text or scanned image on this page.')
+        ok, png = cv2.imencode('.png', image)
+        if not ok:
+            fail('Не удалось прочитать скан.', 'Could not read the scan.')
+        source = base64.b64encode(png).decode('ascii')
+    try:
+        result = run_ocr(script, source, body.get('language', 'ru'), page_mode=True)
+    except (ValueError, subprocess.TimeoutExpired, OSError):
+        fail('Проверьте скан и установленный язык распознавания Windows.',
+             'Check the scan and the installed Windows recognition language.')
+    text = '\n'.join(line['text'] for line in result['lines']).strip()
+    result.update(pages=pages, page=number, text=text, source='ocr')
+    return result
 
 def render_labels(body,engine):
     font_id=body['font_id'];font=engine.get_font(font_id)
@@ -151,6 +212,18 @@ def render_labels(body,engine):
 
 def install(app,backend):
     script=Path(backend.STATIC_DIR)/'tools/recognize_image.ps1'
+    page_gate = asyncio.Semaphore(1)
+    async def read_page_request(request):
+        body = {}
+        try:
+            async with page_gate:
+                body = await request.json()
+                if not isinstance(body, dict):
+                    body = {}
+                return web.json_response(await asyncio.to_thread(read_page, script, body))
+        except Exception as exc:
+            fallback = ('Could not read the scan.' if body.get('lang') == 'en' else 'Не удалось прочитать скан.')
+            return web.json_response({'success':False, 'error':str(exc) if type(exc) is ValueError else fallback},status=400)
     async def recognize(request):
         try:
             if request.method=='GET':return web.json_response({'success':True,'languages':await asyncio.to_thread(run_ocr,script)})
@@ -168,5 +241,6 @@ def install(app,backend):
         except (ValueError, KeyError, TypeError, OSError, Image.DecompressionBombError) as exc:
             return web.json_response({'success': False, 'error': str(exc)}, status=400)
     app.router.add_get('/api/image/labels',recognize);app.router.add_post('/api/image/labels',recognize)
+    app.router.add_post('/api/image/read-page', read_page_request)
     app.router.add_post('/api/image/labels/render',render)
     app.router.add_post('/api/image/labels/clean', clean)

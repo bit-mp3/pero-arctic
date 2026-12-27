@@ -1,0 +1,89 @@
+/* Uses the same surface, type and controls as the other Arctic tools. */
+#photo-studio.ast-tool {
+  --ph-muted:color-mix(in srgb,var(--text-main,#152f46) 76%,var(--bg-panel,#fff));
+  width:min(1130px,calc(100vw - 28px))!important;
+  font-variant-numeric:tabular-nums;
+}
+#photo-studio .ph-top, #photo-studio .ph-switch {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  flex-wrap:wrap;
+}
+#photo-studio .ph-top {padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--ast-line)}
+#photo-studio .ph-name {flex:1 1 145px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#photo-studio .ph-kind {color:var(--ast-accent);font-size:13px}
+#photo-studio .ph-main {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(325px,1fr);gap:22px}
+#photo-studio :is(.ph-options,.ph-left) {display:flex;flex-direction:column;min-width:0;gap:12px}
+#photo-studio .ph-switch {gap:4px}
+#photo-studio .ph-switch .btn:last-child {margin-left:auto}
+#photo-studio .ph-switch .btn {padding:5px 8px!important;min-height:32px!important}
+#photo-studio .ph-frame {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:auto;
+  min-height:220px;
+  height:clamp(240px,44dvh,580px);
+  padding:12px;
+  border-radius:9px;
+  background:var(--ast-tint);
+  border:1px solid var(--ast-line);
+}
+#photo-studio .ph-frame img {display:block;max-height:100%;max-width:100%;object-fit:contain;box-shadow:0 2px 6px #001c321a}
+#photo-studio .ph-frame[aria-busy="true"] img {opacity:.55}
+#photo-studio .ph-empty {display:grid;justify-items:center;gap:9px;text-align:center;padding:18px}
+#photo-studio .ph-empty strong {font-size:17px}
+#photo-studio .ph-empty span {font-size:13px;color:var(--ph-muted)}
+#photo-studio .ph-options h3 {margin:0}
+#photo-studio #ph-original-style {width:100%;margin-bottom:6px}
+#photo-studio #ph-original-style[hidden] {display:none!important}
+#photo-studio .ph-variants {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#photo-studio .ph-variants .btn {position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;padding:7px 4px!important;align-items:center;justify-content:center}
+#photo-studio .ph-variants .btn:first-child {grid-column:1/-1}
+#photo-studio .ph-variants .btn:not(:first-child)::before {
+  content:"";
+  display:block;
+  width:58px;
+  height:20px;
+  opacity:.75;
+  clip-path:polygon(0 75%,10% 12%,32% 30%,48% 0,68% 34%,90% 15%,100% 85%,70% 70%,62% 100%,30% 74%);
+}
+#photo-studio .ph-variants [data-style="portrait"]::before {
+  background:repeating-linear-gradient(130deg,currentColor 0 1px,transparent 1px 3px),repeating-linear-gradient(40deg,currentColor 0 1px,transparent 1px 7px);
+}
+#photo-studio .ph-variants [data-style="tone"]::before {
+  background:repeating-linear-gradient(45deg,currentColor 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,currentColor 0 1px,transparent 1px 5px);
+}
+#photo-studio .ph-variants [data-style="lines"]::before {background:repeating-linear-gradient(currentColor 0 1px,transparent 1px 4px)}
+#photo-studio .ph-variants [data-style="wave"]::before {background:repeating-radial-gradient(ellipse at 42% 100%,currentColor 0 1px,transparent 1px 4px)}
+#photo-studio .ph-variants [data-style="drawing"]::before {background:repeating-linear-gradient(58deg,currentColor 0 1px,transparent 1px 8px)}
+#photo-studio .ph-variants [data-style="details"]::before {background:repeating-radial-gradient(ellipse,currentColor 0 1px,transparent 1px 3px)}
+#photo-studio .btn[aria-pressed=true] {border-color:var(--ast-accent)!important;background:var(--ast-tint)!important;color:var(--ast-accent)!important;box-shadow:inset 0 0 0 1px var(--ast-accent)!important}
+#photo-studio .ph-meta,#photo-studio .ph-notes {font-size:13px;line-height:1.45;color:var(--ph-muted);margin:0}
+#photo-studio .ph-notes {background:#fff3d4;color:#744508;border-left:3px solid #b66b08;padding:6px 10px;overflow-wrap:anywhere}
+#photo-studio .ph-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:10px 0;border-block:1px solid var(--ast-line)}
+#photo-studio .ph-metrics dt {color:var(--ph-muted);font-size:12px}
+#photo-studio .ph-metrics dd {margin:3px 0 0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+#photo-studio .ph-crop .ast-field input[type=range] {height:28px;padding:0;accent-color:var(--ast-accent)}
+#photo-studio.ph-enlarged .ph-main {display:block}
+#photo-studio.ph-enlarged :is(.ph-options,.ph-top) {display:none}
+#photo-studio.ph-enlarged .ph-frame {display:block;height:62dvh}
+#photo-studio.ph-enlarged .ph-frame img {width:100%;height:auto;max-height:none;object-fit:initial}
+#photo-shape-open.btn {width:100%;height:auto!important;min-height:32px;white-space:normal;margin-top:3px}
+#photo-shape-open:focus-visible {outline:2px solid var(--accent-blue,#155d66);outline-offset:2px}
+@media (max-width:850px) {
+  #photo-studio .ph-main {grid-template-columns:minmax(0,1fr) minmax(275px,.95fr);gap:14px}
+  #photo-studio .ph-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #photo-studio .ph-variants .btn {overflow-wrap:anywhere}
+}
+@media (max-width:685px) {
+  #photo-studio .ph-main {display:flex;flex-direction:column;gap:18px}
+  #photo-studio .ph-frame {height:35dvh}
+  #photo-studio .ph-switch {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #photo-studio .ph-switch .btn {padding:5px 3px!important;font-size:12px!important;margin:0!important;min-height:42px!important;min-width:0;word-break:normal}
+  #photo-studio .ph-switch .btn:last-child {width:100%}
+  #photo-studio .ph-top {padding-bottom:8px;margin-bottom:12px}
+}

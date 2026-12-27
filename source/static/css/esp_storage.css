@@ -1,0 +1,31 @@
+#esp-storage .esp-inputs{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:end}
+#esp-storage .esp-inputs .btn{min-height:40px!important}
+#esp-storage .esp-inputs input{font-variant-numeric:tabular-nums}
+#esp-storage #esp-name{text-transform:uppercase;letter-spacing:.04em}
+#esp-storage .ast-check{margin:10px 0;cursor:pointer}
+#esp-storage .ast-check input{margin:0}
+#esp-storage .esp-empty,#esp-storage .esp-hint,#esp-storage details p{font-size:13px;line-height:1.55}
+#esp-storage .esp-hint{margin:10px 0 16px}
+#esp-storage .esp-usage{display:flex;align-items:baseline;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums}
+#esp-storage progress{width:100%;height:8px;display:block;margin:7px 0 13px;border:0;border-radius:4px;background:var(--ast-tint);accent-color:var(--ast-accent);overflow:hidden}
+#esp-storage progress::-webkit-progress-bar{background:var(--ast-tint)}
+#esp-storage progress::-webkit-progress-value{background:var(--ast-accent)}
+#esp-storage .esp-dir{max-height:min(230px,28vh);overflow:auto;overscroll-behavior:contain}
+#esp-storage table{width:100%;border-spacing:0;border-collapse:separate;table-layout:fixed;font-size:13px;line-height:1.4}
+#esp-storage th,#esp-storage td{padding:7px 0;text-align:left;overflow-wrap:anywhere;vertical-align:top;border-bottom:1px solid var(--ast-line)}
+#esp-storage th{position:sticky;top:0;background:var(--bg-panel,#fff);font-weight:550}
+#esp-storage :is(th,td):last-child{width:34%;padding-left:8px;text-align:right;font-variant-numeric:tabular-nums}
+#esp-storage td small{display:block;font-size:11px}
+#esp-storage .esp-summary{display:grid;grid-template-columns:42% minmax(0,1fr);align-items:center;gap:14px;margin:17px 0 10px}
+#esp-storage .esp-summary canvas{display:block;width:100%;height:auto;border-radius:5px;border:1px solid var(--ast-line);box-sizing:border-box}
+#esp-storage .esp-job{display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere;font-size:13px;font-variant-numeric:tabular-nums}
+#esp-storage .esp-job strong{font-size:17px;color:var(--ast-accent)}
+#esp-storage .esp-confirm-label{padding:9px 10px;background:var(--ast-tint);border-radius:8px}
+#esp-storage .esp-help{margin-top:16px;border-top:1px solid var(--ast-line)}
+#esp-storage .esp-help summary{padding:12px 0;cursor:pointer;font-size:13px;font-weight:550}
+#esp-storage .esp-help summary::marker{color:var(--ast-accent)}
+#esp-storage footer{justify-content:flex-end}
+@media(min-width:701px){#esp-storage .ast-panes{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:20px}#esp-storage .ast-panes section+section{padding-inline-start:20px;border-inline-start:1px solid var(--ast-line)}}
+@media(max-width:700px){#esp-storage .ast-panes{grid-template-columns:minmax(0,1fr);gap:18px}#esp-storage .esp-dir{max-height:204px}#esp-storage footer{padding:10px 14px}#esp-storage footer .btn{flex-grow:1}}
+@media(max-width:360px){#esp-storage .esp-inputs{grid-template-columns:minmax(0,1fr)}#esp-storage .esp-inputs .btn{width:100%}}
+

@@ -1,0 +1,43 @@
+.pen-trials {display:grid; gap:12px; min-width:0; font-size:14px; line-height:1.45; color:var(--text-main,inherit)}
+.pen-trials p {margin:0}
+.pen-trials details {padding:8px 0; border-block:1px solid var(--border-color,#cdd5dc)}
+.pen-trials summary {font-weight:600;cursor:pointer}
+.pen-trials .pt-row {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pen-trials details .pt-row {margin-top:10px}
+.pen-trials [hidden], .pen-trials :empty:is(.pt-note,.pt-preview) {display:none}
+.pen-trials .pt-info,.pen-trials label,.pen-trials .pt-row>input {flex:1 1 124px;min-width:0;overflow-wrap:anywhere}
+.pen-trials small {display:block;font-size:12px}
+.pen-trials :is(input,select,button) {color:inherit;background:var(--bg-secondary,transparent);border:1px solid var(--border-color,#afbdc8);padding:7px 10px;border-radius:8px;font:inherit;min-height:36px;max-width:100%}
+.pen-trials :is(select,label input) {width:100%;display:block}
+.pen-trials button {cursor:pointer;font-weight:550}
+.pen-trials .pt-print {background:var(--md-sys-color-primary,#125e87);border-color:transparent;color:var(--md-sys-color-on-primary,white)}
+#precision-dialog .pen-trials p{margin:0}
+#precision-dialog .pen-trials .pt-note{font-size:13px}
+.pen-trials button:disabled {opacity:.55;cursor:not-allowed}
+.pen-trials button[data-busy] {cursor:wait}
+.pen-trials button:hover:enabled {box-shadow:inset 0 0 0 1px currentColor}
+.pen-trials :focus-visible {outline:2px solid currentColor;outline-offset:3px}
+.pen-trials .pt-preview {display:grid;grid-template-columns: minmax(100px,36%) 1fr;gap:14px;align-items:start}
+.pen-trials svg {width:100%;height:auto;max-height:210px;background:#fff;border:1px solid #bec9d5}
+.pen-trials .pt-results .pt-row {margin-block:8px}
+.pen-trials .pt-results button {font-size:13px;font-variant-numeric:tabular-nums}
+.pen-trials .pt-note {font-weight:600}
+@media (max-width:550px){.pen-trials .pt-preview{grid-template-columns:1fr}}
+.pen-trials .pt-contact[hidden]{display:none}
+.pen-trials .pt-contact label{display:grid;flex:1;min-width:105px;gap:4px}
+.pen-trials .pt-contact input{width:100%;min-width:60px;box-sizing:border-box}
+.pen-trials .pt-contact output{display:block;font-weight:600;font-variant-numeric:tabular-nums;margin:6px 0}
+.pen-trials .pt-contact p{margin:8px 0 0}
+.pen-trials .pt-contact summary{font-weight:550}
+.pen-trials .pt-range:not([hidden]) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+.pen-trials .pt-range>button {grid-column:span 2;}
+.pen-trials .pt-range :is(input,select) {box-sizing:border-box;min-width:0;}
+.pen-trials .pt-results .pt-row:has([data-z]) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.pen-trials .pt-results [data-z] {padding-inline:4px;}
+.pen-trials .pt-results button[aria-pressed=true] {border-color:var(--accent);background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent);}
+.pen-trials .pt-preview .pt-mark {stroke:#1d6b49;stroke-width:.53;}
+@media(max-width:680px){
+  .pen-trials .pt-range:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .pen-trials .pt-range>button {grid-column:span 1;}
+  .pen-trials .pt-results .pt-row:has([data-z]) {grid-template-columns:repeat(3,minmax(0,1fr));}
+}

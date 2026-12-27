@@ -80,13 +80,6 @@
   touch-action: manipulation;
 }
 
-#ink-ride #btn-stop-print {
-  width: auto;
-  min-height: 36px;
-  margin: 0;
-}
-
-/* The same controls move into the game header. Never clone a machine command. */
 .print-actions .action-grid-2 {
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   align-items: start;
@@ -109,7 +102,6 @@
 #print-stop-controls .btn:focus-visible {outline:2px solid var(--accent-blue, #1468ac); outline-offset:2px}
 #print-unlock-status {font-size:12px; line-height:1.35; text-align:center; max-width:20em}
 #print-unlock-status:empty {display:none}
-#ink-ride-stop-slot {max-width:100%}
 
 #btn-ink-ride[aria-expanded="true"] {
   background: var(--md-sys-color-secondary-container, #dceee4);
@@ -172,17 +164,13 @@
     min-height: 0;
   }
 
-  #ink-ride {
-    flex: none;
-  }
-
   .ink-ride-track {
     min-height: 160px;
   }
 }
 
 @media (pointer: coarse) {
-  #ink-ride button, #ink-ride #btn-stop-print, #ink-ride-mode, #btn-ink-ride {
+  #ink-ride button, #ink-ride-mode, #btn-ink-ride {
     min-height: 44px;
   }
 }

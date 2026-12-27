@@ -12,7 +12,13 @@ async function save(){try{await ed.flushCompilation();await fetch('/api/project/
 function resize(value,history){if(!Number.isFinite(value)||value<2||value>30||!current())return;if(history)ed.history.push('Размер формулы');setSize(value);ed.triggerRecompile();if(history)save();}
 function changeText(text){ed.text=text;ed.textInput.value=text;ed.directInput.value=text;ed.updateTextStats();ed.triggerRecompile();}
 function remove(){const r=current();if(!r)return;ed.history.push('Удаление формулы');changeText(ed.text.slice(0,r.source_start)+ed.text.slice(r.source_end));selected=null;panel.hidden=true;ed.render();save();}
-function openDialog(){const r=current();if(!r)return;code.value=r.latex;dialog.showModal();code.focus();}
+const updateDecoration=window.answerFrames.mount(code,()=>code.value,(next,key)=>{
+  code.value=next;
+  const pos=next.length-(key?1:0);
+  code.setSelectionRange(pos,pos);
+});
+code.addEventListener('input',updateDecoration);
+function openDialog(){const r=current();if(!r)return;code.value=r.latex;updateDecoration();dialog.showModal();code.focus();}
 apply.onclick=async()=>{const r=current();if(!r)return;apply.disabled=true;try{const response=await fetch('/api/render-formula',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({latex:code.value.replace(/\r?\n/g,' ').trim(),font_id:ed.fontId,glyph_size_mm:r.glyph_size_mm})}),data=await response.json();if(!response.ok||!data.success)throw Error(data.error||'Не удалось разобрать формулу');ed.history.push('Изменение формулы');const oldSize=r.glyph_size_mm,newLatex=data.latex,oldText=ed.text;const styles=ed.realism.paragraph_styles||[],style=styles[r.paragraph_index]||{},sizes={...(style.formula_sizes||{})};const occurrence=r.display?0:Number(r.key.slice(r.key.lastIndexOf('␟')+1));delete sizes[r.key];const newKey=newLatex+'␟'+occurrence;sizes[newKey]=oldSize;styles[r.paragraph_index]={...style,formula_sizes:sizes};ed.realism.paragraph_styles=styles;selected={paragraph_index:r.paragraph_index,key:newKey};changeText(oldText.slice(0,r.expr_start)+newLatex+oldText.slice(r.expr_end));await ed.flushCompilation();dialog.close();save();}catch(e){alert(e.message);}finally{apply.disabled=false;}};
 function coords(e){const rect=ed.canvas.getBoundingClientRect(),origin=ed.showRuler?ed.rulerSize:0,scale=ed.scale*ed.zoomFactor;return {x:(e.clientX-rect.left-origin)/scale,y:(e.clientY-rect.top-origin)/scale};}
 function hit(p){return [...regions()].reverse().find(r=>p.x>=r.x-1&&p.x<=r.x+r.width+1&&p.y>=r.y-1&&p.y<=r.y+r.height+1);}

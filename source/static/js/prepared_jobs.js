@@ -43,7 +43,7 @@
       if (!confirm(`Печатать «${current.name}» с новой точки? Поднимите ручку и поставьте её в начало координат сохранённого задания (X: ${st.print_origin_x ?? 0}, Y: ${st.print_origin_y ?? 0} мм). Проверьте лист и свободный ход по предпросмотру. Настройки углов и перекоса должны быть отключены.`)) return;
       const epoch = v._requestEpoch; v._startingPrint = true;
       try {
-        const session = await fetch('/api/print-session').then(r => r.json());
+        const session=await v.captureSession();
         if (epoch !== v._requestEpoch || v._stoppingPrint || !alive) return;
         const result = await ui.api('/api/start-print', {print_session:session.token, prepared_job_id:current.id, new_origin:true});
         if (epoch !== v._requestEpoch || v._stoppingPrint) return;

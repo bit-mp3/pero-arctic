@@ -1,0 +1,30 @@
+.pp-grid{display:grid;grid-template-columns:1.04fr 1fr;gap:22px;align-items:start}
+.pp-drawing{min-width:0;background:#edf2f3;border-radius:12px;padding:8px;color:#294253}
+.pp-drawing canvas{width:100%;height:auto;display:block}
+.pp-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;padding:4px 0 8px;font-size:12px}
+.pp-legend span:before{display:inline-block;margin-right:6px;vertical-align:middle}
+.pp-zero:before{content:'+';color:#087262;font:700 19px/12px system-ui}
+.pp-first:before{content:'';background:#ca6008;border-radius:50%;width:8px;height:8px}
+.pp-box:before{content:'';width:10px;height:8px;border:1.5px dashed #14715b}
+#pp-review .pp-eyebrow{font-weight:550;opacity:.82;font-size:13px;font-variant-numeric:tabular-nums}
+#pp-review h3{margin:4px 0 10px;font-size:22px;letter-spacing:-.03em}
+#pp-review p{margin:7px 0;font-size:13px;line-height:1.45}
+.pp-summary dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:13px;margin:10px 0 13px}
+.pp-summary dd{margin:0;text-align:end;font-weight:600;font-variant-numeric:tabular-nums}
+.pp-summary dt:nth-child(5),.pp-summary dd:nth-child(6){border-bottom:1px solid var(--ast-line);padding-bottom:9px}
+#pp-review .pp-ok{color:var(--ast-accent)}
+#pp-review .pp-danger{color:var(--danger-color,#b42737);font-weight:650}
+#pp-review .pp-travel{font-variant-numeric:tabular-nums;font-weight:550}
+#pp-review .pp-note{padding:10px 12px;background:var(--ast-tint);border-radius:8px}
+#pp-review .pp-warn{padding-inline-start:10px;border-inline-start:3px solid #d69841}
+#pp-review .pp-ack{margin-top:12px;padding-top:8px;border-top:1px solid var(--ast-line)}
+#pp-review .pp-ack label{font-size:13px}
+#pp-review .pp-ack input{order:-1}
+@media(max-width:720px){.pp-grid{grid-template-columns:1fr;gap:14px}.pp-drawing canvas{max-height:28dvh;object-fit:contain}.pp-summary dl{font-size:12px}#pp-review footer button{flex:1 1 124px!important}}
+.ap-camera{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:4px 5px 8px}
+.ap-camera button.btn{flex:0 0 auto!important;min-height:32px!important;padding:5px 9px!important;line-height:1.2;background:#fff!important;color:#163955!important;border:1px solid #cddbe4!important}
+.ap-camera button.btn:hover:enabled,.ap-camera button.btn[aria-pressed=true]{color:#fff!important;background:#155f9c!important}
+.ap-camera output{min-width:45px;font-size:12px;font-variant-numeric:tabular-nums;color:#183852;text-align:center}
+canvas.ap-pan{cursor:grab;touch-action:none}
+canvas.ap-pan:active{cursor:grabbing}
+.pp-drawing canvas:focus-visible,.vp-surface canvas:focus-visible{outline:2px solid #075da6;outline-offset:-3px}

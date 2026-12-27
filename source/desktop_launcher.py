@@ -15,6 +15,7 @@ def load_backend():
 
 
 def configure_backend(backend, data, resources, *, self_test):
+    backend.disable_physical = bool(self_test)
     if self_test:
         # Native packaging checks must never open a physical serial port.
         def test_connection(*args, **kwargs):
@@ -41,12 +42,15 @@ def language(data=None, *, self_test=False):
 
 def main():
     self_test = '--self-test' in sys.argv
-    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('Pero.Arctic.Desktop')
+    preview = getattr(sys, 'frozen', False) and Path(sys.executable).with_name('Precision.preview').is_file()
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('Pero.Arctic.Precision' if preview else 'Pero.Arctic.Desktop')
     # The self-check must be able to run while the user's Arctic window is open.
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
     kernel.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_bool, ctypes.c_wchar_p]
     kernel.CreateMutexW.restype = ctypes.c_void_p
     mutex_name = 'Local\\PeroArctic-' + os.environ.get('USERNAME', 'user')
+    if preview:
+        mutex_name += '-precision'
     if self_test:
         mutex_name += '-selftest'
     mutex = kernel.CreateMutexW(None, False, mutex_name)
@@ -62,7 +66,7 @@ def main():
     if self_test:
         data = Path(os.environ.get('PERO_ARCTIC_TEST_DATA') or local_data / 'PeroArctic-SelfTest')
     else:
-        data = local_data / 'PeroArctic'
+        data = local_data / ('PeroArcticPrecision' if preview else 'PeroArctic')
     data.mkdir(parents=True, exist_ok=True)
     log = open(data / 'application.log', 'a', encoding='utf-8', buffering=1)
     sys.stdout = sys.stderr = log
@@ -103,7 +107,8 @@ def main():
     (data / 'runtime.json').write_text(json.dumps({'url': state['url'], 'pid': os.getpid()}), encoding='utf-8')
     import webview
     webview.settings['ALLOW_DOWNLOADS'] = True
-    window = webview.create_window(label('Перо • Arctic', 'Pero • Arctic'), state['url'], width=1440, height=960,
+    title = label('Перо • Arctic', 'Pero • Arctic') + (' Studio Preview' if preview else '')
+    window = webview.create_window(title, state['url'], width=1440, height=960,
                                   min_size=(1000, 700), hidden=self_test)
 
     def save_workshop(font=None, language=None):
@@ -138,6 +143,8 @@ def main():
             return {'path':str(target)}
         except Exception as exc:return {'error':str(exc)}
     window.expose(save_workshop)
+    import studio_settings
+    studio_settings.install_taskbar(window, self_test=self_test)
 
     import release_updates
     release_updates.install(window, state['url'], backend, data, resources, self_test=self_test)
@@ -184,7 +191,8 @@ def main():
                     'Could not save your project and settings. The window will stay open. Try saving again.'))
     def closing():
         if close_state['allowed']:return
-        if backend.serial_engine.is_streaming or backend.job_session.phase == 'running':
+        if (backend.serial_engine.is_streaming or backend.job_session.phase == 'running'
+                or backend.device_driver.active or backend.plot_bridge.active):
             window.create_confirmation_dialog(label('Печать продолжается', 'Printing in progress'), label(
                 'Сначала остановите печать кнопкой «Стоп» в приложении. Окно останется открытым.',
                 'Click “Stop” in the app to stop printing first. The window will stay open.'))
@@ -218,6 +226,7 @@ def main():
                     alphabetCount:document.getElementById('builder-language')?.options.length,
                     alphabetLanguage:window.peroAlphabetLinked && window.fontBuilder?.alphabet?.id,
                     guideReady:!!window.workshopGuideReady,
+                    toolIds:window.arcticTools?.list?.().map(t=>t.id),
                     updates:document.getElementById('updates-open')?.dataset.current,
                     ports:Array.from(document.querySelectorAll('#port-select option')).map(x=>x.value)
                 })""")
@@ -272,6 +281,12 @@ def main():
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--proofread-worker']:
+        from proofreading import worker
+        raise SystemExit(worker())
+    if sys.argv[1:2] == ['--studio-cli']:
+        from studio_cli import main as cli_main
+        raise SystemExit(cli_main(sys.argv[2:]))
     try:
         main()
     except Exception:

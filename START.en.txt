@@ -1,4 +1,4 @@
-Pero Arctic 1.0
+Pero Arctic 1.1
 Handwritten documents for a pen plotter
 
 Open the editor

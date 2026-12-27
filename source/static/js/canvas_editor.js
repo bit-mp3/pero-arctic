@@ -23,9 +23,14 @@ class HistoryManager {
     this._isApplying = false;
   }
 
-  pushText(text = this.editor.text, caret = this.editor.caretIndex) {
+  textEntry(text = this.editor.text, caret = this.editor.caretIndex, inkIds = window.InkIdentity?.capture(this.editor)) {
+    return {name:'Ввод текста',kind:'text',text,caret,inkIds,
+      paragraphStyles:JSON.parse(JSON.stringify(this.editor.realism.paragraph_styles||[]))};
+  }
+
+  pushText(...args) {
     if (this._isApplying) return;
-    this.undoStack.push({ name: 'Ввод текста', kind: 'text', text, caret, paragraphStyles: JSON.parse(JSON.stringify(this.editor.realism.paragraph_styles||[])) });
+    this.undoStack.push(this.textEntry(...args));
     if (this.undoStack.length > this.maxDepth) this.undoStack.shift();
     this.redoStack = [];
     this.updateUI();
@@ -34,6 +39,8 @@ class HistoryManager {
   applyText(entry) {
     const ed = this.editor;
     ed.text = entry.text;
+    if(ed.regularTextMode)ed._typingDraftText=entry.text;
+    window.InkIdentity?.restore(ed,entry.inkIds);
     if(entry.paragraphStyles) ed.realism.paragraph_styles=JSON.parse(JSON.stringify(entry.paragraphStyles));
     ed._paragraphStyleText=ed.text;
     ed.caretIndex = Math.max(0, Math.min(entry.caret ?? entry.text.length, entry.text.length));
@@ -67,7 +74,7 @@ class HistoryManager {
     try {
       const prev = this.undoStack.pop();
       if (prev.kind === 'text') {
-        this.redoStack.push({name:prev.name,kind:'text',text:this.editor.text,caret:this.editor.caretIndex,paragraphStyles:JSON.parse(JSON.stringify(this.editor.realism.paragraph_styles||[]))});
+        this.redoStack.push(this.textEntry());
         this.applyText(prev);
       } else {
         this.redoStack.push({ name: prev.name, state: JSON.stringify(this.editor.exportProjectState()) });
@@ -87,7 +94,7 @@ class HistoryManager {
     try {
       const next = this.redoStack.pop();
       if (next.kind === 'text') {
-        this.undoStack.push({name:next.name,kind:'text',text:this.editor.text,caret:this.editor.caretIndex,paragraphStyles:JSON.parse(JSON.stringify(this.editor.realism.paragraph_styles||[]))});
+        this.undoStack.push(this.textEntry());
         this.applyText(next);
       } else {
         this.undoStack.push({ name: next.name, state: JSON.stringify(this.editor.exportProjectState()) });
@@ -125,7 +132,8 @@ class CanvasEditor {
     this.marginRight = 2.0;
     this.marginTop = 2.0;
     this.marginBottom = 2.0;
-    this.gridSettings = {cellMm:5, rowStride:1, ruleMm:8, lineMode:'step', lineCount:30,writeOnLines:false,manualSpacing:10,manualCompact:false,zeroOnBaseline:false,zeroAtFirstLineX:false};
+    this.gridSettings = {cellMm:5, rowStride:1, lineStride:1, ruleMm:8, lineMode:'step', lineCount:30,writeOnLines:false,manualSpacing:10,manualCompact:false,zeroOnBaseline:false,zeroAtFirstLineX:false,
+      copybook:false,copybookHeight:4,copybookSlant:false};
     this.gridType = 'squared'; // 'squared', 'lined', 'none'
     this.showRuler = true;
     this.rulerSize = 24; // pixels
@@ -255,7 +263,8 @@ class CanvasEditor {
     
     this._initEvents();
     this.resizeCanvas();
-    setTimeout(() => this.fitToScreen(), 80);
+    // The split editor may already have fitted this pane to its column.
+    setTimeout(() => { if (!this._userHasManuallyZoomed) this.fitToScreen(); }, 80);
     window.addEventListener('resize', () => {
       if (!this._userHasManuallyZoomed) {
         this.fitToScreen();
@@ -561,6 +570,10 @@ class CanvasEditor {
   setPage(idx) {
     const previousPage = this.activePageIdx;
     this.activePageIdx = Math.max(0, Math.min(this.totalPages - 1, idx));
+    if (previousPage !== this.activePageIdx) this.selectedTableId = null;
+    this._tableGesture = this._tableGhost = null;
+    this.isTableDragging = false;
+    window.TableStudio?.sheet?.update(this);
     this._pageDirection = this.activePageIdx < previousPage ? -1 : 1;
     this.selectedImageId = null;
     this.isDragging = false;
@@ -585,6 +598,7 @@ class CanvasEditor {
   addFormula(latex, heightMm = 14.0, xMm, yMm, wrap = true, strokeWidth = 0.35) {
     if (this.history) this.history.push("Добавление формулы");
     const fObj = {
+      page: this.activePageIdx,
       id: "formula_" + Date.now(),
       latex: latex,
       x: (xMm !== undefined) ? xMm : Math.max(this.marginLeft, this.pageWidth / 2.0 - 30.0),
@@ -614,12 +628,13 @@ class CanvasEditor {
   }
 
   getSelectedFormula() {
-    return this.formulas.find(f => f.id === this.selectedFormulaId);
+    return this.formulas.find(f => this.imagePage(f)===this.activePageIdx && f.id === this.selectedFormulaId);
   }
 
   addGraph(expr, widthMm = 65.0, heightMm = 45.0, xMm, yMm, xMin = -6.28, xMax = 6.28, yMin = null, yMax = null, showAxes = true, showGrid = false, showTicks = true, showArrows = true, showLabels = true, wrap = true) {
     if (this.history) this.history.push("Добавление графика");
     const gObj = {
+      page: this.activePageIdx,
       id: "graph_" + Date.now(),
       expr: expr || "sin(x)",
       x: (xMm !== undefined) ? xMm : Math.max(this.marginLeft, this.pageWidth / 2.0 - widthMm / 2.0),
@@ -657,12 +672,13 @@ class CanvasEditor {
   }
 
   getSelectedGraph() {
-    return this.graphs.find(g => g.id === this.selectedGraphId);
+    return this.graphs.find(g => this.imagePage(g)===this.activePageIdx && g.id === this.selectedGraphId);
   }
 
   addSketch(strokes, widthMm = 45.0, heightMm = 20.0, xMm, yMm, origWidth = 45.0, origHeight = 20.0, minX = 0, minY = 0, color = '#1e3a8a', lineWidth = 2, wrap = true) {
     if (this.history) this.history.push("Добавление рисунка от руки");
     const sObj = {
+      page: this.activePageIdx,
       id: "sketch_" + Date.now(),
       strokes: strokes || [],
       x: (xMm !== undefined) ? xMm : Math.max(this.marginLeft, this.pageWidth / 2.0 - widthMm / 2.0),
@@ -707,6 +723,7 @@ class CanvasEditor {
     const totalH = rows * rowH;
     const tObj = {
       id: "table_" + Date.now(),
+      page: this.activePageIdx,
       cols: cols,
       rows: rows,
       col_widths_mm: colWidths,
@@ -733,8 +750,12 @@ class CanvasEditor {
   }
 
   deleteSelectedTable() {
-    if (!this.selectedTableId) return;
-    if (this.history) this.history.push("Удаление таблицы");
+    if (!this.selectedTableId || !this.tableSection(this.getSelectedTable())) return;
+    const title = document.documentElement.lang === 'en' ? 'Delete table' : 'Удаление таблицы';
+    if (window.TableStudio?.sheet) window.TableStudio.sheet.remember(this,title);
+    else this.history?.push(title);
+    this._tableGesture = this._tableGhost = null;
+    this.isTableDragging = false;
     this.tables = this.tables.filter(t => t.id !== this.selectedTableId);
     this.selectedTableId = null;
     this.render();
@@ -743,6 +764,16 @@ class CanvasEditor {
 
   getSelectedTable() {
     return this.tables.find(t => t.id === this.selectedTableId);
+  }
+
+  tableSection(table) {
+    if (!table) return null;
+    const here = (table.page ?? 0) === this.activePageIdx;
+    if (this._tablePageIndex !== this.activePageIdx) return here ? table : null;
+    const segment = this._tablePositions?.get(table.id);
+    if (!segment) return null;
+    if (window.TableStudio?.sheet) return window.TableStudio.sheet.showPart(this,table,segment);
+    return {...segment, x: table.x, y: here ? table.y : segment.y};
   }
 
   addCodeBlock(codeText, lang = "python", xMm, yMm, fontSizeMm = 5.5, lineSpacingMm = 7.5, showBorder = true, showLineNumbers = true, wrap = true, plotterDelayMs = 0) {
@@ -755,6 +786,7 @@ class CanvasEditor {
     const estH = Math.max(20, lines.length * lineSpacingMm + 12);
 
     const cObj = {
+      page: this.activePageIdx,
       id: "code_" + Date.now(),
       code_text: codeText,
       lang: lang,
@@ -792,7 +824,7 @@ class CanvasEditor {
   }
 
   getSelectedCodeBlock() {
-    return this.codeBlocks.find(cb => cb.id === this.selectedCodeBlockId);
+    return this.codeBlocks.find(cb => this.imagePage(cb)===this.activePageIdx && cb.id === this.selectedCodeBlockId);
   }
 
   renderSheetCarousel() {
@@ -860,6 +892,7 @@ class CanvasEditor {
       opacity: 25
     };
     
+    if (window.PictureSpaces?.defaultEnabled()) imgObj.cutout=true;
     this.images.push(imgObj);
     this.selectedImageId = imgObj.id;
     this.updateImageControlsUI(imgObj);
@@ -978,7 +1011,7 @@ class CanvasEditor {
     if (hatchSpacing) hatchSpacing.value = img.hatch_spacing !== undefined ? img.hatch_spacing : 1.2;
     if (contrast) { contrast.value = img.contrast || 1.4; if (contrastVal) contrastVal.textContent = img.contrast || 1.4; }
     if (brightness) { brightness.value = img.brightness || 1.0; if (brightnessVal) brightnessVal.textContent = img.brightness || 1.0; }
-    if (angle) { angle.value = img.hatch_angle || 45; if (angleVal) angleVal.textContent = `${img.hatch_angle || 45}°`; }
+    if (angle) { angle.value = img.hatch_angle ?? 45; if (angleVal) angleVal.textContent = `${img.hatch_angle ?? 45}°`; }
     if (threshold) { threshold.value = img.threshold !== undefined ? img.threshold : 100; if (thresholdVal) thresholdVal.textContent = img.threshold !== undefined ? img.threshold : 100; }
     if (minDetail) { minDetail.value = img.min_detail !== undefined ? img.min_detail : 1.2; if (minDetailVal) minDetailVal.textContent = `${img.min_detail !== undefined ? img.min_detail : 1.2}мм`; }
     if (smoothing) { smoothing.value = img.smoothing !== undefined ? img.smoothing : 0.35; if (smoothingVal) smoothingVal.textContent = img.smoothing !== undefined ? img.smoothing : 0.35; }
@@ -1038,6 +1071,7 @@ class CanvasEditor {
     const preview=this._deletePreview;
     if(preview.live.map(i=>preview.text[i]).join('')!==before)return;
     preview.live.splice(start,count);
+    preview.shownText=after;
     const live=new Set(preview.live), map=[0];
     for(let i=0;i<preview.text.length;i++)map.push(map[i]+(live.has(i)?1:0));
     const strokes=preview.strokes.slice();
@@ -1092,6 +1126,8 @@ class CanvasEditor {
       text_stroke_offset: data.text_stroke_offset,
       image_stroke_range: data.image_stroke_range,
       object_previews: data.object_previews,
+      table_positions: data.table_positions,
+      table_stroke_offset: data.table_stroke_offset,
       lines: data.lines,
       inkPath: this._inkSource === strokes ? this._inkPath : null,
     });
@@ -1102,6 +1138,11 @@ class CanvasEditor {
 
   paintPagePreview(data, payload) {
     this.problemPreview = data.problem_preview || null;
+    this._tablePageIndex = Array.isArray(data.table_positions) ? this.activePageIdx : null;
+    this._tablePositions = new Map((data.table_positions || []).map(position => [position.id, position]));
+    this._tableStrokeOffset = data.table_stroke_offset;
+    this._tableGhost = null;
+    if (this.selectedTableId && !this.tableSection(this.getSelectedTable())) this.selectedTableId = null;
     this.referenceAnchor = data.stats?.reference_anchor || null;
     this.renderedStrokes = data.editor_strokes || data.strokes || [];
     if (data.inkPath) {
@@ -1109,6 +1150,7 @@ class CanvasEditor {
       this._inkPath = data.inkPath;
     }
     this._displayText = payload.text.content;
+    this._typingDraftText = null;
     this._textStrokeOffset = data.text_stroke_offset || 0;
     this._imageStrokeRange = data.image_stroke_range || [0, 0];
     this._deletePreview = null;
@@ -1141,6 +1183,8 @@ class CanvasEditor {
           text_stroke_offset: this._textStrokeOffset,
           image_stroke_range: this._imageStrokeRange,
           object_previews: data.object_previews,
+          table_positions: data.table_positions,
+          table_stroke_offset: data.table_stroke_offset,
           lines: this.documentLines,
         },
       };
@@ -1190,12 +1234,14 @@ class CanvasEditor {
   }
 
   buildCompilePayload() {
+    window.InkIdentity?.capture(this);
     const isDouble = (this.pagePreset === 'NOTEBOOK_DOUBLE');
     
     return {
       page: {
         preset: this.pagePreset,
         rotation: this.printRotation,
+        grid_zero: window.motionStudio?.gridZero(this) || null,
         width: this.pageWidth,
         height: this.pageHeight,
         margin_left: this.marginLeft,
@@ -1214,14 +1260,16 @@ class CanvasEditor {
       active_page_idx: this.activePageIdx,
       images: this.images.map(img => ({
         page: this.imagePage(img),
+        cutout: img.cutout === true,
+        photo_caption: img.photo_caption,
         x: img.x,
         y: img.y,
         width: img.width,
         height: img.height,
         wrap: img.wrap,
         wrap_margin: img.wrap_margin,
-        base64: img.ocrLayer?.base64 || img.base64,
-        label_strokes: img.ocrLayer?.strokes,
+        base64: img.cutout ? undefined : (img.ocrLayer?.base64 || img.base64),
+        label_strokes: img.cutout ? undefined : img.ocrLayer?.strokes,
         mode: img.mode,
         hatch_spacing: img.hatch_spacing,
         hatch_angle: img.hatch_angle,
@@ -1233,6 +1281,7 @@ class CanvasEditor {
         smoothing: img.smoothing
       })),
       formulas: this.formulas.map(f => ({
+        page: this.imagePage(f),
         id: f.id,
         latex: f.latex,
         x: f.x,
@@ -1244,6 +1293,7 @@ class CanvasEditor {
         wrap_margin: f.wrap_margin ?? 1.0
       })),
       graphs: this.graphs.map(g => ({
+        page: this.imagePage(g),
         id: g.id,
         expr: g.expr,
         x: g.x,
@@ -1263,6 +1313,8 @@ class CanvasEditor {
         wrap_margin: g.wrap_margin ?? 1.0
       })),
       sketches: this.sketches.map(sk => ({
+        page: this.imagePage(sk),
+        vector: sk.vector,
         id: sk.id,
         strokes: sk.strokes,
         x: sk.x,
@@ -1280,19 +1332,14 @@ class CanvasEditor {
         wrap_margin: sk.wrap_margin || 3.0
       })),
       tables: this.tables.map(t => ({
-        id: t.id,
-        cols: t.cols,
-        rows: t.rows,
-        col_widths_mm: t.col_widths_mm,
-        row_height_mm: t.row_height_mm,
-        x: t.x,
-        y: t.y,
-        cells_data: t.cells_data,
+        ...t,
+        page: t.page ?? 0,
         header_row: (t.header_row !== false),
         wrap: (t.wrap !== false),
-        wrap_margin: t.wrap_margin || 3.0
+        wrap_margin: t.wrap_margin ?? 3.0
       })),
       code_blocks: this.codeBlocks.map(cb => ({
+        page: this.imagePage(cb),
         id: cb.id,
         x: cb.x,
         y: cb.y,
@@ -1311,10 +1358,11 @@ class CanvasEditor {
         travel_speed: parseFloat(document.getElementById('cfg-travel')?.value || 10000),
         pen_up_z: parseFloat(document.getElementById('header-val-z-up')?.textContent || 0),
         pen_down_z: parseFloat(document.getElementById('header-val-z-down')?.textContent || 5),
+        motion: window.motionStudio?.profile() || null,
         order_mode: document.getElementById('select-print-order')?.value || 'natural',
         optimize_path: (document.getElementById('select-print-order')?.value === 'tsp')
       },
-      realism: this.realism,
+      realism: { ...this.realism },
       problem_layout: this.problemLayout || null
     };
 
@@ -1325,6 +1373,21 @@ class CanvasEditor {
       return window.parent.splitWriter.compileEmbedded(window);
     }
     const payload = this.buildCompilePayload();
+    if(payload.page.placement_invalid) {
+      let note=document.getElementById('document-origin-error');
+      if(!note){
+        note=document.createElement('div');note.id='document-origin-error';note.setAttribute('role','alert');
+        const label=document.createElement('span'),action=document.createElement('button');
+        action.type='button';action.className='btn btn-sm btn-secondary';
+        action.onclick=()=>window.motionStudio.open(1);
+        note.append(label,action);
+        document.getElementById('canvas-viewport').before(note);
+      }
+      note.firstElementChild.textContent=window.arcticOrigin.issue();
+      note.lastElementChild.textContent=document.documentElement.lang==='en'?'Review origin':'Уточнить начало';
+      return false;
+    }
+    document.getElementById('document-origin-error')?.remove();
     const revision = this._pagePreviewRevision;
     const key = this.pagePreviewKey(payload);
     let neighbor = payload.active_page_idx + this._pageDirection;
@@ -1369,6 +1432,7 @@ class CanvasEditor {
         }
 
         if (window.visualizer) {
+          if(data.stats&&window.arcticPaper)data.stats.paper_view=window.arcticPaper.capture(this,data.stats);
           window.visualizer.setSimulationData(data.print_strokes || data.strokes, data.gcode_full, data.stats,
             `${this.documentId ?? ''}:${this.activePageIdx}`);
         }
@@ -1387,6 +1451,7 @@ class CanvasEditor {
   }
 
   exportProjectState() {
+    window.InkIdentity?.capture(this);
     return {
       documentId:this.documentId||(this.documentId=crypto.randomUUID()),
       version: "5.3",
@@ -1412,6 +1477,10 @@ class CanvasEditor {
       problemLayout: this.problemLayout ? JSON.parse(JSON.stringify(this.problemLayout)) : null,
       images: this.images.map(img => ({
         page: this.imagePage(img),
+        cutout: img.cutout === true,
+        photo_caption: img.photo_caption,
+        word: img.word||undefined,
+        cutout_previous_wrap: img.cutout_previous_wrap,
         id: img.id,
         base64: img.base64,
         original_base64:img.original_base64,original_geometry:img.original_geometry,
@@ -1435,6 +1504,7 @@ class CanvasEditor {
         opacity: img.opacity
       })),
       formulas: this.formulas.map(f => ({
+        page: this.imagePage(f),
         id: f.id,
         latex: f.latex,
         x: f.x,
@@ -1446,6 +1516,7 @@ class CanvasEditor {
         wrap_margin: f.wrap_margin
       })),
       graphs: this.graphs.map(g => ({
+        page: this.imagePage(g),
         id: g.id,
         expr: g.expr,
         x: g.x,
@@ -1465,6 +1536,8 @@ class CanvasEditor {
         wrap_margin: g.wrap_margin
       })),
       sketches: this.sketches.map(sk => ({
+        page: this.imagePage(sk),
+        vector: sk.vector,
         id: sk.id,
         strokes: sk.strokes,
         x: sk.x,
@@ -1481,20 +1554,10 @@ class CanvasEditor {
         wrap: sk.wrap,
         wrap_margin: sk.wrap_margin
       })),
-      tables: this.tables.map(t => ({
-        id: t.id,
-        cols: t.cols,
-        rows: t.rows,
-        col_widths_mm: t.col_widths_mm,
-        row_height_mm: t.row_height_mm,
-        x: t.x,
-        y: t.y,
-        cells_data: t.cells_data,
-        header_row: t.header_row,
-        wrap: t.wrap,
-        wrap_margin: t.wrap_margin
-      })),
+      tables: this.tables.map(t => ({...t, page: t.page ?? 0})),
+      ...(this.history?._isApplying ? window.TableStudio?.sheet?.focus(this) : {}),
       code_blocks: this.codeBlocks.map(cb => ({
+        page: this.imagePage(cb),
         id: cb.id,
         x: cb.x,
         y: cb.y,
@@ -1556,7 +1619,16 @@ class CanvasEditor {
     if (state.gridType) this.gridType = state.gridType;
     const gs=state.gridSettings||{};
     const bound=(v,f,min,max)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):f;
-    this.gridSettings={rowStride:gs.rowStride===2?2:1,cellMm:bound(gs.cellMm,5,1,50),ruleMm:bound(gs.ruleMm,8,1,50),lineMode:gs.lineMode==='count'?'count':'step',lineCount:Math.round(bound(gs.lineCount,30,2,400)),writeOnLines:gs.writeOnLines===true,manualSpacing:bound(gs.manualSpacing,10,.5,80),manualCompact:gs.manualCompact===true,zeroOnBaseline:gs.zeroOnBaseline===true,zeroAtFirstLineX:gs.zeroAtFirstLineX===true};
+    this.gridSettings={rowStride:gs.rowStride===2?2:1,lineStride:gs.lineStride===2?2:1,cellMm:bound(gs.cellMm,5,1,50),ruleMm:bound(gs.ruleMm,8,1,50),lineMode:gs.lineMode==='count'?'count':'step',lineCount:Math.round(bound(gs.lineCount,30,2,400)),writeOnLines:gs.writeOnLines===true,manualSpacing:bound(gs.manualSpacing,10,.5,80),manualCompact:gs.manualCompact===true,zeroOnBaseline:gs.zeroOnBaseline===true,zeroAtFirstLineX:gs.zeroAtFirstLineX===true};
+    Object.assign(this.gridSettings, {copybook:gs.copybook===true,copybookHeight:bound(gs.copybookHeight,4,.1,49.9),copybookSlant:gs.copybookSlant===true});
+    this.gridSettings.zeroAtFirstStroke=gs.zeroAtFirstStroke===true;
+    this.gridSettings.keepPageOrigin=gs.keepPageOrigin===true;
+    this.gridSettings.firstRule=Number.isInteger(gs.firstRule)?Math.max(0,Math.min(gs.firstRule,2000)):0;
+    if(gs.gridOrigin!=null){
+      const {column,row,pitch,width,height}=gs.gridOrigin;
+      Object.assign(this.gridSettings,{gridOrigin:{column,row,pitch,width,height},
+        zeroAtFirstStroke:false,zeroOnBaseline:false,zeroAtFirstLineX:false,keepPageOrigin:false});
+    }
     if (state.showRuler !== undefined) this.showRuler = state.showRuler;
 
     if (state.text !== undefined) {
@@ -1593,6 +1665,10 @@ class CanvasEditor {
     this.realism.line_curve_up_mm = state.realism?.line_curve_up_mm ?? 0;
     this.realism.line_curve_down_mm = state.realism?.line_curve_down_mm ?? 0;
     this.realism.paragraph_styles=JSON.parse(JSON.stringify(state.realism?.paragraph_styles||[]));
+    this.realism.ink_studio=JSON.parse(JSON.stringify(state.realism?.ink_studio||{}));
+    if(!Object.hasOwn(state.realism||{},'variant_cycle'))delete this.realism.variant_cycle;
+    if(!Object.hasOwn(state.realism||{},'layout_seed'))delete this.realism.layout_seed;
+    if(state.text!==undefined)window.InkIdentity?.restore(this,state.realism?.ink_ids);
 
     // Update UI controls for page preset & grid
     const selPreset = document.getElementById('page-preset');
@@ -1622,7 +1698,9 @@ class CanvasEditor {
 
     // Reconstruct tables
     this.tables = Array.isArray(state.tables) ? state.tables.map(t => ({ ...t })) : [];
+    this._tablePageIndex = null;
     this.selectedTableId = null;
+    window.TableStudio?.sheet?.restore(this,state._tableFocus);
 
     // Reconstruct code blocks
     this.codeBlocks = Array.isArray(state.code_blocks) ? state.code_blocks.map(cb => ({ ...cb })) : [];
@@ -1646,8 +1724,14 @@ class CanvasEditor {
     this.triggerRecompile();
   }
 
-  async uploadDocument(file) {
+  async uploadDocument(file, options = {}) {
     if (!file) return;
+    if (options.keepWordStyles === true && /\.docx$/i.test(file.name)) {
+      return window.arcticImport.formattedWord(file,options);
+    }
+    if (/\.(xlsx|ods|csv|tsv)$/i.test(file.name) && window.TableStudio) {
+      return window.TableStudio.open(this, null, file);
+    }
     const imagePage = this.activePageIdx;
     const formData = new FormData();
     formData.append('file', file);
@@ -1658,6 +1742,10 @@ class CanvasEditor {
       });
       const data = await res.json();
       if (data.success) {
+        if (options.includeImages===false) data.images=[];
+        if (data.text || data.images?.length || data.tables?.length) {
+          this.history?.push(document.documentElement.lang==='en'?'Import document':'Импорт документа');
+        }
         this.realism.paragraph_styles=[];this._paragraphStyleText=data.text||this.text;
         if (data.text) {
           this.text = data.text;
@@ -1676,7 +1764,13 @@ class CanvasEditor {
         // Automatically load extracted images from PDF or DOCX onto the page
         let loadedImagesCount = 0;
         let failedImagesCount = 0;
-        if (Array.isArray(data.images) && data.images.length > 0) {
+        let imageNotice='';
+        if (window.PictureSpaces && data.images?.some(img=>img.word)) {
+          const counts=await window.PictureSpaces.importWord(this,data.images,data.text ? 0 : imagePage);
+          imageNotice=counts.notice||'';
+          loadedImagesCount=counts.loaded;
+          failedImagesCount=counts.failed;
+        } else if (Array.isArray(data.images) && data.images.length > 0) {
           let startY = this.marginTop + 10;
           let targetPage = imagePage;
           for (let i = 0; i < data.images.length; i++) {
@@ -1704,8 +1798,14 @@ class CanvasEditor {
           }
         }
 
+        let tableSummary = '';
+        if (data.tables?.length && window.TableStudio) {
+          tableSummary = await window.TableStudio.importWord(this, data.tables, imagePage);
+        }
         this.triggerRecompile();
         let msg = `Документ "${data.filename}" успешно импортирован!\nЗагружено символов: ${data.char_count}, слов: ${data.word_count}`;
+        if (tableSummary) msg += '\n' + tableSummary;
+        if (imageNotice) msg += '\n' + imageNotice;
         if (data.formula_count > 0) msg += `\nИмпортировано формул Word: ${data.formula_count}`;
         if (loadedImagesCount > 0) {
           msg += `\nНайдено и добавлено картинок из файла: ${loadedImagesCount}`;
@@ -1714,7 +1814,8 @@ class CanvasEditor {
           }
         }
         if (failedImagesCount > 0) msg += `\nНе удалось прочитать картинок: ${failedImagesCount}. Их формат может не поддерживаться; сохраните их как PNG или JPEG.`;
-        alert(msg);
+        if (!options.silent) alert(msg);
+        return true;
       } else {
         alert("Ошибка импорта документа: " + (data.error || "Неизвестная ошибка"));
       }
@@ -1792,12 +1893,24 @@ class CanvasEditor {
       ctx.strokeStyle = 'rgba(59, 130, 246, 0.24)';
       ctx.lineWidth = 0.7;
       const gs=this.gridSettings||{}, usable=Math.max(1,this.pageHeight-this.marginTop-this.marginBottom);
+      if (gs.copybook) {
+        ctx.strokeStyle='#92bddf';
+        ctx.lineWidth=Math.max(.8,.14*pxPerMm);
+      }
       const step = (gs.lineMode==='count'?usable/(Math.max(2,gs.lineCount||30)-1):(gs.ruleMm||8)) * pxPerMm;
       ctx.beginPath();
       for (let y = oy + this.marginTop * pxPerMm; y <= oy + ph - this.marginBottom * pxPerMm + 0.00001; y += step) {
         ctx.moveTo(ox, y); ctx.lineTo(ox + pw, y);
       }
       ctx.stroke();
+      if (gs.copybook) {
+        ctx.save();
+        ctx.translate(ox,oy);
+        ctx.scale(pxPerMm,pxPerMm);
+        ctx.lineWidth=Math.max(.56/pxPerMm,.1);
+        window.ArcticCopybook?.paint(ctx,this.pageWidth,this.marginTop,this.pageHeight-this.marginBottom,step/pxPerMm,gs);
+        ctx.restore();
+      }
     }
     
     // 3. Double Notebook Spread Elements: Center Fold & Staples & Red Margins
@@ -1863,7 +1976,7 @@ class CanvasEditor {
       if (img.element) {
         ctx.save();
         const opacity = (img.opacity !== undefined ? img.opacity : 25) / 100.0;
-        ctx.globalAlpha = this.regularTextMode ? 1 : opacity;
+        ctx.globalAlpha = this.regularTextMode ? 1 : img.cutout ? .08 : opacity;
         ctx.drawImage(img.element, ix, iy, iw, ih);
         ctx.restore();
       }
@@ -1904,6 +2017,7 @@ class CanvasEditor {
 
     // 4.5. Draw Formula Blocks
     for (const f of this.formulas) {
+      if (this.imagePage(f) !== this.activePageIdx) continue;
       const fx = ox + f.x * pxPerMm;
       const fy = oy + f.y * pxPerMm;
       const fw = (f.width || 40) * pxPerMm;
@@ -1941,6 +2055,7 @@ class CanvasEditor {
 
     // 4.6. Draw Graph Blocks
     for (const g of this.graphs) {
+      if (this.imagePage(g) !== this.activePageIdx) continue;
       const gx = ox + g.x * pxPerMm;
       const gy = oy + g.y * pxPerMm;
       const gw = (g.width || 65) * pxPerMm;
@@ -1978,21 +2093,24 @@ class CanvasEditor {
 
     // 4.7. Draw Hand-drawn Sketches / Formulas
     for (const sk of this.sketches) {
+      if (this.imagePage(sk) !== this.activePageIdx) continue;
       const sx = ox + sk.x * pxPerMm;
       const sy = oy + sk.y * pxPerMm;
       const sw = (sk.width || 45) * pxPerMm;
       const sh = (sk.height || 20) * pxPerMm;
       const origW = (sk.orig_width || sk.width || 45);
       const origH = (sk.orig_height || sk.height || 20);
-      const scaleX = origW > 0 ? (sw / (origW * pxPerMm)) : 1;
-      const scaleY = origH > 0 ? (sh / (origH * pxPerMm)) : 1;
+      // sw and sh are already in pixels. The sketch coordinates are in their
+      // original units, including millimetres for imported vector drawings.
+      const scaleX = origW > 0 ? sw / origW : pxPerMm;
+      const scaleY = origH > 0 ? sh / origH : pxPerMm;
       const minX = sk.min_x || 0;
       const minY = sk.min_y || 0;
 
       if (!sk.ocr_label && sk.strokes && sk.strokes.length > 0) {
         ctx.save();
-        ctx.strokeStyle = sk.color || '#1e3a8a';
-        ctx.lineWidth = Math.max(1, (sk.line_width || 2) * (this.zoomFactor || 1));
+        ctx.strokeStyle = sk.vector?.guide ? '#90a9bc' : (sk.color || '#1e3a8a');
+        ctx.lineWidth = sk.vector?.type==='qr' ? Math.max(.25,(Number(sk.vector.pen)||.3)*pxPerMm) : Math.max(1, (sk.line_width || 2) * (this.zoomFactor || 1));
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         for (const stroke of sk.strokes) {
@@ -2040,16 +2158,23 @@ class CanvasEditor {
     }
 
     // 4.8. Draw Table Blocks Selection
+    window.TableStudio?.sheet?.update(this);
     for (const t of this.tables) {
-      const tx = ox + t.x * pxPerMm;
-      const ty = oy + t.y * pxPerMm;
-      const tw = (t.width || 60) * pxPerMm;
-      const th = (t.height || 30) * pxPerMm;
+      const section = this.tableSection(t);
+      if (!section) continue;
+      const tx = ox + section.x * pxPerMm;
+      const ty = oy + section.y * pxPerMm;
+      const tw = (section.width || 60) * pxPerMm;
+      const th = (section.height || 30) * pxPerMm;
+      if (t.draw_grid === false) {
+        const draft = this._tableGesture?.id === t.id && this._tableGesture.preview;
+        window.TableStudio?.drawGuide(ctx, draft || t, section, tx, ty, pxPerMm);
+      }
 
       if (t.id === this.selectedTableId) {
         ctx.save();
         if (t.wrap) {
-          const wm = (t.wrap_margin || 3) * pxPerMm;
+          const wm = (t.wrap_margin ?? 3) * pxPerMm;
           ctx.strokeStyle = 'rgba(59, 130, 246, 0.5)';
           ctx.setLineDash([3, 3]);
           ctx.lineWidth = 1.5;
@@ -2060,19 +2185,22 @@ class CanvasEditor {
         ctx.setLineDash([4, 2]);
         ctx.strokeRect(tx, ty, tw, th);
 
-        // Delete button hint in corner
+        // The on-sheet toolbar owns deletion. Keep the whole right edge draggable.
+        if (!window.TableStudio?.sheet) {
         ctx.fillStyle = '#ef4444';
         ctx.fillRect(tx + tw - 12, ty - 6, 14, 14);
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 10px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('✕', tx + tw - 5, ty + 5);
+        }
         ctx.restore();
       }
     }
 
     // 4.9. Draw Code Blocks Selection
     for (const cb of this.codeBlocks) {
+      if (this.imagePage(cb) !== this.activePageIdx) continue;
       const cx = ox + cb.x * pxPerMm;
       const cy = oy + cb.y * pxPerMm;
       const cw = (cb.width || 70) * pxPerMm;
@@ -2151,13 +2279,14 @@ class CanvasEditor {
     ctx.scale(pxPerMm, pxPerMm);
     ctx.lineWidth /= pxPerMm;
     if(this.regularTextMode && this.drawRegularText)this.drawRegularText(ctx);
-    else if (this._inkPath) ctx.stroke(this._inkPath);
+    else if (!window.TableStudio?.sheet?.paintDrag(this,ctx) && !window.arcticInk?.paintEditor(this,ctx,pxPerMm) && this._inkPath) ctx.stroke(this._inkPath);
     if(!this.regularTextMode)this.drawBoundaryWarnings?.(ctx);
     ctx.restore();
 
     // Movable objects are painted from local vectors on every drag frame.
     // Their geometry stays visible while asynchronous text reflow catches up.
     for (const obj of [...this.formulas, ...this.graphs]) {
+      if (this.imagePage(obj) !== this.activePageIdx) continue;
       if(this.regularTextMode && this.drawRegularFormulaObject && this.formulas.includes(obj)){
         ctx.save();ctx.translate(ox,oy);ctx.scale(pxPerMm,pxPerMm);this.drawRegularFormulaObject(ctx,obj);ctx.restore();continue;
       }
@@ -2176,6 +2305,10 @@ class CanvasEditor {
         document.getElementById('object-wrap').checked = selectedObject.wrap !== false;
         document.getElementById('object-gap').value = selectedObject.wrap_margin ?? 1;
       }
+    }
+    if (this.selectedTableId && window.TableStudio?.sheet) {
+      const t = this.getSelectedTable(), part = this.tableSection(t);
+      if (part) window.TableStudio.sheet.handles(this,ctx,t,part,ox+part.x*pxPerMm,oy+part.y*pxPerMm,pxPerMm);
     }
     // 6. Draw Professional Millimeter Ruler (if enabled)
     if (this.showRuler) {
@@ -2270,6 +2403,7 @@ class CanvasEditor {
 
       ctx.restore();
     }
+    if(!this.regularTextMode)window.arcticInk?.drawDimensions(this,ctx,ox,oy,pxPerMm);
   }
 
   _initEvents() {
@@ -2279,11 +2413,11 @@ class CanvasEditor {
     };
     for (const input of [this.textInput, this.directInput]) {
       input?.addEventListener('compositionstart', () => {
-        this._compositionStart = {text:this.text,caret:this.caretIndex};
+        this._compositionStart = {text:this.text,caret:this.caretIndex,inkIds:window.InkIdentity?.capture(this)};
       });
       input?.addEventListener('compositionend', () => {
         const before = this._compositionStart;
-        if (before && before.text !== this.text) this.history.pushText(before.text,before.caret);
+        if (before && before.text !== this.text) this.history.pushText(before.text,before.caret,before.inkIds);
         this._compositionStart = null;
       });
       input?.addEventListener('beforeinput', e => {
@@ -2299,6 +2433,8 @@ class CanvasEditor {
       recordText(e);
       const before=this.text;
       this.text = e.target.value;
+      if(this.regularTextMode)this._typingDraftText=this.text;
+      window.InkIdentity?.capture(this,null,this._beforeEdit);
       this.previewDeletion(before,this.text,this._beforeEdit);
       this.caretIndex = this.textInput.selectionStart;
       if (this.directInput) this.directInput.value = this.text;
@@ -2319,6 +2455,8 @@ class CanvasEditor {
         recordText(e);
         const before=this.text;
         this.text = this.directInput.value;
+        if(this.regularTextMode)this._typingDraftText=this.text;
+        window.InkIdentity?.capture(this,null,this._beforeEdit);
         this.previewDeletion(before,this.text,this._beforeEdit);
         this.caretIndex = this.directInput.selectionStart;
         if (this.selectionStart !== null || this.selectionEnd !== null) {
@@ -2391,7 +2529,7 @@ class CanvasEditor {
         } else if (this.selectedSketchId) {
           e.preventDefault();
           this.deleteSelectedSketch();
-        } else if (this.selectedTableId) {
+        } else if (this.selectedTableId && !document.querySelector('dialog[open]')) {
           e.preventDefault();
           this.deleteSelectedTable();
         } else if (this.selectedCodeBlockId) {
@@ -2470,6 +2608,7 @@ class CanvasEditor {
       let hitFormulaHandle = false;
       for (let i = this.formulas.length - 1; i >= 0; i--) {
         const f = this.formulas[i];
+        if (this.imagePage(f) !== this.activePageIdx) continue;
         const hs = 10;
         const fw = f.width || 40;
         const fh = f.height || 14;
@@ -2512,6 +2651,7 @@ class CanvasEditor {
       let hitGraphHandle = false;
       for (let i = this.graphs.length - 1; i >= 0; i--) {
         const g = this.graphs[i];
+        if (this.imagePage(g) !== this.activePageIdx) continue;
         const hs = 10;
         const gw = g.width || 65;
         const gh = g.height || 45;
@@ -2567,6 +2707,7 @@ class CanvasEditor {
       }
       for (let i = this.sketches.length - 1; i >= 0; i--) {
         const sk = this.sketches[i];
+        if (this.imagePage(sk) !== this.activePageIdx) continue;
         const hs = 10;
         const sw = sk.width || 45;
         const sh = sk.height || 20;
@@ -2589,6 +2730,16 @@ class CanvasEditor {
         this.hideCaret();
         if (this.updateImageControlsUI) this.updateImageControlsUI(null);
         if (hitSketchHandle) {
+          if(hitSketch.vector?.type==='cell-letters'&&window.ArcticCells){
+            e.preventDefault();
+            window.ArcticCells.open(this,hitSketch);
+            return;
+          }
+          if(hitSketch.vector?.type==='qr'&&window.sheetStudio){
+            this.render();
+            window.sheetStudio.vectors(true);
+            return;
+          }
           this.isSketchResizing = true;
           this.dragStartX = clickX;
           this.dragStartY = clickY;
@@ -2607,20 +2758,29 @@ class CanvasEditor {
 
       // Hit-test tables
       let hitTable = null;
-      if (this.selectedTableId) {
-        const selT = this.getSelectedTable();
+      let tableHit = null;
+      const sheet = window.TableStudio?.sheet;
+      if (this.selectedTableId && !sheet) {
+        const selT = this.tableSection(this.getSelectedTable());
         if (selT) {
           const tx = selT.x;
           const ty = selT.y;
           const tw = selT.width || 60;
-          if (clickX >= tx + tw - 15 && clickX <= tx + tw + 5 && clickY >= ty - 8 && clickY <= ty + 12) {
+          if (clickX >= tx + tw - 12 / pxPerMm && clickX <= tx + tw + 2 / pxPerMm &&
+              clickY >= ty - 6 / pxPerMm && clickY <= ty + 8 / pxPerMm && e.detail < 2) {
             this.deleteSelectedTable();
             return;
           }
         }
       }
       for (let i = this.tables.length - 1; i >= 0; i--) {
-        const t = this.tables[i];
+        const t = this.tableSection(this.tables[i]);
+        if (!t) continue;
+        if (sheet && e.button === 0) {
+          tableHit = sheet.hit(this,this.tables[i],t,clickX,clickY);
+          if (tableHit) {hitTable=t;break;}
+          continue;
+        }
         const tw = t.width || 60;
         const th = t.height || 30;
         if (clickX >= t.x && clickX <= t.x + tw && clickY >= t.y && clickY <= t.y + th) {
@@ -2629,6 +2789,8 @@ class CanvasEditor {
         }
       }
       if (hitTable) {
+        if (e.button !== 0) return;
+        e.preventDefault();
         this.selectedTableId = hitTable.id;
         this.selectedCodeBlockId = null;
         this.selectedGraphId = null;
@@ -2637,7 +2799,11 @@ class CanvasEditor {
         this.selectedSketchId = null;
         this.hideCaret();
         if (this.updateImageControlsUI) this.updateImageControlsUI(null);
-        this.isTableDragging = true;
+        if (sheet && tableHit) {
+          sheet.begin(this,this.getSelectedTable(),hitTable,tableHit,clickX,clickY);
+          return;
+        }
+        this.isTableDragging = (this.getSelectedTable().page ?? 0) === this.activePageIdx;
         this.dragStartX = clickX;
         this.dragStartY = clickY;
         this.tableStartX = hitTable.x;
@@ -2662,6 +2828,7 @@ class CanvasEditor {
       }
       for (let i = this.codeBlocks.length - 1; i >= 0; i--) {
         const cb = this.codeBlocks[i];
+        if (this.imagePage(cb) !== this.activePageIdx) continue;
         const cw = cb.width || 70;
         const ch = cb.height || 40;
         if (clickX >= cb.x && clickX <= cb.x + cw && clickY >= cb.y && clickY <= cb.y + ch) {
@@ -2758,6 +2925,35 @@ class CanvasEditor {
       const clickY = (e.clientY - rect.top - ruler) / pxPerMm;
 
       if (clickX < 0 || clickX > this.pageWidth || clickY < 0 || clickY > this.pageHeight) return;
+
+      const table = this.getSelectedTable();
+      const segment = this.tableSection(table);
+      const drawing=this.getSelectedSketch();
+      if(drawing?.vector?.type==='cell-letters'&&window.ArcticCells&&clickX>=drawing.x&&clickY>=drawing.y&&
+           clickX<=drawing.x+drawing.width&&clickY<=drawing.y+drawing.height){
+        e.preventDefault();
+        window.ArcticCells.open(this,drawing);
+        return;
+      }
+      if(drawing&&!drawing.vector&&window.ArcticPaths?.accepts(drawing)&&clickX>=drawing.x&&clickY>=drawing.y&&
+           clickX<=drawing.x+drawing.width&&clickY<=drawing.y+drawing.height){
+        e.preventDefault();
+        window.ArcticPaths.open(this,drawing);
+        return;
+      }
+      if(drawing?.vector && window.sheetStudio && clickX>=drawing.x && clickY>=drawing.y &&
+          clickX<=drawing.x+drawing.width && clickY<=drawing.y+drawing.height){
+        e.preventDefault();
+        window.sheetStudio.vectors(drawing.vector.type==='qr');
+        return;
+      }
+      if (segment && window.TableStudio && clickX >= segment.x && clickX <= segment.x + segment.width &&
+          clickY >= segment.y && clickY <= segment.y + segment.height) {
+        e.preventDefault();
+        const cell = window.TableStudio.sheet?.locate(table,segment,clickX,clickY);
+        window.TableStudio.open(this, table, null, cell);
+        return;
+      }
 
       this.setCaretFromClick(clickX, clickY, e);
       if (this.caretIndex !== null && this.text) {
@@ -2857,6 +3053,7 @@ class CanvasEditor {
         if (sk) {
           sk.x = Math.max(0, Math.min(this.pageWidth - (sk.width || 45), this.sketchStartX + (curX - this.dragStartX)));
           sk.y = Math.max(0, Math.min(this.pageHeight - (sk.height || 20), this.sketchStartY + (curY - this.dragStartY)));
+          if(sk.vector?.type==='cell-letters')window.ArcticCells?.snap(this,sk);
           this.render();
         }
         return;
@@ -2873,10 +3070,16 @@ class CanvasEditor {
       }
 
       if (this.isTableDragging) {
+        if (this._tableGesture && window.TableStudio?.sheet) {
+          window.TableStudio.sheet.move(this,curX,curY);
+          return;
+        }
         const t = this.getSelectedTable();
         if (t) {
-          t.x = Math.max(0, Math.min(this.pageWidth - (t.width || 60), this.tableStartX + (curX - this.dragStartX)));
-          t.y = Math.max(0, Math.min(this.pageHeight - (t.height || 30), this.tableStartY + (curY - this.dragStartY)));
+          const box = this.tableSection(t);
+          t.x = Math.max(0, Math.min(this.pageWidth - (box?.width || 60), this.tableStartX + (curX - this.dragStartX)));
+          const required = t.height > this.pageHeight ? (t.row_height_mm || 10) : box?.height || 30;
+          t.y = Math.max(0, Math.min(this.pageHeight - required, this.tableStartY + (curY - this.dragStartY)));
           this.render();
         }
         return;
@@ -2936,11 +3139,13 @@ class CanvasEditor {
             cursor = 'move';
           }
         }
-        const selT = this.getSelectedTable();
+        const selT = this.tableSection(this.getSelectedTable());
         if (selT) {
           const tw = selT.width || 60;
           const th = selT.height || 30;
-          if (curX >= selT.x && curX <= selT.x + tw && curY >= selT.y && curY <= selT.y + th) {
+          const handle = window.TableStudio?.sheet?.hit(this,this.getSelectedTable(),selT,curX,curY);
+          if (handle?.kind === 'edge') cursor = 'col-resize';
+          else if (curX >= selT.x && curX <= selT.x + tw && curY >= selT.y && curY <= selT.y + th) {
             cursor = 'move';
           }
         }
@@ -2965,6 +3170,7 @@ class CanvasEditor {
           if (cursor === 'default') {
             for (let i = this.graphs.length - 1; i >= 0; i--) {
               const gr = this.graphs[i];
+              if (this.imagePage(gr) !== this.activePageIdx) continue;
               if (curX >= gr.x && curX <= gr.x + gr.width && curY >= gr.y && curY <= gr.y + gr.height) {
                 cursor = 'pointer';
                 break;
@@ -2974,6 +3180,7 @@ class CanvasEditor {
           if (cursor === 'default') {
             for (let i = this.formulas.length - 1; i >= 0; i--) {
               const fo = this.formulas[i];
+              if (this.imagePage(fo) !== this.activePageIdx) continue;
               const fw = fo.width || 40;
               const fh = fo.height || 14;
               if (curX >= fo.x && curX <= fo.x + fw && curY >= fo.y && curY <= fo.y + fh) {
@@ -2985,6 +3192,7 @@ class CanvasEditor {
           if (cursor === 'default') {
             for (let i = this.sketches.length - 1; i >= 0; i--) {
               const sk = this.sketches[i];
+              if (this.imagePage(sk) !== this.activePageIdx) continue;
               const sw = sk.width || 45;
               const sh = sk.height || 20;
               if (curX >= sk.x && curX <= sk.x + sw && curY >= sk.y && curY <= sk.y + sh) {
@@ -2995,7 +3203,12 @@ class CanvasEditor {
           }
           if (cursor === 'default') {
             for (let i = this.tables.length - 1; i >= 0; i--) {
-              const tb = this.tables[i];
+              const tb = this.tableSection(this.tables[i]);
+              if (!tb) continue;
+              if (window.TableStudio?.sheet?.hit(this,this.tables[i],tb,curX,curY)?.kind === 'edge') {
+                cursor='col-resize';
+                break;
+              }
               const tw = tb.width || 60;
               const th = tb.height || 30;
               if (curX >= tb.x && curX <= tb.x + tw && curY >= tb.y && curY <= tb.y + th) {
@@ -3007,6 +3220,7 @@ class CanvasEditor {
           if (cursor === 'default') {
             for (let i = this.codeBlocks.length - 1; i >= 0; i--) {
               const cb = this.codeBlocks[i];
+              if (this.imagePage(cb) !== this.activePageIdx) continue;
               const cw = cb.width || 70;
               const ch = cb.height || 40;
               if (curX >= cb.x && curX <= cb.x + cw && curY >= cb.y && curY <= cb.y + ch) {
@@ -3033,7 +3247,7 @@ class CanvasEditor {
       
       if (this.isDragging) {
         img.x = Math.max(0, Math.min(this.pageWidth - img.width, this.imgStartX + (curX - this.dragStartX)));
-        img.y = Math.max(0, Math.min(this.pageHeight - img.height, this.imgStartY + (curY - this.dragStartY)));
+        img.y = Math.max(0, Math.min(this.pageHeight - img.height - (Number(img.photo_caption?.height_mm)||0), this.imgStartY + (curY - this.dragStartY)));
         this.render();
       } else if (this.isResizing) {
         const newW = Math.max(15, this.imgStartW + (curX - this.dragStartX));
@@ -3074,10 +3288,15 @@ class CanvasEditor {
         this.triggerRecompile();
         if (this.history) this.history.push("Перемещение рисунка от руки", this._dragHistoryState);
       }
-      if (this.isTableDragging) {
+      if (this.isTableDragging && this._tableGesture && window.TableStudio?.sheet) {
+        window.TableStudio.sheet.finish(this);
+      } else if (this.isTableDragging) {
         this.isTableDragging = false;
-        this.triggerRecompile();
-        if (this.history) this.history.push("Перемещение таблицы", this._dragHistoryState);
+        const table = this.getSelectedTable();
+        if (table && (table.x !== this.tableStartX || table.y !== this.tableStartY)) {
+          this.triggerRecompile();
+          if (this.history) this.history.push("Перемещение таблицы", this._dragHistoryState);
+        }
       }
       if (this.isCodeDragging) {
         this.isCodeDragging = false;
@@ -3142,7 +3361,7 @@ class CanvasEditor {
 
       if (file.type.startsWith('image/')) {
         this.addImageFromFile(file, dropX, dropY);
-      } else if (file.name.match(/\.(docx|pdf|txt)$/i)) {
+      } else if (file.name.match(/\.(docx|pdf|txt|xlsx|ods|csv|tsv)$/i)) {
         this.uploadDocument(file);
       }
     });
