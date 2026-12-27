@@ -1,5 +1,6 @@
 mod gcode;
 mod glyphs;
+mod line_profile;
 mod paths;
 
 use gcode::{Settings, Stats};
@@ -128,6 +129,35 @@ fn calculate(
         stats,
         source_points: points.len(),
     })
+}
+
+/// Simplify one batch without generating any motion commands.
+///
+/// # Safety
+/// The caller owns aligned buffers of point_count pairs, stroke_count ends
+/// and point_count writable mask bytes. The output must not alias an input.
+#[no_mangle]
+pub unsafe extern "C" fn pero_preparation_mask(
+    points: *const Point,
+    point_count: usize,
+    ends: *const usize,
+    stroke_count: usize,
+    mask: *mut u8,
+) -> u32 {
+    if points.is_null() || ends.is_null() || mask.is_null()
+        || point_count > isize::MAX as usize / std::mem::size_of::<Point>()
+        || stroke_count > isize::MAX as usize / std::mem::size_of::<usize>()
+    {
+        return 0;
+    }
+    catch_unwind(|| {
+        paths::preparation_mask(
+            slice::from_raw_parts(points, point_count),
+            slice::from_raw_parts(ends, stroke_count),
+            slice::from_raw_parts_mut(mask, point_count),
+        ) as u32
+    })
+    .unwrap_or(0)
 }
 
 // The caller supplies valid, contiguous buffers for the duration of this call.

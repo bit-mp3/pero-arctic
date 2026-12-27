@@ -6,7 +6,7 @@ import tempfile
 import zipfile
 import hashlib
 
-from package import ROOT, entries, package, digest
+from package import GUIDES, entries, package, digest, packaged_guide
 
 DOCS = ['PRECISION.md','FORMULAS.md','FONT_EXCHANGE.md','CLI.md','ESP.md',
         'TABLES_AND_IMAGES.md','TABLES_AND_IMAGES.en.md','MARKDOWN.md','STYLES.md','CAPTURE.md']
@@ -101,8 +101,8 @@ def main():
              if n not in ('START.txt','START.en.txt','PRECISION.md')]
     assert any(n=='Precision.preview' for p,n in records)
     for name in DOCS:
-        assert (ROOT/name).is_file()
-        records.append((ROOT/name,name))
+        assert (GUIDES/name).is_file()
+        records.append((GUIDES/name,name))
     with tempfile.TemporaryDirectory() as work:
         for lang,name in [('ru','START.txt'),('en','START.en.txt')]:
             path=Path(work)/name
@@ -112,7 +112,9 @@ def main():
         with zipfile.ZipFile(target) as z:
             for p,name in records:
                 if not name.startswith('_internal') or name.endswith(('.dll','.html','.ttf','.js','.css')):
-                    assert hashlib.sha256(z.read('Arctic-Studio/'+name)).hexdigest()==digest(p),name
+                    content = packaged_guide(p)
+                    expected = digest(p) if content is None else hashlib.sha256(content).hexdigest()
+                    assert hashlib.sha256(z.read('Arctic-Studio/'+name)).hexdigest() == expected, name
             with (args.output/'Arctic-Studio-Guide.txt').open('xb') as f:
                 f.write(z.read('Arctic-Studio/START.txt'))
     print(digest(target))

@@ -10,14 +10,14 @@
   <a href="https://bit-mp3.github.io/pero-arctic/en.html"><b>Try the handwriting styles</b></a> ·
   <a href="https://github.com/bit-mp3/pero-arctic/releases/latest">Release files</a> ·
   <a href="#your-first-page">Your first page</a> ·
-  <a href="BUILD.md">Build from source</a>
+  <a href="guides/BUILD.md">Build from source</a>
 </p>
 
-# Pero Arctic 1.1
+# Pero Arctic 1.2
 
-**New in 1.1** Choose your first ruled line, write on alternate lines, keep page breaks when importing Word documents and test the sheet with Arctic SIM. Find notes, version history and export in File. Press Ctrl+Shift+K to search for a command.
+**New in 1.2** Large documents open faster. The split editor prepares nearby pages as you read. Browsing the document during printing leaves the active job unchanged.
 
-[Tables and images](TABLES_AND_IMAGES.en.md) · [Command line](CLI.md)
+[All guides](guides/) · [Tables and images](guides/TABLES_AND_IMAGES.en.md) · [Command line](guides/CLI.md)
 
 Type on the left and see your handwriting on the right. Pick one of ten styles or draw your own letters. You can edit and preview the pen paths before connecting a plotter.
 
@@ -101,7 +101,7 @@ One style can contain many alphabets. A Latin letter can be reused across langua
 
 **Add letters** copies one letter or a whole category from another style. **Share with a friend** sends a blank workshop with your chosen alphabet. Select **Include current handwriting** to include your drawings.
 
-[Illustrated guide to joins, size and variants](WORKSHOP.en.md) · [Download the offline workshop](https://github.com/bit-mp3/pero-arctic/releases/latest/download/Pero-Workshop.zip)
+[Illustrated guide to joins, size and variants](guides/WORKSHOP.en.md) · [Download the offline workshop](https://github.com/bit-mp3/pero-arctic/releases/latest/download/Pero-Workshop.zip)
 
 ## What goes on the page
 
@@ -137,6 +137,6 @@ The editor and workshop work without a cloud account. The optional AI assistant 
 
 ## Development and feedback
 
-[Build](BUILD.md) · [Test coverage](TESTING.md) · [Third-party components and rights](THIRD_PARTY.md) · [Security](SECURITY.md)
+[Build](guides/BUILD.md) · [Test coverage](guides/TESTING.md) · [Third-party components and rights](THIRD_PARTY.md) · [Security](SECURITY.md)
 
 [Report a bug](https://github.com/bit-mp3/pero-arctic/issues/new/choose). Include the version number, steps to reproduce and expected behavior. Use a sample without private documents or API keys.

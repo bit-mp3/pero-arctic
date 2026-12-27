@@ -1,5 +1,11 @@
 """Print-only path preparation. Font and editor data remain untouched."""
-import math
+from itertools import compress
+
+try:
+    from rust_trajectory import preparation_mask
+except ImportError:
+    preparation_mask = None
+
 TOLERANCE_MM=.02
 
 def simplify(stroke,tolerance=TOLERANCE_MM):
@@ -21,7 +27,23 @@ def simplify(stroke,tolerance=TOLERANCE_MM):
     return [points[i] for i in sorted(keep)]
 
 def prepare(strokes):
-    return [simplify(stroke) for stroke in strokes if stroke]
+    mask = preparation_mask(strokes) if preparation_mask is not None else None
+    if mask is None:
+        return [simplify(stroke) for stroke in strokes if stroke]
+    result = []
+    start = 0
+    for stroke in strokes:
+        if not stroke:
+            continue
+        end = start + len(stroke)
+        if mask[start] == 2:
+            # Duplicate points, close ties and tolerance boundaries.
+            result.append(simplify(stroke))
+        else:
+            # Copy original coordinates, including integers and signed zeros.
+            result.append(list(map(list, compress(stroke, mask[start:end]))))
+        start = end
+    return result
 
 def serpentine(strokes,lines):
     result=[];cursor=0;row=0

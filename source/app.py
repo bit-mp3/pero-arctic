@@ -662,6 +662,7 @@ def _compile_document(body, font_engine, skew, *, layers=False, export_only=Fals
                            m_left, layout_top, m_right, m_bottom, is_double_page)
         all_pages_strokes, lines_by_page = text_layout_cache.layout(
             font_engine, font, content, layout_settings, obstacles, humanize, realism,
+            defer_ink=TextLayoutCache.defer_for(content),
         )
     except ValueError as exc:
         return web.json_response({'success':False,'error':str(exc)},status=400)
@@ -887,24 +888,27 @@ def _compile_document(body, font_engine, skew, *, layers=False, export_only=Fals
         "gcode_full": gcode_lines,
         "lines": current_page_lines
     }
+    if (body.get('editor_wire') == 'sheet-v1' and body.get('editor_response') is True
+            and text_layout_cache.converged(all_pages_strokes)
+            and not problem_config.get("enabled") and not template_pages):
+        result["spacing_converged"] = True
     neighbor = body.get("preview_neighbor")
     # Preload one nearby text-only page. It shares the already-computed
     # layout and deliberately contains no print commands.
-    if (not first_ink and not grid_zero and body.get("editor_response") is True and type(neighbor) is int
+    if (not first_ink and body.get("editor_response") is True and type(neighbor) is int
             and abs(neighbor - active_page_idx) == 1
             and 0 <= neighbor < len(all_pages_strokes)
-            and not problem_config.get("enabled")
-            and not any(body.get(field) for field in
-                        ("images", "formulas", "graphs", "sketches", "tables", "code_blocks"))):
+            and not (neighbor == 0 and problem_config.get("enabled"))
+            and not any(neighbor in pages for pages in objects)):
         neighbor_strokes = all_pages_strokes[neighbor]
         neighbor_lines = lines_by_page.get(neighbor, [])
-        if sum(map(len, neighbor_strokes)) <= 45_000 and len(neighbor_lines) <= 120:
+        if sum(map(len, neighbor_strokes)) <= 150_000 and len(neighbor_lines) <= 160:
             result["neighbor_preview"] = {
                 "current_page": neighbor + 1,
                 "editor_strokes": neighbor_strokes,
                 "lines": neighbor_lines,
                 "image_stroke_range": [len(neighbor_strokes)] * 2,
-                "stats": {"reference_anchor": text_reference_anchor(
+                "stats": {"reference_anchor": stats['reference_anchor'] if grid_zero else text_reference_anchor(
                     neighbor_lines, m_left, layout_top + font_size, p_width, is_double_page)},
             }
     if body.get("editor_response") is not True:
@@ -933,6 +937,9 @@ def _compile_document(body, font_engine, skew, *, layers=False, export_only=Fals
             return result
         if not missing_glyphs and "prepared_jobs" in globals():
             result["prepared_compile_id"] = prepared_jobs.remember(result, body)
+    elif body.get('editor_wire') == 'sheet-v1':
+        from editor_wire import sheet_response
+        return sheet_response(result)
     return web.json_response(result)
 
 

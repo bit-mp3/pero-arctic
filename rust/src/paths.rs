@@ -18,17 +18,32 @@ fn simplify(mut stroke: Stroke) -> Stroke {
         return stroke;
     }
 
+    let mut keep = vec![0; stroke.len()];
+    mark(&stroke, &mut keep, &mut Vec::new());
+    let mut keep = keep.into_iter();
+    stroke.retain(|_| keep.next() == Some(1));
+    stroke
+}
+
+// The older all-Rust job uses the original multiply-based decision. For the
+// Python editor we also flag close calls: x**2 may round differently from x*x.
+// In those cases let the reference implementation choose the entire stroke.
+fn mark(stroke: &[Point], keep: &mut [u8], stack: &mut Vec<(usize, usize)>) -> bool {
     let last = stroke.len() - 1;
-    let mut keep = vec![false; stroke.len()];
-    keep[0] = true;
-    keep[last] = true;
-    let mut stack = vec![(0, last)];
+    keep[0] = 1;
+    keep[last] = 1;
+    let mut precise = true;
+    stack.push((0, last));
     while let Some((start, end)) = stack.pop() {
+        if end <= start + 1 {
+            continue;
+        }
         let [x, y] = stroke[start];
         let dx = stroke[end][0] - x;
         let dy = stroke[end][1] - y;
         let length_squared = dx * dx + dy * dy;
         let mut best = TOLERANCE_MM * TOLERANCE_MM;
+        let mut runner_up = 0.0;
         let mut chosen = None;
         for (offset, &[px, py]) in stroke[start + 1..end].iter().enumerate() {
             let px = px - x;
@@ -40,19 +55,55 @@ fn simplify(mut stroke: Stroke) -> Stroke {
             };
             let distance = squared_distance([px, py], [t * dx, t * dy]);
             if distance > best {
+                runner_up = best;
                 best = distance;
                 chosen = Some(start + 1 + offset);
+            } else if distance > runner_up {
+                runner_up = distance;
             }
         }
+        if best - runner_up <= best * (32.0 * f64::EPSILON) {
+            precise = false;
+        }
         if let Some(chosen) = chosen {
-            keep[chosen] = true;
+            keep[chosen] = 1;
             stack.extend([(start, chosen), (chosen, end)]);
         }
     }
+    precise
+}
 
-    let mut keep = keep.into_iter();
-    stroke.retain(|_| keep.next().unwrap_or(false));
-    stroke
+/// One byte per input point. 0 removes, 1 keeps, 2 at a stroke's first
+/// point requests a Python retry. Output refers to the original input,
+/// including coordinates that are integral or negative zero.
+pub fn preparation_mask(points: &[Point], ends: &[usize], mask: &mut [u8]) -> bool {
+    if mask.len() != points.len() || ends.last().copied() != Some(points.len()) {
+        return false;
+    }
+    // Outside normal page geometry, defer to Python. This also keeps integer
+    // subtractions and dot products exactly representable as doubles.
+    if points.iter().flatten().any(|v| !v.is_finite() || v.abs() > 1_000_000.0) {
+        return false;
+    }
+    mask.fill(0);
+    let mut stack = Vec::new();
+    let mut start = 0;
+    for &end in ends {
+        let Some(stroke) = points.get(start..end) else {
+            return false;
+        };
+        if !stroke.is_empty() {
+            // The common case (handwriting) has no repeated point. Leave
+            // deduplication including signed-zero handling to Python otherwise.
+            if stroke.windows(2).any(|p| p[0] == p[1])
+                || !mark(stroke, &mut mask[start..end], &mut stack)
+            {
+                mask[start] = 2;
+            }
+        }
+        start = end;
+    }
+    true
 }
 
 fn squared_distance(a: Point, b: Point) -> f64 {
@@ -124,6 +175,30 @@ pub fn serpentine(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preparation_handles_empty_strokes_and_preserves_input_order() {
+        let p = [[0., 0.], [1., 0.01], [2., 0.], [3., 1.], [4., 1.1], [5., 1.], [6., 0.]];
+        let mut mask = [99; 7];
+        assert!(preparation_mask(&p, &[0, 3, 3, 6, 7], &mut mask));
+        assert_eq!(mask, [1, 0, 1, 1, 1, 1, 1]);
+        assert!(!preparation_mask(&p, &[3, 2, 7], &mut mask));
+        assert!(!preparation_mask(&p, &[12, 7], &mut mask));
+        assert!(!preparation_mask(&p, &[6], &mut mask));
+        assert!(!preparation_mask(&p, &[7], &mut mask[..4]));
+    }
+
+    #[test]
+    fn python_decides_ties_and_tolerance_boundary() {
+        let mut mask = [0; 9];
+        let p = [
+            [0., 0.], [0.5, 0.02], [1., 0.],
+            [0., 0.], [0.4, 0.03], [0.6, 0.03], [1., 0.],
+            [0., -0.], [0., 0.],
+        ];
+        assert!(preparation_mask(&p, &[3, 7, 9], &mut mask));
+        assert_eq!([mask[0], mask[3], mask[7]], [2, 2, 2]);
+    }
 
     #[test]
     fn prepare_drops_empty_strokes_and_consecutive_duplicates() {

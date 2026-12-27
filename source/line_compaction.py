@@ -1,10 +1,22 @@
 """Choose line spacing from the actual pen paths, with a visible ink clearance."""
 import math
 
+try:
+    from rust_trajectory import line_profile
+except ImportError:
+    line_profile = None
+
 BIN = 0.5
 PEN_WIDTH = 0.45
 
 def profile(strokes,padding=0):
+    if line_profile is not None:
+        result = line_profile(strokes, padding, BIN)
+        if result is not None:
+            return result
+    return _python_profile(strokes, padding)
+
+def _python_profile(strokes,padding=0):
     result={}
     for stroke in strokes:
         if not stroke:continue
@@ -28,7 +40,7 @@ def profile(strokes,padding=0):
         result=expanded
     return result
 
-def inspect_spacing(pages,lines,clearance):
+def inspect_spacing(pages,lines,clearance,resolve=None):
     groups={};top=0.;bottom=0.
     for line in lines:
         page=line['page']
@@ -38,7 +50,7 @@ def inspect_spacing(pages,lines,clearance):
         if line.get('quote_line') is True and (line.get('fixed_rules') or [None])[-1]==end-1:
             end-=1
         strokes=pages[page][start:end] if page<len(pages) else []
-        ink=profile(strokes,clearance/2)
+        ink=profile(resolve(strokes) if resolve else strokes,clearance/2)
         if ink:
             top=min(top,min(v[0]-line['y'] for v in ink.values()))
             bottom=max(bottom,max(v[1]-line['y'] for v in ink.values()))
@@ -58,25 +70,30 @@ def inspect_spacing(pages,lines,clearance):
                 correction=max(correction,(clearance-gap)/(j-i))
     return correction,minimum,max(0.5,reach)
 
-def compact(layout,initial,font_size,gap):
+def compact(layout,initial,font_size,gap,*,resolve=None,info=None):
     clearance=max(.2,min(3,float(gap)))+PEN_WIDTH+.05
     step=max(.5,float(initial));floor=max(.5,font_size*.12)
     best=None
     for attempt in range(7):
         pages,lines=layout(step)
-        adjustment,minimum,fallback=inspect_spacing(pages,lines,clearance)
+        adjustment,minimum,fallback=inspect_spacing(pages,lines,clearance,resolve)
         if minimum>=clearance-.01:
             best=(pages,lines,step)
         if adjustment==-float('inf'):
             target=floor
         else:
             target=max(floor,math.ceil((step+adjustment+.015)*10)/10)
-        if abs(target-step)<.11 and minimum>=clearance-.01:break
+        if abs(target-step)<.11 and minimum>=clearance-.01:
+            # Starting at this exact step will stop on the very first pass.
+            # Do not alias a rounded or a fallback step from the retry limit.
+            if info is not None and step == round(step, 2):
+                info['converged_spacing'] = step
+            break
         if attempt==6:
             if best is None:
                 step=max(step+max(0,adjustment)+.1,fallback)
                 pages,lines=layout(step)
-                _,minimum,_=inspect_spacing(pages,lines,clearance)
+                _,minimum,_=inspect_spacing(pages,lines,clearance,resolve)
                 if minimum<clearance-.01:
                     raise ValueError('Не удалось подобрать безопасный интервал. Уменьшите размер почерка.')
                 best=(pages,lines,step)

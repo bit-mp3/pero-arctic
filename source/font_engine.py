@@ -307,7 +307,7 @@ class FontEngine:
         humanize_params: Dict[str, float],
         realism_params: Optional[Dict[str, Any]] = None,
         return_lines: bool = False,
-        *, reuse=None
+        *, reuse=None, defer_ink=False, layout_info=None
     ) -> Any:
         options = dict(realism_params or {}) if isinstance(realism_params,dict) else {}
         options['_ink_origins'] = decode_ids(text,options.get('ink_ids'))
@@ -321,12 +321,14 @@ class FontEngine:
         def layout(step):
             return self._layout_text_pages(text,font_id,font_size_mm,step,page_width_mm,page_height_mm,
                 margin_left_mm,margin_top_mm,margin_right_mm,margin_bottom_mm,is_double_page,
-                obstacles,humanize_params,options,return_lines=True,reuse=reuse)
+                obstacles,humanize_params,options,return_lines=True,reuse=reuse,defer_ink=defer_ink)
         if options.get('compact_lines'):
             from line_compaction import compact
             options['_layout_seed']=int(options.get('compact_seed',1777))
             options['_formula_spacing']=float(options.get('compact_formula_spacing',line_spacing_mm))
-            pages,lines=compact(layout,line_spacing_mm,font_size_mm,options.get('compact_gap_mm',.8))
+            from page_ink import draw_paths
+            pages,lines=compact(layout,line_spacing_mm,font_size_mm,options.get('compact_gap_mm',.8),
+                                resolve=draw_paths if defer_ink else None, info=layout_info)
         else:
             pages,lines=layout(line_spacing_mm)
         if any(ord(ch)>0xffff for ch in text):
@@ -361,7 +363,7 @@ class FontEngine:
         humanize_params: Dict[str, float],
         realism_params: Optional[Dict[str, Any]] = None,
         return_lines: bool = False,
-        *, reuse=None
+        *, reuse=None, defer_ink=False
     ) -> Any:
         """
         Word-like Realistic Layout Engine with:
@@ -380,8 +382,9 @@ class FontEngine:
         glyphs = font.get("glyphs", {})
         cap_h = font.get("cap_height", 20.0)
         scale = font_size_mm / max(1.0, cap_h)
-        from handwriting_effects import point as effect_point, stroke as effect_stroke
-        from cursive_links import anchor, bridge
+        from handwriting_effects import placed_point, stroke as effect_stroke
+        from page_ink import Letter, Connection, Placement
+        from cursive_links import anchor
         
         if isinstance(humanize_params, (int, float)):
             scale_h = float(humanize_params)
@@ -451,8 +454,8 @@ class FontEngine:
                     style = paragraph_styles[idx] if isinstance(paragraph_styles,list) and idx<len(paragraph_styles) else {}
                     if not isinstance(style,dict) or not style.get('horizontal_rule'):
                         heights[idx] = heights[idx+1]
-        italic_params = {**humanize_params, 'slant_degrees':min(45.,float(humanize_params.get('slant_degrees',0))+13.)}
-        italic_slant = math.tan(math.radians(max(-45.,italic_params['slant_degrees'])))
+        italic_angle = max(-45., min(45., float(humanize_params.get('slant_degrees', 0))+13.))
+        italic_slant = math.tan(math.radians(italic_angle))
         line_rules = {'underline':[], 'strike':[], 'wavy':[]}
         fixed_rules = []
         row_size = font_size_mm
@@ -601,6 +604,9 @@ class FontEngine:
                 shift = desired - cur_line_start_x
                 if not get_collision(desired, cur_y, width, row_size):
                     for stroke in cur_page_strokes[line_stroke_start:]:
+                        if isinstance(stroke, Placement):
+                            stroke.shift = shift
+                            continue
                         for point in stroke:
                             point[0] = round(point[0] + shift, 3)
                     for region in line_formula_regions:
@@ -612,7 +618,7 @@ class FontEngine:
             if line_align_enabled and cur_x > cur_line_start_x and (curve_up or curve_down):
                 width = cur_x - cur_line_start_x
 
-                def curve_offset(x):
+                def curve_offset(x, cur_line_start_x=cur_line_start_x, width=width):
                     fraction = max(0.0, min(1.0, (x - cur_line_start_x) / width))
                     wave = math.sin(2 * math.pi * fraction)
                     return wave * (curve_down if wave >= 0 else curve_up)
@@ -626,6 +632,9 @@ class FontEngine:
                         formula_offsets[index] = offset
                 for index in range(line_stroke_start, len(cur_page_strokes)):
                     offset = formula_offsets.get(index)
+                    if isinstance(cur_page_strokes[index], Placement):
+                        cur_page_strokes[index].bend = curve_offset
+                        continue
                     for point in cur_page_strokes[index]:
                         point[1] = round(point[1] + (curve_offset(point[0]) if offset is None else offset), 3)
             line_txt = ''.join(cur_line_words)
@@ -818,6 +827,10 @@ class FontEngine:
             w_start_x = cur_x
             word_stroke_start=len(cur_page_strokes)
             previous_exit = None
+            # Measuring justified rows and fitting strikes require actual
+            # contours. Other rows can retain their placements until drawn.
+            delayed = (defer_ink and not finish and not is_strikethrough
+                       and active_style.get('align', 'left') != 'justify')
             stable = identities is not None and source_start is not None and 0<=source_start<=len(text)-len(s)
             if flow:
                 col = columns[cur_col_idx]
@@ -849,10 +862,8 @@ class FontEngine:
                             if angle_delta>0 else max(0.,w_start_x-col['min_x'])
                         angle_delta *= min(1.,excess/max(.1,row_size*.15))
                         word_angle = max(-45.,min(45.,float(humanize_params.get('slant_degrees',0))+angle_delta))
-                        word_params = {**humanize_params,'slant_degrees':word_angle}
-                        word_italic = {**word_params,'slant_degrees':min(45.,word_angle+13.)}
                         word_slant = math.tan(math.radians(word_angle))
-                        word_italic_slant = math.tan(math.radians(word_italic['slant_degrees']))
+                        word_italic_slant = math.tan(math.radians(min(45., word_angle+13.)))
                         room_above = max(0.,cur_y-margin_top_mm-row_size)
                         live_height = min(live_height,1.+room_above/row_size)
                         room_above = max(0., room_above-row_size*max(0.,live_height-1))
@@ -913,43 +924,39 @@ class FontEngine:
                     actual_scale_y *= live_height
                 rotate = abs(g_angle) > 0.001
                 cos_angle, sin_angle = (math.cos(g_angle), math.sin(g_angle)) if rotate else (1.0, 0.0)
-                effects = italic_params if style.italic else humanize_params
                 glyph_slant = italic_slant if style.italic else slant
                 if flow:
-                    effects = word_italic if style.italic else word_params
                     glyph_slant = word_italic_slant if style.italic else word_slant
-                def transform_point(pt):
-                    ex,ey=effect_point(pt[0],pt[1],effects,effect_phase,cap_h)
-                    if guide_step:
-                        # The builder's green baseline is y=0 at every x.
-                        # Remove only baseline displacement, preserving contour waviness.
-                        ey-=effect_point(pt[0],0,effects,effect_phase,cap_h)[1]
-                    px,py=ex*actual_scale_x,-ey*actual_scale_y
-                    if rotate:
-                        px,py=px*cos_angle-py*sin_angle,px*sin_angle+py*cos_angle
-                    return [round(cur_x+px+gx_jitter,3),round(cur_y+py+gy_jitter,3)]
+                geometry = GlyphTransform(cur_x, cur_y, gx_jitter, gy_jitter, actual_scale_x,
+                    actual_scale_y, glyph_slant, amplitude, effect_phase, cap_h, cos_angle, sin_angle,
+                    rotate, bool(guide_step))
                 connected = ch.isalpha() and glyph.get('connections_enabled', source_font.get('cursive_enabled', False))
                 if connected:
-                    entry,exit_anchor=glyph_joins(glyph)
+                    entry, exit_anchor = glyph_joins(glyph)
                     if previous_exit and entry:
-                        cur_page_strokes.append(bridge(previous_exit,(transform_point(entry[0]),transform_point(entry[1]))))
-                glyph_ink_start=len(cur_page_strokes)
-                previous_exit=(transform_point(exit_anchor[0]),transform_point(exit_anchor[1])) \
-                    if connected and exit_anchor and letter_index+1<len(s) else None
-                
+                        link = Connection(previous_exit, (entry, geometry))
+                        cur_page_strokes.append(link if delayed else link.draw())
+                glyph_ink_start = len(cur_page_strokes)
+                previous_exit = ((exit_anchor, geometry)
+                                 if connected and exit_anchor and letter_index+1 < len(s) else None)
+
                 strokes = glyph.get('strokes', ())
                 if transform_glyph is not None and strokes:
                     key = id(glyph)
                     if key not in prepared_glyphs:
                         prepared_glyphs[key] = GlyphStrokes(strokes, cap_h, bool(waviness))
-                    geometry = GlyphTransform(cur_x, cur_y, gx_jitter, gy_jitter, actual_scale_x,
-                        actual_scale_y, glyph_slant, amplitude, effect_phase, cap_h, cos_angle, sin_angle,
-                        rotate, bool(guide_step))
-                    cur_page_strokes.extend(prepared_glyphs[key].apply(transform_glyph, geometry))
+                    template = prepared_glyphs[key]
+                    if delayed and not style.bold:
+                        cur_page_strokes.extend([Letter(template, geometry)] * len(template.ends))
+                    else:
+                        cur_page_strokes.extend(template.apply(transform_glyph, geometry))
+                elif delayed and not style.bold and strokes:
+                    cur_page_strokes.extend([Letter(strokes, geometry)] * sum(bool(path) for path in strokes))
                 else:
                     for stroke in strokes:
                         if stroke:
-                            cur_page_strokes.append(effect_stroke(stroke, transform_point, cap_h, bool(waviness)))
+                            cur_page_strokes.append(effect_stroke(stroke, lambda p: placed_point(p, geometry),
+                                                                  cap_h, bool(waviness)))
                 changed = None
                 if finish and drawn and source_start is not None and ch.isalpha():
                     index = source_start+letter_index

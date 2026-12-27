@@ -7,11 +7,27 @@ def phase_for(value):
 def point(x,y,options,phase=0,cap=20):
     slant=math.radians(max(-45,min(45,float(options.get('slant_degrees',0)))))
     amplitude=max(0,float(options.get('waviness',0)))*cap*.012
-    nx=x+y*math.tan(slant)
+    return _deform(x, y, math.tan(slant), amplitude, phase, cap)
+
+
+def _deform(x, y, slant, amplitude, phase, cap):
+    nx=x+y*slant
     if amplitude:
         nx+=amplitude*(math.sin(y/cap*17+phase)-math.sin(phase))
         y+=amplitude*.65*(math.sin(x/cap*21+phase*.7)-math.sin(phase*.7))
     return nx,y
+
+def placed_point(pt, g):
+    """Apply one frozen placement to a stroke point or cursive handle."""
+    ex, ey = _deform(pt[0], pt[1], g.slant, g.amplitude, g.phase, g.cap_height)
+    if g.on_baseline:
+        # Keep the builder's green baseline at y=0, including on ruled paper.
+        ey -= _deform(pt[0], 0, g.slant, g.amplitude, g.phase, g.cap_height)[1]
+    px, py = ex*g.scale_x, -ey*g.scale_y
+    if g.rotate:
+        px, py = px*g.cosine-py*g.sine, px*g.sine+py*g.cosine
+    return [round(g.pen_x+px+g.jitter_x, 3), round(g.pen_y+py+g.jitter_y, 3)]
+
 
 def stroke(points,transform,cap=20,densify=False):
     if not points:return []

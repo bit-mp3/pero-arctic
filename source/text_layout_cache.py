@@ -1,7 +1,44 @@
 """Reuse complete pages and verified paragraph boundaries across text edits."""
 import json
+import marshal
+from collections.abc import Mapping
 from typing import NamedTuple
 from ink_studio import dependencies
+from page_ink import InkPages
+
+
+def _raw_pages(entry):
+    pages = entry.pages
+    return pages.raw if isinstance(pages, InkPages) else pages
+
+
+class _PageRows(Mapping):
+    """Cold caret/selection records, grouped by sheet, never persisted."""
+
+    def __init__(self, rows):
+        # Only encode our own layout records. No file or client bytes are read.
+        self._data = {page: marshal.dumps(group) for page, group in rows.items()}
+        self.cost = sum(map(len, self._data.values()))
+
+    def __getitem__(self, key):
+        return marshal.loads(self._data[key])
+
+    def __iter__(self):
+        return iter(self._data)
+
+    def __len__(self):
+        return len(self._data)
+
+
+class _Entry(NamedTuple):
+    owner: object
+    font: object
+    key: tuple
+    pages: object
+    rows: Mapping
+    secondary: object
+    paragraphs: object
+    converged_key: object
 
 
 class _Boundary(NamedTuple):
@@ -42,7 +79,7 @@ class _Paragraphs:
     """
     def __init__(self,signature,previous):
         self.signature=signature
-        self.old=previous if previous and previous[6] and previous[6][0]==signature else None
+        self.old=previous if previous and previous.paragraphs and previous.paragraphs[0]==signature else None
         self.marks={}
         self.ids=None
         self.prior_rows=[]
@@ -67,11 +104,11 @@ class _Paragraphs:
         if self.old is None or ids is None:
             self.old=None
             return None
-        old_text=self.old[2][0].split('\n')
+        old_text=self.old.key[0].split('\n')
         if len(old_text)!=len(paragraphs):
             self.old=None
             return None
-        _,old_ids,marks=self.old[6]
+        _,old_ids,marks=self.old.paragraphs
         before=after=0
         first=len(paragraphs)
         for i,(a,b) in enumerate(zip(old_text,paragraphs)):
@@ -80,17 +117,17 @@ class _Paragraphs:
                 self.last_change=i
             before+=len(a)+1
             after+=len(b)+1
-        self.prior_rows=[line for group in self.old[4].values() for line in group]
+        self.prior_rows=[line for group in self.old.rows.values() for line in group]
         # Include the paragraph before the edit for lookahead at the next
         # font height, grid position and intentional empty lines.
         resume=(first-1)//self.stride*self.stride
         if resume<=0 or resume not in marks:
             return None
         mark=marks[resume]
-        if mark.page>=len(self.old[3]):
+        if mark.page>=len(self.old.pages):
             return None
         self.marks.update((i,m) for i,m in marks.items() if i<resume)
-        pages=self.old[3]
+        pages=_raw_pages(self.old)
         return (resume,mark,pages[:mark.page],pages[mark.page][:mark.stroke],self.prior_rows[:mark.row])
 
     def checkpoint(self,index,offset,pages,current,lines,col,x,y,rng):
@@ -98,9 +135,9 @@ class _Paragraphs:
         self.marks[index]=mark
         if self.old is None or index<=self.last_change:
             return False
-        old_marks=self.old[6][2]
+        old_marks=self.old.paragraphs[2]
         previous=old_marks.get(index)
-        old_pages=self.old[3]
+        old_pages=_raw_pages(self.old)
         if previous is None or mark.page>=len(old_pages):
             return False
         # The edit may change the count of characters and pen strokes, but
@@ -133,29 +170,64 @@ class TextLayoutCache:
     def __init__(self):
         self.entry = None
 
-    def layout(self, engine, font, text, settings, obstacles, humanize, realism):
+    @staticmethod
+    def defer_for(text):
+        # Short notebook lines span many sheets even at low character counts.
+        # Avoid the extra placement objects on single-page typing drafts.
+        return len(text) >= 1800 or text.count('\n') >= 40
+
+    def converged(self, pages):
+        return bool(self.entry and self.entry.pages is pages and self.entry.converged_key)
+
+    def layout(self, engine, font, text, settings, obstacles, humanize, realism, *, defer_ink=False):
         key = (
             text,
             settings,
             json.dumps((obstacles, humanize, realism), separators=(',', ':')),
+            defer_ink,
         )
         owner = getattr(engine, 'layout_owner', engine)
         previous = self.entry
         secondary = dependencies(engine, realism)
-        compatible=(previous and previous[0] is owner and previous[1] is font
-                and len(previous[5]) == len(secondary)
-                and all(a is b for a, b in zip(previous[5], secondary)))
-        if compatible and previous[2] == key:
-            return previous[3:5]
+        compatible=(previous and previous.owner is owner and previous.font is font
+                and len(previous.secondary) == len(secondary)
+                and all(a is b for a, b in zip(previous.secondary, secondary)))
+        if compatible and (previous.key == key or previous.converged_key == key):
+            return previous.pages, previous.rows
         self.entry = None
-        reuse=_Paragraphs.for_edit(previous if compatible else None,text,settings,obstacles,humanize,realism)
+        same_mode = compatible and previous.key[-1] == defer_ink
+        reuse=_Paragraphs.for_edit(previous if same_mode else None,text,settings,obstacles,humanize,realism)
+        extra = {'reuse':reuse} if reuse else {}
+        info = {}
+        if defer_ink:
+            extra['defer_ink'] = True
+        if realism.get('compact_lines'):
+            extra['layout_info'] = info
         pages, lines = engine.layout_text_pages(
-            text, *settings, obstacles, humanize, realism, return_lines=True, **({'reuse':reuse} if reuse else {})
+            text, *settings, obstacles, humanize, realism, return_lines=True, **extra
         )
         indexed_lines = {}
         for line in lines:
             indexed_lines.setdefault(line.get('page', 0), []).append(line)
-        points = sum(len(stroke) for page in pages for stroke in page)
-        if points <= self.MAX_POINTS and len(lines) <= self.MAX_LINES:
-            self.entry = (owner, font, key, pages, indexed_lines, secondary,reuse.snapshot(lines) if reuse else None)
+        if defer_ink:
+            pages = InkPages(pages)
+            # Include caret/glyph metadata and layout options, not just ink.
+            metadata = len(text) * 640 + len(lines) * 1500
+            overhead = len(key[2]) * 2 + len(text) * 6
+            if pages.cost + metadata + overhead > pages.MAX_BYTES * .8:
+                indexed_lines = _PageRows(indexed_lines)
+                metadata = indexed_lines.cost
+            fits = pages.cost + metadata + overhead <= pages.MAX_BYTES
+        else:
+            fits = (len(lines) <= self.MAX_LINES and
+                    sum(len(stroke) for page in pages for stroke in page) <= self.MAX_POINTS)
+        if fits:
+            alias = None
+            if 'converged_spacing' in info:
+                # The UI replaces the requested spacing with the measured
+                # spacing. Both inputs produce exactly this layout.
+                effective = settings[:2] + (info['converged_spacing'],) + settings[3:]
+                alias = (text, effective, key[2], defer_ink)
+            self.entry = _Entry(owner, font, key, pages, indexed_lines, secondary,
+                                reuse.snapshot(lines) if reuse else None, alias)
         return pages, indexed_lines

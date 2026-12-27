@@ -10,6 +10,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
+GUIDES = ROOT / 'guides'
 APP = "Pero-Arctic-Windows-x64.zip"
 FONTS = "Pero-Fonts.zip"
 WORKSHOP = "Pero-Workshop.zip"
@@ -92,7 +93,7 @@ def entries(appdir, *, precision_preview=False):
         if precision_preview and rel in ('Precision.preview','PRECISION.md'):
             if rel == 'Precision.preview' and path.read_bytes().strip() != b'Arctic Precision Preview':
                 raise ValueError('Invalid preview profile marker')
-            if rel == 'PRECISION.md' and digest(path) != digest(ROOT/rel):
+            if rel == 'PRECISION.md' and digest(path) != digest(GUIDES/rel):
                 raise ValueError('Stale preview guide')
             yield path, rel
             continue
@@ -106,8 +107,8 @@ def entries(appdir, *, precision_preview=False):
                      r'\.(?:db|sqlite|pem|key|log|gcode|pdf|docx|kxplot|plotfont)$', rel):
             raise ValueError(f'Profile or document in build: {rel}')
         yield path, rel
-    yield ROOT/'START.txt', 'START.txt'
-    yield ROOT/'START.en.txt', 'START.en.txt'
+    yield GUIDES/'START.txt', 'START.txt'
+    yield GUIDES/'START.en.txt', 'START.en.txt'
     yield ROOT/'THIRD_PARTY.md', 'THIRD_PARTY.md'
     yield from workshop_help()
     for path, dest in notices():
@@ -115,9 +116,21 @@ def entries(appdir, *, precision_preview=False):
 
 
 def workshop_help():
-    for name in ('WORKSHOP.md', 'WORKSHOP.en.md', 'docs/images/handwriting.png', 'docs/images/connections.png',
+    for name in ('WORKSHOP.md', 'WORKSHOP.en.md'):
+        yield GUIDES/name, name
+    for name in ('docs/images/handwriting.png', 'docs/images/connections.png',
                  'docs/images/en/handwriting.png', 'docs/images/en/connections.png'):
         yield ROOT/name, name
+
+
+def packaged_guide(src):
+    """Keep local image links working when guides move next to the executable."""
+    if src.parent != GUIDES or src.suffix != '.md':
+        return None
+    body = src.read_text(encoding='utf-8').replace('](../docs/images/', '](docs/images/')
+    body = body.replace('](../README', '](https://github.com/bit-mp3/pero-arctic/blob/main/README')
+    body = body.replace('](BUILD.md)', '](https://github.com/bit-mp3/pero-arctic/blob/main/guides/BUILD.md)')
+    return body.encode('utf-8')
 
 
 def package(file, items):
@@ -127,7 +140,11 @@ def package(file, items):
             if name.lower() in names or '..' in name.split('/'):
                 raise ValueError(f'Duplicate or unsafe entry: {name}')
             names.add(name.lower())
-            z.write(src, name)
+            content = packaged_guide(src)
+            if content is not None:
+                z.writestr(name, content)
+            else:
+                z.write(src, name)
     with zipfile.ZipFile(file) as z:
         damaged = z.testzip()
         if damaged:
@@ -142,12 +159,12 @@ def release(appdir, output):
         if not src.is_file():
             raise FileNotFoundError(src)
     package(output / APP, ((p, 'Pero-Arctic/'+n) for p,n in records))
-    package(output / FONTS, [*verified_fonts(), (ROOT/'FONTS.txt','START.txt'), (ROOT/'FONTS.en.txt','START.en.txt')])
+    package(output / FONTS, [*verified_fonts(), (GUIDES/'FONTS.txt','START.txt'), (GUIDES/'FONTS.en.txt','START.en.txt')])
     package(output / WORKSHOP, [
         (STATIC/'handwriting_studio.html', 'Pero-Workshop.html'),
         *workshop_help(),
-        (ROOT/'WORKSHOP.txt', 'START.txt'), (ROOT/'FONTS.txt','FONTS.txt'),
-        (ROOT/'WORKSHOP.en.txt', 'START.en.txt'), (ROOT/'FONTS.en.txt','FONTS.en.txt'),
+        (GUIDES/'WORKSHOP.txt', 'START.txt'), (GUIDES/'FONTS.txt','FONTS.txt'),
+        (GUIDES/'WORKSHOP.en.txt', 'START.en.txt'), (GUIDES/'FONTS.en.txt','FONTS.en.txt'),
         (STATIC/'fonts/GolosText-OFL.txt', 'GolosText-OFL.txt'),
         (STATIC/'vendor/material-color-utilities/LICENSE', 'Material-Colors-LICENSE.txt'),
     ])

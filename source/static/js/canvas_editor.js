@@ -10,6 +10,33 @@
  * - Humanized strokes, school realism (красная строка, переносы, помарки).
  */
 
+// Keep the normal JSON path for small documents, errors and older servers.
+// Large sheets store path lengths in the header and exact x/y pairs after it.
+async function readArcticSheet(response) {
+  if (response.headers?.get?.('Content-Type') !== 'application/vnd.arctic.sheet-v1') return response.json();
+  const buffer = await response.arrayBuffer();
+  const view = new DataView(buffer);
+  const bytes = view.getUint32(0, true);
+  const header = new TextDecoder().decode(new Uint8Array(buffer, 4, bytes));
+  const data = JSON.parse(header);
+  let offset = 4 + bytes;
+  const unpack = lengths => lengths.map(n => {
+    if (!Number.isSafeInteger(n) || n < 0 || n > (view.byteLength - offset) / 16) {
+      throw new Error('Invalid sheet path length');
+    }
+    const path = new Array(n);
+    for (let i = 0; i < n; ++i, offset += 16) {
+      path[i] = [view.getFloat64(offset, true), view.getFloat64(offset + 8, true)];
+    }
+    return path;
+  });
+  data.editor_strokes = unpack(data.editor_strokes);
+  data.print_strokes = unpack(data.print_strokes);
+  if (data.neighbor_preview) data.neighbor_preview.editor_strokes = unpack(data.neighbor_preview.editor_strokes);
+  if (offset !== view.byteLength) throw new Error('Invalid sheet response');
+  return data;
+}
+
 /**
  * History Manager for Pero Arctic
  * Manages Undo / Redo snapshots of the document state
@@ -588,8 +615,9 @@ class CanvasEditor {
     if (counter) counter.textContent = `Стр. ${this.activePageIdx + 1} из ${this.totalPages}`;
     this.renderSheetCarousel();
     this.updateTextStats();
-    // Even on a preview hit, obtain fresh print commands for the chosen page.
-    this.compileDocument();
+    // Reuse only the immediate request. Queued edits get a fresh snapshot,
+    // and even a preview hit needs fresh print commands.
+    this.compileDocument({payload, key});
     if (window.app && typeof window.app.updatePrintPageUI === 'function') {
       window.app.updatePrintPageUI();
     }
@@ -830,12 +858,12 @@ class CanvasEditor {
   renderSheetCarousel() {
     const container = document.getElementById('sheet-carousel-items');
     if (!container) return;
-    container.innerHTML = '';
-    
     const total = Math.max(1, this.totalPages || 1);
-    for (let i = 0; i < total; i++) {
+    // Keep the focused button and scroll position when flipping through a book.
+    while (container.childElementCount > total) container.lastElementChild.remove();
+    for (let i = container.childElementCount; i < total; i++) {
       const chip = document.createElement('button');
-      chip.className = `sheet-chip ${i === this.activePageIdx ? 'active' : ''}`;
+      chip.className = 'sheet-chip';
       chip.setAttribute('type', 'button');
       chip.title = `Перейти к листу ${i + 1}`;
       chip.innerHTML = `
@@ -847,6 +875,14 @@ class CanvasEditor {
         this.setPage(i);
       });
       container.appendChild(chip);
+    }
+    const current = container.children[this.activePageIdx];
+    const previous = container.querySelector('.sheet-chip.active');
+    if (previous !== current) {
+      previous?.classList.remove('active');
+      previous?.removeAttribute('aria-current');
+      current?.classList.add('active');
+      current?.setAttribute('aria-current', 'page');
     }
 
     const prevBtn = document.getElementById('btn-prev-page');
@@ -1096,15 +1132,21 @@ class CanvasEditor {
   invalidatePagePreviews() {
     this._pagePreviewRevision++;
     this._pagePreviews.clear();
+    this._previewImageSources = null;
     this._pagePreviewKey = null;
   }
 
   pagePreviewKey(payload) {
-    // The preview must match all current document inputs. Limit room for big raster attachments.
-    const imageBytes = (payload.images || []).reduce((size, image) =>
-      size + (image.base64?.length || 0), 0);
-    if (imageBytes > 2_000_000) return null;
-    const key = JSON.stringify({...payload, active_page_idx: 0});
+    // Compare immutable image strings by value without copying megabytes
+    // of unrelated pixels into every key. Equal-sized edits still invalidate.
+    const images = payload.images || [];
+    const sources = this._previewImageSources || [];
+    if (images.length !== sources.length || images.some((img, i) => img.base64 !== sources[i])) {
+      this._previewImageSources = images.map(img => img.base64);
+      this._imageRevision = (this._imageRevision || 0) + 1;
+    }
+    const key = JSON.stringify({...payload, active_page_idx: 0, imageRevision: this._imageRevision,
+      images: images.map(img => ({...img, base64: undefined}))});
     return key.length <= 2_500_000 ? key : null;
   }
 
@@ -1112,7 +1154,7 @@ class CanvasEditor {
     if (key === null) return;
     const strokes = data.editor_strokes || [];
     const points = strokes.reduce((size, stroke) => size + stroke.length, 0);
-    if (points > 45_000 || (data.lines || []).length > 160) return;
+    if (points > 150_000 || (data.lines || []).length > 160) return;
     if (this._pagePreviewKey !== key) {
       this._pagePreviewKey = key;
       this._pagePreviews.clear();
@@ -1120,6 +1162,7 @@ class CanvasEditor {
     const index = data.current_page - 1;
     this._pagePreviews.delete(index);
     this._pagePreviews.set(index, {
+      points,
       problem_preview: data.problem_preview,
       stats: {reference_anchor: data.stats?.reference_anchor},
       editor_strokes: strokes,
@@ -1131,8 +1174,12 @@ class CanvasEditor {
       lines: data.lines,
       inkPath: this._inkSource === strokes ? this._inkPath : null,
     });
-    while (this._pagePreviews.size > 10) {
-      this._pagePreviews.delete(this._pagePreviews.keys().next().value);
+    let total = 0;
+    for (const page of this._pagePreviews.values()) total += page.points;
+    while (this._pagePreviews.size > 10 || total > 500_000) {
+      const oldest = this._pagePreviews.keys().next().value;
+      total -= this._pagePreviews.get(oldest).points;
+      this._pagePreviews.delete(oldest);
     }
   }
 
@@ -1207,7 +1254,7 @@ class CanvasEditor {
     }, 35);
   }
 
-  compileDocument() {
+  compileDocument(snapshot = null) {
     clearTimeout(this._compileTimeout);
     this._compileTimeout = null;
     this._compileQueued = true;
@@ -1219,7 +1266,8 @@ class CanvasEditor {
       let success = false;
       while (this._compileQueued) {
         this._compileQueued = false;
-        success = await this._compileOnce();
+        success = await this._compileOnce(snapshot);
+        snapshot = null;
       }
       this._compileDirty = !success;
       return success;
@@ -1368,11 +1416,11 @@ class CanvasEditor {
 
   }
 
-  async _compileOnce() {
+  async _compileOnce(snapshot) {
     if (window.PERO_EMBEDDED_WRITER) {
       return window.parent.splitWriter.compileEmbedded(window);
     }
-    const payload = this.buildCompilePayload();
+    const payload = snapshot?.payload || this.buildCompilePayload();
     if(payload.page.placement_invalid) {
       let note=document.getElementById('document-origin-error');
       if(!note){
@@ -1389,19 +1437,27 @@ class CanvasEditor {
     }
     document.getElementById('document-origin-error')?.remove();
     const revision = this._pagePreviewRevision;
-    const key = this.pagePreviewKey(payload);
+    const key = snapshot?.payload ? snapshot.key : this.pagePreviewKey(payload);
     let neighbor = payload.active_page_idx + this._pageDirection;
     if (neighbor < 0) neighbor = 1;
     const preview_neighbor = key !== null &&
       (key !== this._pagePreviewKey || !this._pagePreviews.has(neighbor))
       ? neighbor : undefined;
     try {
+      // All frames matter for text flow, but only the selected sheet needs
+      // image pixels. If a document shrank, the server may clamp the page
+      // down to the last remaining image, so include its pixels in that case.
+      const lastImage = payload.images.reduce((max, img) => Math.max(max, img.page), -1);
+      const sameBook = key !== null && key === this._pagePreviewKey && payload.active_page_idx < this.totalPages;
+      const imagePage = sameBook ? payload.active_page_idx : Math.min(payload.active_page_idx, lastImage);
+      const images = payload.images.map(img => img.page === imagePage ? img :
+        {...img, base64: undefined, label_strokes: undefined});
       const res = await fetch('/api/compile-document', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({...payload, editor_response: true, preview_neighbor})
+        body: JSON.stringify({...payload, images, editor_response: true, editor_wire: 'sheet-v1', preview_neighbor})
       });
-      const data = await res.json();
+      const data = await readArcticSheet(res);
       if (!res.ok || !data.success) throw new Error(data.error || `HTTP ${res.status}`);
       // A response from another page/font must never replace the current view.
       if (revision !== this._pagePreviewRevision || payload.text.content !== this.text || payload.active_page_idx !== this.activePageIdx || payload.text.font_id !== this.fontId ||
@@ -1427,8 +1483,10 @@ class CanvasEditor {
         }
         this.paintPagePreview(data, payload);
         if (revision === this._pagePreviewRevision) {
-          this.rememberPagePreview(data, key);
-          if (data.neighbor_preview) this.rememberPagePreview(data.neighbor_preview, key);
+          const previewKey = data.spacing_converged && payload.text.line_spacing !== this.lineSpacing
+            ? this.pagePreviewKey({...payload, text: {...payload.text, line_spacing: this.lineSpacing}}) : key;
+          this.rememberPagePreview(data, previewKey);
+          if (data.neighbor_preview) this.rememberPagePreview(data.neighbor_preview, previewKey);
         }
 
         if (window.visualizer) {
@@ -1849,7 +1907,11 @@ class CanvasEditor {
 
   updateTextStats() {
     const chars = this.text ? this.text.length : 0;
-    const words = this.text ? this.text.trim().split(/\s+/).filter(Boolean).length : 0;
+    if (this._countedText !== this.text) {
+      this._countedText = this.text;
+      this._wordCount = this.text ? (this.text.match(/\S+/g) || []).length : 0;
+    }
+    const words = this._wordCount || 0;
     const elChars = document.getElementById('text-stats-chars');
     const elWords = document.getElementById('text-stats-words');
     const elPages = document.getElementById('text-stats-pages');
